@@ -31,6 +31,10 @@ FEDORA_PACKAGES=(
     rclone
     fail2ban
     gparted
+    # Virtual machines (libvirt + QEMU/KVM), managed with virsh/virt-install
+    libvirt-daemon-kvm
+    qemu-kvm
+    virt-install
 )
 
 dnf5 install -y "${FEDORA_PACKAGES[@]}"

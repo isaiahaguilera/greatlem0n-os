@@ -140,6 +140,10 @@ changes. A new image name would need its own policy entry.
 
 ### VM
 
+- **Runs under libvirt + QEMU/KVM** (added to the current image on 2026-12-01:
+  `libvirt-daemon-kvm`, `qemu-kvm`, `virt-install`), as a system VM that starts
+  with the host and is managed with `virsh`. The `qemux/qemu` container recipe
+  (`just run-vm-qcow2`) stays for quick boot checks only.
 - Build a qcow2 from `:next` with the existing Justfile recipes and run it on
   the mini PC with about 8 GB of RAM.
 - Turn on GNOME Remote Desktop in the VM and RDP in, the same way the host is
