@@ -141,8 +141,10 @@ changes. A new image name would need its own policy entry.
 ### VM
 
 - **Runs under libvirt + QEMU/KVM** (added to the current image on 2026-12-01:
-  `libvirt-daemon-kvm`, `qemu-kvm`, `virt-install`), as a system VM that starts
-  with the host and is managed with `virsh`. The `qemux/qemu` container recipe
+  `libvirt-daemon-kvm`, `qemu-kvm`, `virt-install`; the default NAT network
+  `libvirt-daemon-config-network` followed after the first reboot showed no
+  network), as a system VM that starts with the host. Managed with `virsh`, or
+  with the virt-manager Flatpak (in the preinstall list). The `qemux/qemu` container recipe
   (`just run-vm-qcow2`) stays for quick boot checks only.
 - Build a qcow2 from `:next` with the existing Justfile recipes and run it on
   the mini PC with about 8 GB of RAM.

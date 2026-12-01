@@ -111,6 +111,9 @@ Branch=stable
 [Flatpak Preinstall io.gitlab.adhami3310.Impression]
 Branch=stable
 
+[Flatpak Preinstall org.virt_manager.virt-manager]
+Branch=stable
+
 # ===========================
 # Universal Blue Specific
 # ===========================

@@ -33,6 +33,7 @@ FEDORA_PACKAGES=(
     gparted
     # Virtual machines (libvirt + QEMU/KVM), managed with virsh/virt-install
     libvirt-daemon-kvm
+    libvirt-daemon-config-network
     qemu-kvm
     virt-install
 )
