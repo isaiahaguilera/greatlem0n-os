@@ -1093,16 +1093,19 @@ Open since 2026-07-15, no fix applied (the maintainer chose to wait). Over an RD
 
 ## Attribution Requirements
 
-AI agents must disclose what tool and model they are using in the "Assisted-by" commit footer:
+AI agents must disclose the model they are using in a `Co-Authored-By` commit
+trailer, naming the model actually running. Claude Code also adds its session
+link:
 
 ```text
-Assisted-by: [Model Name] via [Tool Name]
+Co-Authored-By: [Model Name] <noreply@[vendor domain]>
 ```
 
 Example:
 
 ```text
-Assisted-by: Claude Sonnet 4.5 via Claude Code
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_...
 ```
 
 ---

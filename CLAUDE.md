@@ -16,7 +16,8 @@ AGENTS.md contains everything you need:
 
 **Commit attribution**:
 ```
-Assisted-by: Claude Sonnet 4.5 via Claude Code
+Co-Authored-By: <the model actually running> <noreply@anthropic.com>
+Claude-Session: <the session link Claude Code provides>
 ```
 
 ---
