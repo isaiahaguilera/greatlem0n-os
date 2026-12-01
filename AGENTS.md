@@ -50,6 +50,9 @@
 │       ├── custom-apps.just      # App installation shortcuts
 │       ├── custom-system.just    # System maintenance commands
 │       └── README.md             # ujust documentation
+├── docs/                 # Maintainer research and decision write-ups (not built into the image)
+│   ├── next-base-image.md          # Options after Bluefin Classic (Dakota, Utah, Silverblue + parts)
+│   └── silverblue-migration-plan.md # Draft plan: own image on Silverblue 45, grown in a VM
 ├── iso/                  # Local testing only (no CI/CD)
 │   ├── disk.toml        # VM/disk image config (QCOW2/RAW)
 │   ├── iso.toml         # ISO installer config (bootc switch URL)
@@ -916,23 +919,45 @@ This repository currently uses a **monolithic base image**:
 FROM ghcr.io/ublue-os/bluefin:stable
 ```
 
-### Long-term Goal: Modular Architecture
+Since Sept 2026 that image is called **Bluefin Classic**. It is maintained by new volunteer maintainers and still ships on time (moved to Fedora 45 on 2026-12-01). It is no longer Bluefin's main effort. Nothing is urgent: stay on it until a deliberate move.
 
-**Experimental migration** to modular architecture using Fedora Silverblue or another bootc base + Bluefin OCI components.
+### Where Bluefin Is Going (researched 2026-11-25)
 
-Bluefin refactored (December 2025) to decouple the OS into reusable OCI containers:
-- `ghcr.io/projectbluefin/common:latest` - Core Bluefin personality (ujust, GNOME config, systemd units)
-- `ghcr.io/ublue-os/brew:latest` - Homebrew implementation
-- `ghcr.io/projectbluefin/branding:latest` - Visual assets
-- `ghcr.io/ublue-os/artwork:latest` - Shared art assets
+**Direction chosen (2026-12-01, draft): build our own image on Silverblue 45.** The maintainer is still working this out, so treat it as a draft, not an approved implementation plan. Don't start building without the go-ahead. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
 
-**Target architecture** (multi-stage build):
+- Base: `quay.io/fedora/fedora-silverblue:45`. Bluefin Classic is itself built on Silverblue (`fedora-ostree-desktops/silverblue` → `ublue-os/silverblue-main` → `bluefin`), so this removes layers and moves our dependency to Fedora. Dakota was rejected because it makes us *more* dependent on Bluefin (Bluefin became the distro), not less.
+- Safety design: `Containerfile.next` in this repo, sharing `system_files/` and the build scripts. Published as `ghcr.io/isaiahaguilera/greatlem0n-os:next` (same image name, so the host's `policy.json` already trusts it) by a separate `build-next.yml` that never touches `:stable`. Grow it in a VM over RDP. Switch the host on purpose with `bootc switch` to `:next` (never through an automatic update), roll back with `bootc rollback`, then make it official as `:stable`.
+- Phases: inventory and review (every Bluefin add/remove versus `fedora-ostree-desktops/silverblue:45`, taken from Bluefin's source lists and checked against an image comparison, reviewed category by category with the maintainer, each marked Keep / Replace / Drop / Undecided in `docs/bluefin-inventory.md`; the agent proposes each decision with reasons, the maintainer approves) → skeleton → fill in Bluefin replacements → CI → live in the VM → switch the host → make it official.
+- Maintainer requirements (full list in the plan doc): the desktop is the main machine, reached by RDP at home, Guacamole everywhere else, and a lot of SSH; codecs and "it just works" are what drew him to Bluefin (today's codecs come from negativo17 through `ublue-os/main`). **Codecs: stay on negativo17** (decided); start from vanilla Silverblue and copy what `ublue-os/main` does instead of building on it (decided; `FROM silverblue-main` is the fallback); no ujust (plain just); keep Tailscale, distrobox, Homebrew, and automatic Flatpak/Homebrew updates; no MOTD or dev containers; system updates download automatically but **never reboot automatically**. Get a skeleton booting early instead of finishing the whole review first.
+- Open questions: one box vs a headless server host + desktop VM, using Bluefin's `common`/`brew` layers or not, uupd vs `bootc-fetch-apply-updates`.
+
+Background research: [docs/next-base-image.md](docs/next-base-image.md). Summary as of 2026-11-25:
+
+| Option | Image | Status | `dnf` in Containerfile? |
+|---|---|---|---|
+| Bluefin Classic | `ghcr.io/ublue-os/bluefin:stable` | Current base. Volunteer-maintained. | Yes |
+| Dakota | `ghcr.io/projectbluefin/dakota:stable` | Flagship. Built on GNOME OS with BuildStream, from source. Stable since Sept 2026. | **No.** Only files on top of `FROM dakota`; software via Flatpak, Homebrew, sysext or containers |
+| Utah | `ghcr.io/projectbluefin/utah` | Pre-alpha. Bluefin on Fedora Hummingbird (Red Hat; rolling, Rawhide-based, no desktop of its own). Secure Boot off. | Yes |
+| Silverblue + parts | `quay.io/fedora-ostree-desktops/silverblue:44` + `common` + `brew` | Active template: `projectbluefin/finpilot` | Yes |
+
+- **The deciding question:** can this image's RPM installs (VS Code, Claude Desktop, fail2ban, cloudflared, shells, Ghostty) move to Flatpak, Homebrew or containers? If yes, Dakota is the likely long-term home. If no, stay RPM-based: Classic, then Silverblue + parts if Classic falls behind, then Utah once it's mature.
+- **Works on any base:** everything in `system_files/` (polkit, udev, sysctl, sshd, fail2ban config, `kargs.d`, signature policy).
+- **A move to Dakota or Utah means a reinstall** (both use systemd-boot, not GRUB) and revisiting signing (see the cosign section below).
+- **Don't** propose moving the daily driver to Utah while it's pre-alpha, or to anything without a VM trial first.
+
+### Modular Option: Silverblue + Bluefin OCI Parts
+
+The lowest-risk RPM-based move off Classic. Bluefin split its OS into reusable OCI images:
+- `ghcr.io/projectbluefin/common` - Core Bluefin personality (ujust, GNOME config, systemd units)
+- `ghcr.io/ublue-os/brew` - Homebrew implementation
+- `ghcr.io/projectbluefin/bluefin-wallpapers-gnome` / `projectbluefin/artwork` - Visual assets
+
+**Reference:** [`projectbluefin/finpilot`'s Containerfile](https://github.com/projectbluefin/finpilot/blob/main/Containerfile). Copy its current layout rather than this sketch, because the `COPY` paths change:
 ```dockerfile
 FROM ghcr.io/projectbluefin/common:latest AS common
 FROM ghcr.io/ublue-os/brew:latest AS brew
-FROM ghcr.io/ublue-os/silverblue:latest
-COPY --from=common /ctx /
-COPY --from=brew /ctx /
+FROM quay.io/fedora-ostree-desktops/silverblue:44
+# Bring in common + brew files (see finpilot for the exact paths)
 # Custom build scripts and system_files
 ```
 
@@ -950,7 +975,7 @@ COPY --from=brew /ctx /
 - Repository is experimental/educational, not production-critical
 - VM testing required before any hardware deployment
 - Reference implementation: [bluefin-lts](https://github.com/ublue-os/bluefin-lts/) commit 83d5b68
-- Hardware specs: AMD Ryzen 7 5700U, 32GB RAM, currently running bluefin:stable Fedora 43
+- Hardware specs: AMD Ryzen 7 5700U, 32GB RAM, currently running greatlem0n-os:stable (Bluefin Classic, Fedora 44)
 
 ### Deferred: Cosign v3 Migration
 
@@ -986,8 +1011,11 @@ CI runs this check automatically: the **"Verify signature with containers policy
 
 ### Key Resources
 
+- [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md) - Draft plan: own image on Silverblue 45
+- [docs/next-base-image.md](docs/next-base-image.md) - Next base image research (Classic, Dakota, Utah, Silverblue + parts)
 - [Bluefin 2025 Blog](https://docs.projectbluefin.io/blog/bluefin-2025/) - Architecture context and rationale
-- [bluefin-lts](https://github.com/ublue-os/bluefin-lts/) - Reference implementation
+- [projectbluefin/finpilot](https://github.com/projectbluefin/finpilot) - Reference for the Silverblue + parts build
+- [projectbluefin/dakota](https://github.com/projectbluefin/dakota) / [projectbluefin/utah](https://github.com/projectbluefin/utah) - Next-generation Bluefin images
 - [Universal Blue Discord](https://discord.gg/WEu6BdFEtp) - Community support
 
 ### Repository Strategy
@@ -1025,7 +1053,7 @@ CI runs this check automatically: the **"Verify signature with containers policy
 
 ## Maintainer Notes
 
-Project knowledge that agents need. Keep this in sync with any agent memory: when a memory is added or changed, mirror it here. (The cosign decision is mirrored in "Deferred: Cosign v3 Migration" above.)
+Project knowledge that agents need. Keep this in sync with any agent memory: when a memory is added or changed, mirror it here. (The cosign decision is mirrored in "Deferred: Cosign v3 Migration" above. The next-base-image research is mirrored in "Where Bluefin Is Going" above.)
 
 ### Working With the Maintainer
 

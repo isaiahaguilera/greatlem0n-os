@@ -1,0 +1,291 @@
+# Plan: Move greatlem0n-os From Bluefin to Silverblue
+
+**Status:** Draft, still being worked out (started 2026-12-01). No work has started. Not a final plan yet.
+**Research behind it:** [next-base-image.md](next-base-image.md)
+
+---
+
+## The Decision So Far
+
+Build greatlem0n-os on **`quay.io/fedora/fedora-silverblue:45`** instead of
+`ghcr.io/ublue-os/bluefin:stable`. Grow it in a VM until it can replace the
+current image, then switch the mini PC over on purpose.
+
+### Why Silverblue
+
+- **It removes layers instead of adding risk.** Bluefin Classic is built *on*
+  Silverblue: `quay.io/fedora-ostree-desktops/silverblue` →
+  `ublue-os/silverblue-main` → `ublue-os/bluefin` → greatlem0n-os. Building
+  directly on Silverblue can't be less reliable than Bluefin, because Bluefin
+  needs Silverblue to work.
+- **The "small team" is only the integration layer.** The Atomic Desktops SIG
+  assembles Silverblue. The packages, security updates and GNOME come from
+  regular Fedora, the same as Fedora Workstation.
+- **The dependency moves to Fedora.** Fedora is a 20-year-old project funded by
+  Red Hat. Bluefin's ecosystem has reorganized several times in 2026: Classic
+  was handed off, `projectbluefin/bluefin` was archived, and Dakota and Utah
+  were launched.
+- **Dakota doesn't reduce dependence for us.** Dakota frees *Bluefin* from
+  Fedora, but by leaving Fedora, Bluefin became the distro. Running Dakota means
+  depending on Bluefin for everything, with no dnf.
+- **It builds mainstream skills.** A plain Fedora bootc base is RHEL image mode
+  in everything but name. You learn what Bluefin used to hide, and you skip
+  Bluefin-specific knowledge that goes out of date quickly.
+- **This repo carries over.** The build scripts, `system_files/`, signing and
+  Renovate config already assume Fedora with dnf5.
+
+### Why Fedora 45, not 44
+
+- Fedora 44's support ends around mid-2027. The build-out would have to change
+  Fedora versions partway through.
+- Bluefin Classic itself moved to Fedora 45 on 2026-12-01 (`45.20261201`), so
+  the host will already be on 45 when it switches.
+- Checked 2026-12-01: the host already uses Podman's SQLite database and pasta
+  networking (Podman 5.8.9), so the BoltDB and slirp4netns removals in Podman 6
+  don't affect the quadlets. The Ghostty COPR (`scottames/ghostty`) has Fedora
+  45 builds.
+
+### Codecs and `ublue-os/main` (2026-12-01)
+
+- **Codecs: negativo17** (decided). It's what the host runs today without
+  problems. RPM Fusion is the more mainstream choice and stays an option. A
+  switch later is a few lines in the build script.
+- **`ublue-os/main`: copy what it does, don't build on it** (decided
+  2026-12-01). Start from vanilla Silverblue. Phase 1 reads its build scripts and puts each
+  step in the inventory under "Foundation," kept by default. Basing on
+  `ghcr.io/ublue-os/silverblue-main:45` remains the fallback if copying turns
+  out fiddly.
+
+---
+
+## Requirements (from the maintainer, 2026-12-01)
+
+**How the desktop is used:** for everything. It's the main machine, used over
+RDP from work as a personal computer, so the remote desktop experience is
+critical, not a side feature.
+
+| Area | Wants | What this means for the image |
+|---|---|---|
+| Commands | No `ujust`; plain `just` | Drop ujust entirely. Use own justfiles (dotfiles already has one) |
+| Tailscale | Keep | Tailscale's repo + `tailscaled` in the image (Tailscale GNOME extension in use) |
+| Distrobox | Keep | From Fedora repos. Current boxes (Arch, Fedora 42) have been unused for 2–3 months |
+| Dev containers | Not used | Leave out |
+| Welcome message (MOTD) | Drop | Leave out |
+| fastfetch | Leaning toward the default config | Drop Bluefin's fastfetch setup; probably retire the custom lemon one too (confirm in review) |
+| Homebrew | Keep, with automatic updates (open to alternatives) | Homebrew + an update timer |
+| Flatpak | Keep automatic updates | An update timer |
+| System updates | Automatic download, **reboot when he chooses** | Stage only, never `--apply`. Fedora's stock `bootc-fetch-apply-updates` **reboots**, so it's not suitable as is |
+| eaglesnest-os | Undecided | Suggestion: don't design for it now. Finish greatlem0n first, keep scripts free of host-specific values, then decide |
+| Pace | No deadline; "run before you walk" within reason; keep moving | Get a bootable skeleton early and improve it alongside the review, instead of finishing the whole review first |
+
+**Today, uupd does all three updates** (system staged, Flatpak, Homebrew, plus
+distrobox) at 4 am with no reboot. That's exactly the wanted behavior. The
+choice to make: keep uupd (a Universal Blue package) or replace it with three
+small systemd timers of our own. Decide in the review.
+
+### Observed on the host (2026-12-01)
+
+- Remote desktop runs as **system-level GNOME Remote Desktop** (RDP on 3389:
+  you log in to GDM over RDP, not into a shared session). Fedora ships the
+  same component, so this carries over.
+- **How the box is reached:** RDP at home; Guacamole (in the browser) from
+  everywhere else; heavy SSH terminal use. Tailscale stays: the tailnet is used
+  sparingly. So the VM must work through Guacamole and SSH too, not just RDP.
+- **Codecs come from negativo17**, through Bluefin's `ublue-os/main` layer: 44
+  packages, including ffmpeg, x264/x265, fdk-aac, libheif, and a Mesa build
+  with H.264/HEVC **hardware encode and decode** turned on (`vainfo` shows
+  `EncSlice`). Fedora's own Mesa turns those off. Flatpak apps don't depend on
+  this: they bring their own codecs (`org.freedesktop.Platform.codecs-extra` is
+  installed).
+- Kernel modules from Universal Blue akmods on the host: ZFS and v4l2loopback.
+  They won't carry over (Secure Boot).
+- Login shell: zsh.
+- GNOME extensions in use: AppIndicator, Dash to Dock, Blur my Shell, Logo
+  Menu, Tailscale, Search Light, Alphabetical App Grid. Some come from
+  Bluefin and some were installed by hand; the review will sort them.
+- About 40 Flatpaks installed, including Bluefin defaults (Bazaar, Warehouse,
+  DistroShelf, GNOME apps). The review covers the first-boot list.
+
+## Safety Design
+
+### Repo layout
+
+- **`Containerfile.next`**: `FROM quay.io/fedora/fedora-silverblue:45`, pinned
+  to a digest and updated by Renovate.
+- **Shared, not copied:** reuse `system_files/` and the existing build scripts
+  (packages, VS Code, cloudflared, Claude Desktop, signing policy). Copying them
+  would let the two images drift apart.
+- **New, next-only scripts** in something like `build/next/`, for what Bluefin
+  used to provide.
+- **Watch out:** a change to a shared file affects *both* images.
+- Stays on `main`. The experiment is separate files and a separate tag, so it
+  can't touch `:stable`.
+
+### Image name: same image, new tag
+
+Publish as **`ghcr.io/isaiahaguilera/greatlem0n-os:next`**. The host's
+`policy.json` rejects everything not explicitly trusted, and it already trusts
+this image name. A new tag is trusted and signed with the same key without
+changes. A new image name would need its own policy entry.
+
+### CI
+
+- A separate `build-next.yml` that runs only when `Containerfile.next` or
+  `build/next/**` changes (plus a manual trigger). It publishes **only
+  `:next`**.
+- Same signing step, and the same "Verify signature with containers policy"
+  check.
+- **Gotcha:** pushing a *new* workflow file needs `workflow` scope on the
+  GitHub token. Run `gh auth refresh -s workflow` first.
+
+### VM
+
+- Build a qcow2 from `:next` with the existing Justfile recipes and run it on
+  the mini PC with about 8 GB of RAM.
+- Turn on GNOME Remote Desktop in the VM and RDP in, the same way the host is
+  reached. That tests the real setup, RDP quirks included.
+- To test services, stow the dotfiles in the VM and start a quadlet or two.
+  The VM's networking is separate from the host's, so ports don't clash.
+- Live in it for a few weeks, not just one boot.
+
+### Moving the host over
+
+- **Never let the new base arrive through an automatic update.** Don't promote
+  `:next` to `:stable` first, or the 4 am update would switch the base
+  overnight. Switch on purpose:
+  `sudo bootc switch ghcr.io/isaiahaguilera/greatlem0n-os:next`.
+- **Survives the switch:** everything in `/var` and `/home`: quadlets, the data
+  SSD mount, Homebrew, Flatpaks, container databases and the backup setup.
+- **Check afterwards:**
+  - `/etc` keeps hand-edited files, so Bluefin leftovers can linger.
+  - Exactly one update mechanism runs (uupd vs `bootc-fetch-apply-updates`).
+  - Group memberships are correct.
+  - Every service is back up.
+- **Rollback:** the Bluefin deployment stays as the previous boot entry.
+  `sudo bootc rollback` and a reboot. Confirm the B2 backups are fresh first.
+
+### Making it official
+
+After running the host on `:next` happily: `Containerfile.next` becomes
+`Containerfile`, CI publishes it as `:stable`, and the host switches back to
+`:stable`. Only then remove the Bluefin-specific parts.
+
+---
+
+## Phases
+
+Phases 1 and 2 overlap: get a bootable skeleton into the VM early, then grow
+it as review decisions land.
+
+1. **Inventory and review:** go through everything Bluefin adds to or removes
+   from Silverblue, one item at a time (or in small groups where that makes
+   sense), and decide each one. Read-only until the decisions are made. See
+   [Phase 1 in detail](#phase-1-in-detail-reviewing-bluefin-item-by-item).
+2. **Skeleton:** Silverblue + shared `system_files/` and scripts. Builds
+   locally, passes `bootc container lint`, boots in the VM.
+3. **Fill in:** add Bluefin replacements one at a time.
+4. **CI:** publish signed `:next` images.
+5. **Live in the VM** for a few weeks.
+6. **Switch the host** on purpose, with rollback ready.
+7. **Make it official** and clean up.
+
+Steps 1 to 5 have no effect on the running system. Step 6 has a one-command
+undo.
+
+### Phase 1 in detail: reviewing Bluefin item by item
+
+The goal is to take only what's wanted from Bluefin. Some of it is worth
+bringing over and some isn't. Every item gets an explicit decision.
+
+**Who does what:** Claude does the heavy lifting: builds the inventory,
+explains each item, and **proposes** a decision with its reasoning, based on
+how this box is actually used. The maintainer approves or overrides. Nothing
+is kept or dropped without that sign-off.
+
+**Where the item list comes from**
+
+- **Primary: Bluefin's own source.** Bluefin's build scripts and package lists
+  in `ublue-os/bluefin`, `ublue-os/main` and `projectbluefin/common` list what
+  it adds and removes *on purpose*, and usually say why. That gives a list of
+  intentional choices, not hundreds of automatic dependencies.
+- **Cross-check: compare the images.** Compare `ghcr.io/ublue-os/bluefin:stable`
+  (Fedora 45) with `quay.io/fedora-ostree-desktops/silverblue:45`, the image
+  Bluefin is actually built from, so the difference is exactly Bluefin's
+  changes. Compare packages in both directions, enabled and disabled services,
+  and files. Anything found here but missing from the source lists gets added
+  to the review.
+- **Not the running host:** it also includes greatlem0n-os's own additions,
+  which are already ours and are reviewed separately.
+
+**Categories (reviewed one at a time)**
+
+1. Packages added (top-level only; dependencies follow automatically)
+2. Packages removed from Silverblue
+3. Services and timers enabled, disabled or masked
+4. `ujust` recipes
+5. GNOME extensions and default settings (dconf)
+6. Flatpaks Bluefin installs on first boot
+7. Homebrew integration and Brewfiles
+8. Configuration files and scripts (`/etc`, `/usr/share/ublue-os`,
+   `/usr/libexec`, udev, polkit, sysctl, `profile.d`)
+9. Repos and keys (COPRs, RPM Fusion/negativo17, signing keys, akmods)
+10. Branding and artwork (wallpapers, logos, MOTD, fastfetch)
+
+**Where decisions are recorded:** `docs/bluefin-inventory.md`, with one table
+per category:
+
+| Item | What it does | Bluefin adds / removes | Decision | Notes |
+|---|---|---|---|---|
+| (example) `tailscale` | Mesh VPN | Adds | Keep / Drop / Replace / Undecided | Why, and the replacement if any |
+
+- **Keep:** bring it over as is.
+- **Replace:** keep the function but do it differently (for example
+  `bootc-fetch-apply-updates` instead of uupd).
+- **Drop:** leave it out.
+- **Undecided:** revisit after living in the VM.
+
+The reviewed inventory becomes the build list for phases 2 and 3. Because
+Bluefin changes over time, note the Bluefin image digest and date the
+inventory was taken from.
+
+### Bluefin features to replace (first guess; the phase 1 inventory replaces this list)
+
+| Bluefin provides | Candidate replacement on Silverblue |
+|---|---|
+| Homebrew | Copy in the `ghcr.io/ublue-os/brew` layer (optional) or install Homebrew directly |
+| Flathub preconfigured | A remote file under `/etc/flatpak/remotes.d` |
+| Media codecs, AMD hardware video decoding | RPM Fusion or negativo17 (`mesa-va-drivers-freeworld`) |
+| Automatic updates (uupd) | `bootc-fetch-apply-updates.timer`, or uupd |
+| `ujust` commands | `just` with our own justfile |
+| GNOME extensions and settings | dconf files in `system_files/` |
+| Tailscale, distrobox, other extras | dnf, only if actually used |
+
+---
+
+## Facts Checked (2026-12-01)
+
+- **Secure Boot is on** for the mini PC. Silverblue's Fedora-signed kernel boots
+  under Secure Boot with no extra setup. Bluefin's kernel modules signed with
+  the Universal Blue key (akmods) won't come along, so any out-of-tree module
+  that's wanted needs another plan. The review covers this in "Repos and keys."
+- **Room for the VM:** 30 GiB RAM with about 17 GiB available while all
+  services run, 16 threads, and `/dev/kvm` present. An 8 GB VM fits.
+  The existing `just build-qcow2` / `just run-vm-qcow2` recipes can build and
+  run it.
+
+## Open Questions (still being worked out)
+
+- **One box or split?** The mini PC is always remote (no monitor). An idea we
+  discussed: a headless bootc *server* image on the host, with the desktop as a
+  VM. Not decided. The maintainer pointed out that the RDP/desktop issues
+  follow the desktop wherever it goes, so what the two jobs really share is the
+  update and reboot schedule and the base choice, nothing deeper. Splitting
+  would mainly buy different update speeds, for example a Dakota desktop VM
+  as a learning sandbox.
+- **Where `Containerfile.next` lives:** this repo (current lean) or a new repo.
+- **Bluefin's `common` and `brew` layers:** use them (as `projectbluefin/finpilot`
+  does) or do everything ourselves?
+- **Update mechanism:** uupd or `bootc-fetch-apply-updates`.
+- **AI-assisted management ideas** (later): a PR-based change workflow,
+  scheduled health checks (journal, SMART, backups), and Cloudflare tunnel and
+  Access settings in Terraform/OpenTofu instead of only in the dashboard.
