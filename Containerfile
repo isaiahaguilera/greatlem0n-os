@@ -19,35 +19,9 @@ COPY custom /custom
 COPY system_files /system_files
 
 ###############################################################################
-# PROJECT NAME CONFIGURATION
-###############################################################################
-# Name: greatlem0n-os
-#
-# IMPORTANT: Change "Name" above to your desired project name.
-# This name should be used consistently throughout the repository in:
-#   - Justfile: export image_name := env("IMAGE_NAME", "your-name-here")
-#   - README.md: # your-name-here (title)
-#   - artifacthub-repo.yml: repositoryID: your-name-here
-#   - custom/ujust/README.md: localhost/your-name-here:stable (in bootc switch example)
-#
-# The project name defined here is the single source of truth for your
-# custom image's identity. When changing it, update all references above
-# to maintain consistency.
-###############################################################################
-
-###############################################################################
 # Base Image
 ###############################################################################
 FROM ghcr.io/ublue-os/bluefin:stable@sha256:b2230a7880550c5fd8c873484240b1bc45656f19d231659cf10585ee05707b83
-
-## Other possible base images include:
-# FROM ghcr.io/ublue-os/bazzite:latest@sha256:71a51c4faf8cec6401b8c99ab319d1e7705a77f2253817710093eb3b436132cd
-# FROM ghcr.io/ublue-os/bluefin-nvidia:stable@sha256:23a6ec0dc3a2f887d30eef4a34ac6a14c2c7644b09ddcd0f7a4a6ef09b938a60
-# 
-# ... and so on, here are more base images
-# Universal Blue Images: https://github.com/orgs/ublue-os/packages
-# Fedora base image: quay.io/fedora/fedora-bootc:41@sha256:8422f122a1567759c5dd5dcda2007e0ff8c01c1dfd67c4146364196c8e078e4c
-# CentOS base images: quay.io/centos-bootc/centos-bootc:stream10@sha256:eecf595823c3f85d86912fec95e27899248c5271e4bd9fd23c626d0ebdfec053
 
 ### /opt
 ## Some bootable images, like Fedora, have /opt symlinked to /var/opt, in order to

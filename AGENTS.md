@@ -29,9 +29,7 @@
 │   ├── build.sh         # Main runner (explicit order)
 │   ├── bluefin/         # Bluefin-only steps (stable build only; deleted when :zest is official)
 │   ├── zest/            # Zest-only steps: build.sh runner, NN-*.sh, 99-checks.sh self-checks
-│   ├── 00-run-all.sh    # Optional auto-discovery runner
 │   ├── NN-*.sh          # Build steps (numbered prefix for order)
-│   ├── examples/        # Example scripts (rename to use)
 │   ├── copr-helpers.sh  # Helper functions for COPR repositories
 │   └── README.md        # Build scripts documentation
 ├── system_files/         # System-level configs (polkit, udev, etc.) - Universal Blue pattern
@@ -71,7 +69,6 @@
 │   │   ├── validate-*.yml          # Pre-merge validation checks
 │   │   └── ...
 │   ├── copilot-instructions.md  # THIS FILE - Instructions for Copilot
-│   ├── SETUP_CHECKLIST.md       # Quick setup checklist for users
 │   ├── commit-convention.md     # Conventional commits guide
 │   └── renovate.json5           # Renovate configuration
 ├── .pre-commit-config.yaml   # Pre-commit hooks (optional local use)
@@ -148,13 +145,12 @@ dnf5 install -y vim git htop neovim tmux
 - Always use `dnf5` (never `dnf`, `yum`, or `rpm-ostree`)
 - Always add `-y` flag for non-interactive installs
 - For COPR repositories, use `copr_install_isolated` pattern and disable after use
-- For third-party repos, see example scripts: `build/examples/20-onepassword.sh.example`
+- For third-party repos, see `build/11-vscode.sh` and `build/12-cloudflared.sh`
 
 **Script Naming Convention**:
 - `NN-<description>.sh` - Numbered prefix for order; name describes purpose
 - Prefer zero-padded numbers (e.g., `03-`, `11-`) to keep lexical order stable
-- Order is defined in `build/build.sh` (explicit) or `build/00-run-all.sh` (auto-discovery)
-- `.example` suffix - Rename to `.sh` to activate
+- Order is defined in `build/build.sh` (explicit)
 
 ### Homebrew Packages (Brew - Runtime)
 
@@ -282,8 +278,7 @@ KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"
 | Add package (runtime) | `brew "pkg"` | `custom/brew/default.Brewfile` |
 | Add GUI app | `[Flatpak Preinstall org.app.id]` | `custom/flatpaks/default.preinstall` |
 | Add user command | Create shortcut (NO dnf5) | `custom/ujust/*.just` |
-| Add third-party repo | Use example scripts | `build/examples/` (rename) |
-| Replace desktop | Use example script | `build/examples/30-cosmic-desktop.sh.example` |
+| Add third-party repo | Copy an existing repo script | `build/11-vscode.sh`, `build/12-cloudflared.sh` |
 | Switch base image | Update FROM line | `Containerfile` line 24 |
 | Test locally | `just build && just build-qcow2 && just run-vm-qcow2` | Terminal |
 | Deploy (production) | `sudo bootc switch ghcr.io/user/repo:stable` | Terminal |
@@ -314,7 +309,7 @@ FROM quay.io/centos-bootc/centos-bootc:stream10  # Enterprise
 
 ### 2. Build Scripts (`build/`)
 
-**Pattern**: Numbered files run in explicit order via `build/build.sh` (or auto-discovery via `build/00-run-all.sh`). Use numeric prefixes to control order; no fixed ranges.
+**Pattern**: Numbered files run in explicit order via `build/build.sh`. Use numeric prefixes to control order; no fixed ranges.
 
 **Example - `build/04-packages.sh`**:
 ```bash
@@ -325,7 +320,7 @@ set -euo pipefail
 dnf5 install -y vim git htop neovim
 ```
 
-**Example - COPR pattern** (see `build/examples/20-onepassword.sh.example`):
+**Example - COPR pattern** (see `build/04-packages.sh`):
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -340,22 +335,9 @@ dnf5 install -y google-chrome-stable
 copr_install_isolated username/repo package-name
 ```
 
-**Example - Desktop swap** (see `build/examples/30-cosmic-desktop.sh.example`):
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-# Remove GNOME, install COSMIC
-dnf5 group remove -y "GNOME Desktop Environment"
-dnf5 copr enable -y ryanabx/cosmic-epoch
-dnf5 install -y cosmic-desktop
-dnf5 copr disable -y ryanabx/cosmic-epoch
-systemctl set-default graphical.target
-```
-
 **CRITICAL**: Use `copr_install_isolated` function. Always disable COPRs.
 
-**Example scripts**: See `build/examples/20-onepassword.sh.example` and `build/examples/30-cosmic-desktop.sh.example` for complete working examples.
+**Working examples**: `build/11-vscode.sh` and `build/12-cloudflared.sh` (third-party repos), `build/04-packages.sh` (COPR).
 
 ### 3. Homebrew (`custom/brew/`)
 
@@ -500,8 +482,8 @@ COSIGN_PASSWORD="" cosign generate-key-pair
 8. **ALWAYS** confirm with user before deviating from @ublue-os/bluefin patterns
 9. **ALWAYS** run shellcheck/YAML validation before committing
 10. **ALWAYS** update bootc switch URL in `iso/iso.toml` to match repo
-11. **ALWAYS** use numbered prefixes for build scripts and keep execution order explicit in `build/build.sh` (or use `build/00-run-all.sh` consistently)
-12. **ALWAYS** check example scripts before creating new patterns (`.example` files in `build/`)
+11. **ALWAYS** use numbered prefixes for build scripts and keep execution order explicit in `build/build.sh`
+12. **ALWAYS** check the existing build scripts before creating new patterns
 13. **ALWAYS** validate that new Flatpak IDs exist on Flathub before adding
 14. **NEVER** modify validation workflows without understanding impact on PR checks
 ---
@@ -534,7 +516,7 @@ COSIGN_PASSWORD="" cosign generate-key-pair
 
 **Use case**: Installing Google Chrome, 1Password, VS Code, etc.
 
-**Example**: See `build/examples/20-onepassword.sh.example`
+**Example**: See `build/11-vscode.sh` and `build/12-cloudflared.sh`
 
 **Steps**:
 1. Add GPG key (if required)
@@ -564,7 +546,7 @@ rm -f /etc/yum.repos.d/google-chrome.repo
 
 **Use case**: Installing packages from Fedora COPR (community repos)
 
-**Example**: See `build/copr-helpers.sh` and `build/examples/30-cosmic-desktop.sh.example`
+**Example**: See `build/copr-helpers.sh` and `build/04-packages.sh`
 
 **Always use `copr_install_isolated` function**:
 ```bash
@@ -580,19 +562,7 @@ copr_install_isolated "ryanabx/cosmic-epoch" \
     cosmic-comp
 ```
 
-### Pattern 3: Replacing Desktop Environment
-
-**Use case**: Swap GNOME for KDE, COSMIC, etc.
-
-**Example**: See `build/examples/30-cosmic-desktop.sh.example`
-
-**Steps**:
-1. Remove old desktop: `dnf5 remove -y gnome-shell ...`
-2. Install new desktop: `copr_install_isolated ...`
-3. Configure display manager: `systemctl enable ...`
-4. Set default session
-
-### Pattern 4: Enabling System Services
+### Pattern 3: Enabling System Services
 
 **Location**: `build/02-system-config.sh`
 
@@ -607,7 +577,7 @@ systemctl mask unwanted-service
 systemctl set-default graphical.target
 ```
 
-### Pattern 5: Creating Custom ujust Commands
+### Pattern 4: Creating Custom ujust Commands
 
 **Location**: `custom/ujust/*.just`
 
@@ -630,7 +600,7 @@ my-custom-command:
     # Your logic here (NO dnf5!)
 ```
 
-### Pattern 6: Local Testing Workflow
+### Pattern 5: Local Testing Workflow
 
 **Complete local testing cycle**:
 ```bash
@@ -654,7 +624,7 @@ just build-iso
 just run-vm-iso
 ```
 
-### Pattern 7: Pre-commit Validation (Optional)
+### Pattern 6: Pre-commit Validation (Optional)
 
 **Setup pre-commit hooks locally**:
 ```bash
@@ -716,7 +686,7 @@ Rechunker optimizes container layer distribution for better resumability.
 
 1. **Base Image** - Pulls base image specified in `Containerfile` FROM line
 2. **Context Stage** - Mounts `build/` and `custom/` directories
-3. **Build Scripts** - Runs scripts listed in `build/build.sh` (explicit order) or `build/00-run-all.sh` (auto-discovery)
+3. **Build Scripts** - Runs scripts listed in `build/build.sh` (explicit order)
 4. **Container Lint** - Validates final image with `bootc container lint`
 5. **Push to Registry** - Uploads to GitHub Container Registry (ghcr.io)
 

@@ -14,19 +14,6 @@ The `build.sh` script explicitly declares which scripts to run and in what order
 - **`11-vscode.sh`** - Install Visual Studio Code from the official Microsoft repository
 - **`copr-helpers.sh`** - Helper functions for COPR repositories (sourced, not executed)
 
-## Example Scripts
-
-Example scripts are located in `build/examples/`:
-
-- **`20-onepassword.sh.example`** - Install software from third-party RPM repositories (Google Chrome, 1Password)
-- **`30-cosmic-desktop.sh.example`** - Replace GNOME with COSMIC desktop
-
-To use an example script:
-1. Copy from `examples/` to `build/`
-2. Remove the `.example` extension
-3. Make it executable: `chmod +x build/20-yourscript.sh`
-4. Add it to `build.sh` in the appropriate location
-
 ## Adding New Scripts
 
 **Follow the explicit pattern** - add your script to `build.sh`:
@@ -64,17 +51,6 @@ Scripts use numbered prefixes to indicate execution order:
 - **50-59**: Cleanup and validation
 - **90-99**: Reserved for future use
 
-## Alternative: Auto-Discovery Runner
-
-For simpler use cases, `00-run-all.sh` provides auto-discovery - it finds and runs all `[0-9][0-9]-*.sh` scripts automatically.
-
-To use it instead of `build.sh`:
-1. Update `Containerfile` to call `/ctx/build/00-run-all.sh`
-2. Name scripts with numbered prefixes
-3. They'll run automatically in order
-
-**Explicit (`build.sh`) is recommended** for clarity and conditional logic.
-
 ## Best Practices
 
 - **Use descriptive names**: `20-nvidia-drivers.sh` is better than `20-stuff.sh`
@@ -104,4 +80,4 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 - Build context is available at `/ctx`
 - Use dnf5 for package management
 - See `copr-helpers.sh` for COPR installation patterns
-- Check `examples/` directory for working patterns before creating new ones
+- Check the existing scripts for working patterns before creating new ones: `11-vscode.sh` and `12-cloudflared.sh` (third-party repos), `04-packages.sh` (COPR)
