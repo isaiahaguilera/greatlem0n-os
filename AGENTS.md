@@ -38,7 +38,7 @@
 │   │       ├── polkit-1/rules.d/    # PolicyKit authorization rules
 │   │       └── udev/rules.d/        # Device access rules
 │   ├── bluefin/         # Bluefin-only files (fastfetch overrides, parked RDP polkit/udev rules); stable build only
-│   ├── zest/            # Zest-only files (own etc/containers/policy.json); zest build only
+│   ├── zest/            # Zest-only files (own policy.json, Flathub and Flatpak preinstall services); zest build only
 │   └── README.md        # System files documentation
 ├── custom/               # User customizations (NOT in container, installed at runtime/first boot)
 │   ├── brew/            # Homebrew Brewfiles (CLI tools, dev tools)
@@ -894,7 +894,7 @@ Since Sept 2026 that image is called **Bluefin Classic**. It is maintained by ne
 
 ### Where Bluefin Is Going (researched 2026-11-25)
 
-**Direction chosen (2026-12-01): build our own image on Silverblue 45.** Milestone 1 (skeleton) is done (2026-12-02): `:zest` builds locally with `just build-zest` and runs as the libvirt VM `greatlem0n-zest` at `192.168.122.45`. The later milestones are still a draft; don't start them without the go-ahead. **Pending for the CI milestone:** fix `validate-justfiles.yml` (still points at the deleted `custom/ujust/`; should check `custom/zest/*.just`) and `validate-flatpaks.yml` (watches `custom/flatpak/**` for `*.list*` files, but the folder is `custom/flatpaks/` with a `.preinstall` file, so it never runs). Workflow edits need `gh auth refresh -s workflow`. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
+**Direction chosen (2026-12-01): build our own image on Silverblue 45.** Milestone 1 (skeleton) is done (2026-12-02): `:zest` builds locally with `just build-zest` and runs as the libvirt VM `greatlem0n-zest` at `192.168.122.45`. The later milestones are still a draft; don't start them without the go-ahead. **Decided for zest (2026-12-02):** every Flatpak in `custom/flatpaks/default.preinstall` installs automatically at boot (`flatpak-preinstall.service`, copied from Bluefin; removing an app from the list removes it from machines too); Bazaar (in that list) replaces GNOME Software, which `build/zest/10-foundation.sh` removes; system commands live in `custom/zest/*.just`, built into `/usr/bin/zest`. **Pending for the CI milestone:** fix `validate-justfiles.yml` (still points at the deleted `custom/ujust/`; should check `custom/zest/*.just`) and `validate-flatpaks.yml` (watches `custom/flatpak/**` for `*.list*` files, but the folder is `custom/flatpaks/` with a `.preinstall` file, so it never runs). Workflow edits need `gh auth refresh -s workflow`. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
 
 - Base: `quay.io/fedora/fedora-silverblue:45`. Bluefin Classic is itself built on Silverblue (`fedora-ostree-desktops/silverblue` → `ublue-os/silverblue-main` → `bluefin`), so this removes layers and moves our dependency to Fedora. Dakota was rejected because it makes us *more* dependent on Bluefin (Bluefin became the distro), not less.
 - Safety design: `Containerfile.zest` in this repo, sharing `system_files/` and the build scripts. Published as `ghcr.io/isaiahaguilera/greatlem0n-os:zest` (same image name, so the host's `policy.json` already trusts it) by a separate `build-zest.yml` that never touches `:stable`. Grow it in a VM over RDP. Switch the host on purpose with `bootc switch` to `:zest` (never through an automatic update), roll back with `bootc rollback`, then make it official as `:stable`.

@@ -1,0 +1,26 @@
+# Installs every Flatpak in /etc/flatpak/preinstall.d/ (and
+# /usr/share/flatpak/preinstall.d/) once the network is up, on every boot.
+# A run with nothing to do finishes quickly. Apps the user uninstalls stay
+# uninstalled; apps taken out of the list are removed (man flatpak-preinstall).
+# Copied from Bluefin (bluefin:stable, read 2026-12-02); Fedora doesn't ship one.
+# Added here: ordered after flatpak-add-flathub-repos.service, so the Flathub
+# remote exists before the first install.
+[Unit]
+Description=Preinstall Flatpaks
+After=network-online.target flatpak-add-flathub-repos.service
+Wants=network-online.target
+ConditionPathExists=/usr/bin/flatpak
+Documentation=man:flatpak-preinstall(1)
+StartLimitIntervalSec=600
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak preinstall -y
+RemainAfterExit=true
+Restart=on-failure
+RestartSec=30
+
+StartLimitBurst=3
+
+[Install]
+WantedBy=multi-user.target

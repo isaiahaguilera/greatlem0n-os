@@ -13,6 +13,10 @@ set -eoux pipefail
 #     the full Flathub remote added on first boot
 #   - gnome-software-rpm-ostree removed (OS updates go through bootc only)
 #
+# Not from ublue-os/main: GNOME Software is removed too. Bazaar, a Flatpak in
+# custom/flatpaks/default.preinstall, is the app store instead (maintainer's
+# choice 2026-12-02, for its speed; Bluefin does the same).
+#
 # The repo file stays for the rest of the build, so every later install
 # prefers negativo17. build/zest/90-cleanup.sh removes it.
 ###############################################################################
@@ -76,6 +80,7 @@ echo "::endgroup::"
 echo "::group:: Flathub"
 
 dnf5 -y remove fedora-flathub-remote fedora-third-party gnome-software-rpm-ostree
+dnf5 -y remove gnome-software
 
 mkdir -p /etc/flatpak/remotes.d/
 curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \
@@ -85,6 +90,10 @@ curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \
 # Fedora's flatpak-add-fedora-repos.service
 systemctl enable flatpak-add-flathub-repos.service
 systemctl disable flatpak-add-fedora-repos.service
+
+# Install every Flatpak in the preinstall list at boot, Bazaar included
+# (system_files/zest ships the unit; Fedora has none)
+systemctl enable flatpak-preinstall.service
 
 echo "::endgroup::"
 

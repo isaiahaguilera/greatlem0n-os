@@ -179,11 +179,25 @@ changes. A new image name would need its own policy entry.
   `localhost/greatlem0n-os:zest`, Mesa from negativo17, sshd running, Flathub
   is the only system remote, stock fastfetch.
 - **Findings for the fill-in phase:**
-  - **First-boot Flatpaks don't install.** `/etc/flatpak/preinstall.d/default.preinstall`
-    is in the image, but no service runs `flatpak preinstall` (0 apps after
-    boot). Bluefin does this with its own service. The maintainer prefers to
-    run it by hand for now (may change his mind), so a `zest` recipe that runs
-    `flatpak preinstall` is the likely fix.
+  - **First-boot Flatpaks didn't install** (0 apps after the first boot): the
+    list was in the image, but Fedora ships nothing that runs
+    `flatpak preinstall`. **Fixed 2026-12-02:** zest ships Bluefin's
+    `flatpak-preinstall.service` (in `system_files/zest/`, ordered after the
+    Flathub remote service), which runs `flatpak preinstall -y` on every boot.
+    The maintainer first wanted a manual install, then chose automatic for all.
+    The list is the source of truth both ways: apps taken out of it are
+    removed at the next boot, and apps the user uninstalls stay gone. Bluefin's
+    own list on the host holds only Bazaar, which is in ours, so the host
+    switch won't remove any app.
+  - **App store: Bazaar, decided 2026-12-02.** GNOME Software is removed in
+    `build/zest/10-foundation.sh` and Bazaar comes from the preinstall list
+    (a zest check keeps it there). Tested first: GNOME Software in zest showed
+    no RPM apps (searching Tweaks and Firewall found nothing, though both are
+    in its Fedora catalog), so it worked as a Flathub-only store. The choice
+    was for Bazaar's speed. Bazaar arrives with the other Flatpaks a few
+    minutes after the first boot. Fedora's default dash favorites still list
+    `org.gnome.Software.desktop` (GNOME hides missing entries); set favorites
+    with the other GNOME settings.
   - **smartd skips itself in VMs** (`ConditionVirtualization=no`). It's enabled
     and will run on the real host. Not a bug.
   - **libvirt `/var` folders on the host** needed tmpfiles.d entries and a

@@ -157,6 +157,19 @@ require_pkg distrobox just smartmontools fastfetch
 require_enabled smartd.service
 
 ###############################################################################
+# --- Apps: Flatpak preinstall at boot, Bazaar instead of GNOME Software ---
+###############################################################################
+# Bazaar is a Flatpak from the preinstall list, so the list must keep it, or
+# the image would have no app store at all
+forbid_pkg gnome-software
+# Every Flatpak in the preinstall list installs automatically at boot
+require_file /usr/lib/systemd/system/flatpak-preinstall.service
+require_enabled flatpak-preinstall.service
+grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
+    /etc/flatpak/preinstall.d/default.preinstall ||
+    fail "Bazaar missing from /etc/flatpak/preinstall.d/default.preinstall"
+
+###############################################################################
 # --- libvirt /var folders (tmpfiles.d) ---
 ###############################################################################
 # /var in the image only reaches a machine at first install, so libvirt's
