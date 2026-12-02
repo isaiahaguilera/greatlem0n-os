@@ -166,10 +166,10 @@ Creates `/var/lib/fail2ban` with correct SELinux context on boot. Required for b
 
 **`libvirt-var-lib.conf`** - Boot-time Directory Creation
 
-Creates libvirt's folders under `/var/lib/libvirt` (plus `/var/lib/swtpm-localca` for the VMs' emulated TPM) on every boot if missing. On bootc, `/var` from the image only reaches a machine at first install, so a machine installed before libvirt was added never gets them. libvirt then creates `/var/lib/libvirt` itself with the wrong SELinux label, and the default network fails to start. New folders get the right label from policy, so there's no `Z` relabel line (it would crawl VM disks on every boot). The lines are the ones `bootc container lint` suggests.
+Creates libvirt's folders under `/var/lib/libvirt`, `/var/log/libvirt` and `/var/cache/libvirt` (plus `/var/lib/swtpm-localca` for the VMs' emulated TPM) on every boot if missing. On bootc, `/var` from the image only reaches a machine at first install, so a machine installed before libvirt was added never gets them. libvirt then creates `/var/lib/libvirt` itself with the wrong SELinux label, and the default network fails to start. New folders get the right label from policy, so there's no `Z` relabel line (it would crawl VM disks on every boot). The lines are the ones `bootc container lint` suggests.
 
 - Config: `system_files/shared/usr/lib/tmpfiles.d/libvirt-var-lib.conf`
-- One-time fix for folders already created with the wrong label: `sudo restorecon -Rv /var/lib/libvirt`
+- One-time fix for folders already created with the wrong label: `sudo restorecon -Rv /var/lib/libvirt /var/log/libvirt /var/cache/libvirt`
 
 **Enable fail2ban**:
 ```bash

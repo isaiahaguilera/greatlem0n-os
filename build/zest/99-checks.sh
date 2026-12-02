@@ -166,7 +166,8 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
     /var/lib/libvirt/qemu /var/lib/libvirt/qemu/checkpoint /var/lib/libvirt/qemu/dump \
     /var/lib/libvirt/qemu/nvram /var/lib/libvirt/qemu/ram /var/lib/libvirt/qemu/save \
     /var/lib/libvirt/qemu/snapshot /var/lib/libvirt/qemu/varstore \
-    /var/lib/libvirt/secrets /var/lib/libvirt/swtpm /var/lib/swtpm-localca
+    /var/lib/libvirt/secrets /var/lib/libvirt/swtpm /var/lib/swtpm-localca \
+    /var/log/libvirt /var/log/libvirt/qemu /var/cache/libvirt /var/cache/libvirt/qemu
 
 ###############################################################################
 # Result
