@@ -69,6 +69,7 @@
       ],
       matchFileNames: [
         'Containerfile',
+        'Containerfile.zest',
       ],
       labels: [
         'renovate',

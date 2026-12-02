@@ -23,10 +23,12 @@
 
 ```
 ├── Containerfile          # Main build definition (FROM image, /opt config)
+├── Containerfile.zest     # Experimental :zest image on vanilla Silverblue 45 (local only for now)
 ├── Justfile              # Local build automation (image name, build commands)
 ├── build/                # Build-time scripts (numbered, run via build.sh)
 │   ├── build.sh         # Main runner (explicit order)
 │   ├── bluefin/         # Bluefin-only steps (stable build only; deleted when :zest is official)
+│   ├── zest/            # Zest-only steps: build.sh runner, NN-*.sh, 99-checks.sh self-checks
 │   ├── 00-run-all.sh    # Optional auto-discovery runner
 │   ├── NN-*.sh          # Build steps (numbered prefix for order)
 │   ├── examples/        # Example scripts (rename to use)
@@ -38,6 +40,7 @@
 │   │       ├── polkit-1/rules.d/    # PolicyKit authorization rules
 │   │       └── udev/rules.d/        # Device access rules
 │   ├── bluefin/         # Bluefin-only files (fastfetch overrides, parked RDP polkit/udev rules); stable build only
+│   ├── zest/            # Zest-only files (own etc/containers/policy.json); zest build only
 │   └── README.md        # System files documentation
 ├── custom/               # User customizations (NOT in container, installed at runtime/first boot)
 │   ├── brew/            # Homebrew Brewfiles (CLI tools, dev tools)

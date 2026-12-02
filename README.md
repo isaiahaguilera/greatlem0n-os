@@ -4,6 +4,8 @@
 
 A custom bootc operating system image based on [Universal Blue](https://universal-blue.org/) and [Bluefin](https://projectbluefin.io). Built from the [finpilot template](https://github.com/ublue-os/finpilot) with system configuration management and remote desktop optimizations.
 
+> **Experimental `:zest` image:** `Containerfile.zest` builds our own image on vanilla Fedora Silverblue 45 (`just build-zest`, local only for now). It will replace the Bluefin base once it's ready. See [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md).
+
 ## What Makes this Image Different?
 
 This image is based on [Bluefin](https://projectbluefin.io) and includes these customizations:

@@ -1,0 +1,135 @@
+#!/usr/bin/bash
+
+set -eoux pipefail
+
+###############################################################################
+# Zest Image Self-Checks
+###############################################################################
+# Runs last in every zest build (build/zest/build.sh). Fails the build if
+# anything the image promises is missing, or anything that must not be there
+# (a Bluefin-only file, a leftover third-party repo) is present.
+#
+# The helpers record failures instead of exiting, so one run lists every
+# problem. Add checks for a new step under a "# --- Task N: <name> ---" or
+# similar comment.
+###############################################################################
+
+FAILURES=()
+
+fail() {
+    FAILURES+=("$*")
+}
+
+# require_pkg PKG... : each package is installed
+require_pkg() {
+    local pkg
+    for pkg in "$@"; do
+        rpm -q "$pkg" >/dev/null 2>&1 || fail "package missing: $pkg"
+    done
+}
+
+# forbid_pkg PKG... : no package is installed
+forbid_pkg() {
+    local pkg
+    for pkg in "$@"; do
+        if rpm -q "$pkg" >/dev/null 2>&1; then
+            fail "package present: $pkg"
+        fi
+    done
+}
+
+# require_vendor VENDOR PKG... : each package is installed and from VENDOR
+require_vendor() {
+    local vendor="$1" pkg actual
+    shift
+    for pkg in "$@"; do
+        if ! actual="$(rpm -q --qf '%{VENDOR}' "$pkg" 2>/dev/null)"; then
+            fail "package missing: $pkg (want vendor $vendor)"
+        elif [[ "$actual" != "$vendor" ]]; then
+            fail "wrong vendor: $pkg is from '$actual', want '$vendor'"
+        fi
+    done
+}
+
+# require_enabled UNIT... : each unit is enabled
+require_enabled() {
+    local unit
+    for unit in "$@"; do
+        systemctl is-enabled --quiet "$unit" 2>/dev/null || fail "unit not enabled: $unit"
+    done
+}
+
+# require_disabled UNIT... : no unit is enabled
+require_disabled() {
+    local unit
+    for unit in "$@"; do
+        if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+            fail "unit enabled: $unit"
+        fi
+    done
+}
+
+# require_file PATH... : each path exists (file or directory)
+require_file() {
+    local path
+    for path in "$@"; do
+        [[ -e "$path" ]] || fail "path missing: $path"
+    done
+}
+
+# forbid_file PATH... : no path exists (file or directory)
+forbid_file() {
+    local path
+    for path in "$@"; do
+        if [[ -e "$path" ]]; then
+            fail "path present: $path"
+        fi
+    done
+}
+
+###############################################################################
+# --- Task 2: skeleton ---
+###############################################################################
+require_pkg gdm gnome-shell gnome-remote-desktop openssh-server \
+    zsh fish tmux keychain git stow rclone fail2ban gparted ghostty \
+    libvirt-daemon-kvm libvirt-daemon-config-network qemu-kvm virt-install \
+    code cloudflared claude-desktop-unofficial
+forbid_pkg firefox
+require_enabled sshd.service podman.socket
+require_file /etc/pki/containers/greatlem0n-os.pub \
+    /etc/containers/registries.d/greatlem0n-os.yaml \
+    /etc/ssh/sshd_config.d/50-security.conf \
+    /etc/flatpak/preinstall.d/default.preinstall
+
+# Nothing from system_files/bluefin/ or build/bluefin/ came along
+forbid_file /etc/profile.d/ublue-fastfetch.sh \
+    /usr/bin/greatlem0n-fastfetch \
+    /usr/share/greatlem0n-os \
+    /usr/share/ublue-os/just/60-custom.just \
+    /usr/share/ublue-os/homebrew \
+    /etc/polkit-1/rules.d/90-remote-desktop-permissions.rules \
+    /etc/udev/rules.d/90-wheel-hardware-access.rules
+
+# Third-party repo files are removed after install
+forbid_file /etc/yum.repos.d/vscode.repo \
+    /etc/yum.repos.d/cloudflared.repo \
+    /etc/yum.repos.d/claude-desktop.repo
+
+# Signature policy: our image must be signed, everything else stays allowed
+jq -e '.transports.docker["ghcr.io/isaiahaguilera/greatlem0n-os"][0].type == "sigstoreSigned"' \
+    /etc/containers/policy.json >/dev/null 2>&1 \
+    || fail "policy.json: ghcr.io/isaiahaguilera/greatlem0n-os is not sigstoreSigned"
+jq -e '.default[0].type == "insecureAcceptAnything"' \
+    /etc/containers/policy.json >/dev/null 2>&1 \
+    || fail "policy.json: default is not insecureAcceptAnything"
+
+###############################################################################
+# Result
+###############################################################################
+set +x
+if [[ "${#FAILURES[@]}" -gt 0 ]]; then
+    echo "::error:: ${#FAILURES[@]} zest image check(s) failed:"
+    printf '  - %s\n' "${FAILURES[@]}"
+    exit 1
+fi
+echo "All zest image checks passed."

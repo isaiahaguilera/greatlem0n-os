@@ -100,6 +100,11 @@ build $target_image=image_name $tag=default_tag:
         --tag "${target_image}:${tag}" \
         .
 
+# Build the experimental :zest image (vanilla Silverblue 45) from Containerfile.zest
+[group('Zest')]
+build-zest:
+    podman build --pull=newer -f Containerfile.zest -t localhost/greatlem0n-os:zest .
+
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
 #              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.

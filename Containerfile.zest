@@ -1,0 +1,32 @@
+###############################################################################
+# greatlem0n-os :zest (experimental)
+###############################################################################
+# Our own image on vanilla Fedora Silverblue 45, grown next to the
+# Bluefin-based Containerfile until it replaces it.
+# Plan: docs/silverblue-migration-plan.md
+#
+# Shares build/ scripts and system_files/shared/ with Containerfile.
+# Zest-only pieces live in build/zest/ and system_files/zest/.
+# build/bluefin/ and system_files/bluefin/ are never used here.
+###############################################################################
+
+# Allow build scripts to be referenced without being copied into the final image
+FROM scratch AS ctx
+COPY build /build
+COPY custom /custom
+COPY system_files /system_files
+
+###############################################################################
+# Base Image
+###############################################################################
+FROM quay.io/fedora/fedora-silverblue:45@sha256:68d7b696a265a7de83cacc3e8e43217f39e74980bd6fbe44928bf91ddd745196
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/build/zest/build.sh
+
+### LINTING
+## Verify final image and contents are correct.
+RUN bootc container lint
