@@ -87,6 +87,17 @@ forbid_file() {
     done
 }
 
+# require_tmpfiles PATH... : each path has a systemd-tmpfiles entry, so it is
+# created on machines installed before the package that needs it was added
+require_tmpfiles() {
+    local path config
+    config="$(systemd-tmpfiles --cat-config 2>/dev/null)"
+    for path in "$@"; do
+        grep -Eq "^[dDvqQ][[:space:]]+${path}[[:space:]]" <<<"$config" \
+            || fail "no tmpfiles.d entry: $path"
+    done
+}
+
 ###############################################################################
 # --- Task 2: skeleton ---
 ###############################################################################
@@ -144,6 +155,18 @@ forbid_file /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 ###############################################################################
 require_pkg distrobox just smartmontools fastfetch
 require_enabled smartd.service
+
+###############################################################################
+# --- libvirt /var folders (tmpfiles.d) ---
+###############################################################################
+# /var in the image only reaches a machine at first install, so libvirt's
+# folders need tmpfiles.d entries (system_files/shared/usr/lib/tmpfiles.d/)
+require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq \
+    /var/lib/libvirt/filesystems /var/lib/libvirt/images /var/lib/libvirt/network \
+    /var/lib/libvirt/qemu /var/lib/libvirt/qemu/checkpoint /var/lib/libvirt/qemu/dump \
+    /var/lib/libvirt/qemu/nvram /var/lib/libvirt/qemu/ram /var/lib/libvirt/qemu/save \
+    /var/lib/libvirt/qemu/snapshot /var/lib/libvirt/qemu/varstore \
+    /var/lib/libvirt/secrets /var/lib/libvirt/swtpm /var/lib/swtpm-localca
 
 ###############################################################################
 # Result

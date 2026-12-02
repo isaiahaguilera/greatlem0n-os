@@ -30,7 +30,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 ### Added Packages (Build-time)
 - Core system packages and services (see `build/02-system-config.sh` and `build/04-packages.sh`)
 - GParted disk partition editor
-- Virtual machines: libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM firmware included) and the default NAT network (`virbr0`), managed with `virsh` or the virt-manager Flatpak
+- Virtual machines: libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM firmware included) and the default NAT network (`virbr0`), managed with `virsh` or the virt-manager Flatpak. A tmpfiles.d file creates libvirt's `/var/lib` folders with the right SELinux labels on machines installed before libvirt was added
 - Visual Studio Code from the official Microsoft repository for development work
 - Ghostty terminal from the `scottames/ghostty` COPR
 
@@ -55,6 +55,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 - `system_files/shared/etc/pki/containers/greatlem0n-os.pub`
 - `system_files/shared/etc/sysctl.d/99-tailscale.conf`
 - `system_files/shared/usr/lib/bootc/kargs.d/10-sata-max-performance.toml`
+- `system_files/shared/usr/lib/tmpfiles.d/libvirt-var-lib.conf`
 
 *Last updated: 2026-12-01*
 
