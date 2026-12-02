@@ -26,16 +26,18 @@
 ├── Justfile              # Local build automation (image name, build commands)
 ├── build/                # Build-time scripts (numbered, run via build.sh)
 │   ├── build.sh         # Main runner (explicit order)
+│   ├── bluefin/         # Bluefin-only steps (stable build only; deleted when :zest is official)
 │   ├── 00-run-all.sh    # Optional auto-discovery runner
 │   ├── NN-*.sh          # Build steps (numbered prefix for order)
 │   ├── examples/        # Example scripts (rename to use)
 │   ├── copr-helpers.sh  # Helper functions for COPR repositories
 │   └── README.md        # Build scripts documentation
 ├── system_files/         # System-level configs (polkit, udev, etc.) - Universal Blue pattern
-│   ├── shared/          # Mirrors root filesystem structure
+│   ├── shared/          # Mirrors root filesystem structure (copied by every image)
 │   │   └── etc/         # System configuration files
 │   │       ├── polkit-1/rules.d/    # PolicyKit authorization rules
 │   │       └── udev/rules.d/        # Device access rules
+│   ├── bluefin/         # Bluefin-only files (fastfetch overrides, parked RDP polkit/udev rules); stable build only
 │   └── README.md        # System files documentation
 ├── custom/               # User customizations (NOT in container, installed at runtime/first boot)
 │   ├── brew/            # Homebrew Brewfiles (CLI tools, dev tools)
@@ -257,7 +259,7 @@ KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"
 - Udev device permission rules (hardware access for wheel users)
 - Other system configuration files that need specific filesystem paths
 
-**Current files**:
+**Current files** (in `system_files/bluefin/`, stable build only, parked until the `:zest` RDP test):
 - `90-remote-desktop-permissions.rules` - RDP authorization (NetworkManager, Flatpak, GNOME settings, power ops)
 - `90-wheel-hardware-access.rules` - Hardware access for remote sessions (rfkill, USB, video, block devices)
 
@@ -1086,7 +1088,7 @@ The maintainer's mini PC has a 2 TB Fanxiang S101Q SATA SSD (XFS, `/var/mnt/data
 
 ### Known Issue: GNOME Settings Unlock Over RDP
 
-Open since 2026-07-15, no fix applied (the maintainer chose to wait). Over an RDP session, the **Unlock** button in GNOME Settings (Users, Printers) does nothing. Diagnosis: not polkit. polkit correctly returns `auth_admin` with a challenge, and `pkexec` prompts fine over RDP. gnome-control-center 50 never issues the authorization call from the seatless RDP session. A possible workaround is wheel+active polkit grants for `org.freedesktop.accounts.user-administration` and `org.opensuse.cupspkhelper.mechanism.*` in `system_files/shared/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`. That deviates from the file's other rules (these actions prompt locally), so it needs the maintainer's sign-off. Separately, polkit-127 aborts on `unix-session` subjects for seatless sessions; that is worth reporting upstream but is not the cause.
+Open since 2026-07-15, no fix applied (the maintainer chose to wait). Over an RDP session, the **Unlock** button in GNOME Settings (Users, Printers) does nothing. Diagnosis: not polkit. polkit correctly returns `auth_admin` with a challenge, and `pkexec` prompts fine over RDP. gnome-control-center 50 never issues the authorization call from the seatless RDP session. A possible workaround is wheel+active polkit grants for `org.freedesktop.accounts.user-administration` and `org.opensuse.cupspkhelper.mechanism.*` in `system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`. That deviates from the file's other rules (these actions prompt locally), so it needs the maintainer's sign-off. Separately, polkit-127 aborts on `unix-session` subjects for seatless sessions; that is worth reporting upstream but is not the cause.
 
 ## Other Rules that are Important to the Maintainers
 

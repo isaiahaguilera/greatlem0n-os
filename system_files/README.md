@@ -35,6 +35,12 @@ cp -r /ctx/system_files/shared/* /
 
 This means `system_files/shared/etc/polkit-1/rules.d/90-example.rules` becomes `/etc/polkit-1/rules.d/90-example.rules` in the final image.
 
+### `bluefin/`: Bluefin-only files
+
+`system_files/bluefin/` uses the same layout, but only the Bluefin-based `:stable` image copies it (`build/bluefin/10-bluefin-only.sh`). The experimental `:zest` image never does. It holds what exists only because the base is Bluefin: the fastfetch overrides, and the maintainer's own RDP polkit and udev rules (written for RDP on Bluefin, not part of Bluefin), which are parked here until an RDP test on `:zest` shows which parts are needed. Those two rules move back to `shared/` only if that test needs them. The folder is deleted when `:zest` becomes official (see `docs/silverblue-migration-plan.md`).
+
+A path may exist in only one of `shared/`, `bluefin/` and `zest/`, so copy order never decides which file wins.
+
 ## Adding System Files
 
 ### PolicyKit Rules
@@ -80,7 +86,7 @@ This structure aligns with Universal Blue's modular architecture:
 
 ### PolicyKit Rules
 
-**`90-remote-desktop-permissions.rules`** - Remote Desktop (RDP) Authorization
+**`90-remote-desktop-permissions.rules`** - Remote Desktop (RDP) Authorization (in `bluefin/`)
 
 Mirrors local behavior to remote sessions for wheel users. Fixes password prompts that don't appear when physically at the machine:
 
@@ -94,7 +100,7 @@ Mirrors local behavior to remote sessions for wheel users. Fixes password prompt
 
 ### Udev Rules
 
-**`90-wheel-hardware-access.rules`** - Hardware Access for Remote Sessions
+**`90-wheel-hardware-access.rules`** - Hardware Access for Remote Sessions (in `bluefin/`)
 
 Grants wheel users direct hardware access when connecting via RDP/SSH. Default `TAG=="uaccess"` only works for local sessions, causing permission denied errors remotely.
 
@@ -119,13 +125,13 @@ Grants wheel users direct hardware access when connecting via RDP/SSH. Default `
 
 Sets a custom logo directory and enables random logo selection:
 
-- Config: `system_files/shared/etc/greatlem0n-os/fastfetch.json`
-- Layout: `system_files/shared/usr/share/greatlem0n-os/fastfetch.jsonc`
-- Wrapper: `system_files/shared/usr/bin/greatlem0n-fastfetch`
-- Bling helper: `system_files/shared/usr/bin/greatlem0n-bling-fastfetch` (enabled via `FASTFETCH_USE_BLING=1`)
-- Shell aliases: `system_files/shared/etc/profile.d/ublue-fastfetch.sh`
-- Fish aliases: `system_files/shared/usr/share/fish/vendor_conf.d/ublue-fastfetch.fish`
-- Logo assets: `system_files/shared/usr/share/greatlem0n-os/lemon-logos/symbols_custom/`
+- Config: `system_files/bluefin/etc/greatlem0n-os/fastfetch.json`
+- Layout: `system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc`
+- Wrapper: `system_files/bluefin/usr/bin/greatlem0n-fastfetch`
+- Bling helper: `system_files/bluefin/usr/bin/greatlem0n-bling-fastfetch` (enabled via `FASTFETCH_USE_BLING=1`)
+- Shell aliases: `system_files/bluefin/etc/profile.d/ublue-fastfetch.sh`
+- Fish aliases: `system_files/bluefin/usr/share/fish/vendor_conf.d/ublue-fastfetch.fish`
+- Logo assets: `system_files/bluefin/usr/share/greatlem0n-os/lemon-logos/symbols_custom/`
 - Example logo: `TwoThumbsUpLemon.ansi`
 
 ### SSH Configuration

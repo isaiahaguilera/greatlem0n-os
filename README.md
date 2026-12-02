@@ -39,17 +39,17 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 
 ### Configuration Files
 - `system_files/shared/etc/fail2ban/jail.local`
-- `system_files/shared/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
-- `system_files/shared/etc/udev/rules.d/90-wheel-hardware-access.rules`
+- `system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
+- `system_files/bluefin/etc/udev/rules.d/90-wheel-hardware-access.rules`
 - `system_files/shared/etc/udev/rules.d/61-fanxiang-s101q-noncq.rules`
 - `system_files/shared/etc/containers/registries.d/greatlem0n-os.yaml`
-- `system_files/shared/etc/greatlem0n-os/fastfetch.json`
-- `system_files/shared/usr/share/greatlem0n-os/fastfetch.jsonc`
-- `system_files/shared/usr/bin/greatlem0n-fastfetch`
-- `system_files/shared/usr/bin/greatlem0n-bling-fastfetch`
-- `system_files/shared/etc/profile.d/ublue-fastfetch.sh`
-- `system_files/shared/usr/share/fish/vendor_conf.d/ublue-fastfetch.fish`
-- `system_files/shared/usr/share/greatlem0n-os/lemon-logos/symbols_custom/TwoThumbsUpLemon.ansi`
+- `system_files/bluefin/etc/greatlem0n-os/fastfetch.json`
+- `system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc`
+- `system_files/bluefin/usr/bin/greatlem0n-fastfetch`
+- `system_files/bluefin/usr/bin/greatlem0n-bling-fastfetch`
+- `system_files/bluefin/etc/profile.d/ublue-fastfetch.sh`
+- `system_files/bluefin/usr/share/fish/vendor_conf.d/ublue-fastfetch.fish`
+- `system_files/bluefin/usr/share/greatlem0n-os/lemon-logos/symbols_custom/TwoThumbsUpLemon.ansi`
 - `system_files/shared/etc/pki/containers/greatlem0n-os.pub`
 - `system_files/shared/etc/sysctl.d/99-tailscale.conf`
 - `system_files/shared/usr/lib/bootc/kargs.d/10-sata-max-performance.toml`

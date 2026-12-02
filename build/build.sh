@@ -34,6 +34,9 @@ echo "Starting build process..."
 # System configuration - copy files, enable services, etc.
 /ctx/build/02-system-config.sh
 
+# Bluefin-only files and ujust/Homebrew paths (stable build only, not zest)
+/ctx/build/bluefin/10-bluefin-only.sh
+
 # Enforce container signature policy for stable images
 /ctx/build/03-patch-containers-policy.sh
 
