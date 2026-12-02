@@ -99,6 +99,14 @@ small systemd timers of our own. Decide in the review.
   installed).
 - Kernel modules from Universal Blue akmods on the host: ZFS and v4l2loopback.
   They won't carry over (Secure Boot).
+- **Host services vanilla Silverblue lacks** (checked 2026-12-01): fail2ban
+  (already in shared `04-packages.sh`), Tailscale (keep), smartmontools
+  (**keep**: drive health monitoring, given the data SSD's history),
+  input-remapper (**drop**, decided 2026-12-01) and ZFS (**drop**, no pools).
+- **Containers and data survive the switch:** quadlets, container storage,
+  linger, `/etc/fstab` (data SSD) and group memberships all live in `/home`,
+  `/var` or locally changed `/etc`. Only host services need their program in
+  the image.
 - Login shell: zsh.
 - GNOME extensions in use: AppIndicator, Dash to Dock, Blur my Shell, Logo
   Menu, Tailscale, Search Light, Alphabetical App Grid. Some come from
@@ -182,6 +190,14 @@ After running the host on `:next` happily: `Containerfile.next` becomes
 
 Phases 1 and 2 overlap: get a bootable skeleton into the VM early, then grow
 it as review decisions land.
+
+**Order agreed 2026-12-01:** make the image solid first, remote access last.
+Milestone 1 is the skeleton booting in the VM, checked from virt-manager's
+console and SSH ([implementation plan](superpowers/plans/2026-12-01-next-image-skeleton.md)).
+RDP into the VM is the first fill-in item (it depends on the image and is the
+main use case). Tailscale and Guacamole wait until the VM is used daily;
+containers aren't retested because the host already runs the same Fedora 45
+and Podman.
 
 1. **Inventory and review:** go through everything Bluefin adds to or removes
    from Silverblue, one item at a time (or in small groups where that makes
