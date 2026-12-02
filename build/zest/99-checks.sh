@@ -165,6 +165,9 @@ forbid_pkg gnome-software
 # Every Flatpak in the preinstall list installs automatically at boot
 require_file /usr/lib/systemd/system/flatpak-preinstall.service
 require_enabled flatpak-preinstall.service
+# The folder for Flatpak apps' D-Bus service files must exist before the
+# first login, or apps installed during that session won't open from the menu
+require_tmpfiles /var/lib/flatpak/exports/share/dbus-1/services
 grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
     /etc/flatpak/preinstall.d/default.preinstall ||
     fail "Bazaar missing from /etc/flatpak/preinstall.d/default.preinstall"

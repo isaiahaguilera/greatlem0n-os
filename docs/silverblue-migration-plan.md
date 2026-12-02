@@ -188,7 +188,19 @@ changes. A new image name would need its own policy entry.
     The list is the source of truth both ways: apps taken out of it are
     removed at the next boot, and apps the user uninstalls stay gone. Bluefin's
     own list on the host holds only Bazaar, which is in ours, so the host
-    switch won't remove any app.
+    switch won't remove any app. Tested on a fresh VM: all 41 entries
+    installed in about 13 minutes (8.3 GB).
+  - **Apps didn't open from the app menu after the first login (fixed
+    2026-12-02).** The session bus only watches D-Bus service folders that
+    exist when it starts. The first Flatpak install created
+    `/var/lib/flatpak/exports/share/dbus-1/services` 0.6 s after login, so
+    that session's bus knew 0 of 29 app services and D-Bus-started apps
+    (Calendar, Text Editor, Flatseal...) did nothing when clicked; Bazaar
+    still launched them because it starts apps directly. Logging out and back
+    in fixed it, and once the folder exists new installs open right away
+    (tested with Weather). Fix: `system_files/zest/usr/lib/tmpfiles.d/flatpak-exports.conf`
+    creates the folder at boot. Obsidian opens fine on zest with no override;
+    the host's Wayland override for it may be outdated.
   - **App store: Bazaar, decided 2026-12-02.** GNOME Software is removed in
     `build/zest/10-foundation.sh` and Bazaar comes from the preinstall list
     (a zest check keeps it there). Tested first: GNOME Software in zest showed
