@@ -118,12 +118,12 @@ small systemd timers of our own. Decide in the review.
 
 ### Repo layout
 
-- **`Containerfile.next`**: `FROM quay.io/fedora/fedora-silverblue:45`, pinned
+- **`Containerfile.zest`**: `FROM quay.io/fedora/fedora-silverblue:45`, pinned
   to a digest and updated by Renovate.
 - **Shared, not copied:** reuse `system_files/` and the existing build scripts
   (packages, VS Code, cloudflared, Claude Desktop, signing policy). Copying them
   would let the two images drift apart.
-- **New, next-only scripts** in something like `build/next/`, for what Bluefin
+- **New, zest-only scripts** in something like `build/zest/`, for what Bluefin
   used to provide.
 - **Watch out:** a change to a shared file affects *both* images.
 - Stays on `main`. The experiment is separate files and a separate tag, so it
@@ -131,16 +131,20 @@ small systemd timers of our own. Decide in the review.
 
 ### Image name: same image, new tag
 
-Publish as **`ghcr.io/isaiahaguilera/greatlem0n-os:next`**. The host's
+The new image's tag is **`:zest`** (chosen 2026-12-01), and the same name is used
+for its files: `Containerfile.zest`, `build/zest/`, `system_files/zest/`,
+`just build-zest`, VM `greatlem0n-zest`.
+
+Publish as **`ghcr.io/isaiahaguilera/greatlem0n-os:zest`**. The host's
 `policy.json` rejects everything not explicitly trusted, and it already trusts
 this image name. A new tag is trusted and signed with the same key without
 changes. A new image name would need its own policy entry.
 
 ### CI
 
-- A separate `build-next.yml` that runs only when `Containerfile.next` or
-  `build/next/**` changes (plus a manual trigger). It publishes **only
-  `:next`**.
+- A separate `build-zest.yml` that runs only when `Containerfile.zest` or
+  `build/zest/**` changes (plus a manual trigger). It publishes **only
+  `:zest`**.
 - Same signing step, and the same "Verify signature with containers policy"
   check.
 - **Gotcha:** pushing a *new* workflow file needs `workflow` scope on the
@@ -154,7 +158,7 @@ changes. A new image name would need its own policy entry.
   network), as a system VM that starts with the host. Managed with `virsh`, or
   with the virt-manager Flatpak (in the preinstall list). The `qemux/qemu` container recipe
   (`just run-vm-qcow2`) stays for quick boot checks only.
-- Build a qcow2 from `:next` with the existing Justfile recipes and run it on
+- Build a qcow2 from `:zest` with the existing Justfile recipes and run it on
   the mini PC with about 8 GB of RAM.
 - Turn on GNOME Remote Desktop in the VM and RDP in, the same way the host is
   reached. That tests the real setup, RDP quirks included.
@@ -165,9 +169,9 @@ changes. A new image name would need its own policy entry.
 ### Moving the host over
 
 - **Never let the new base arrive through an automatic update.** Don't promote
-  `:next` to `:stable` first, or the 4 am update would switch the base
+  `:zest` to `:stable` first, or the 4 am update would switch the base
   overnight. Switch on purpose:
-  `sudo bootc switch ghcr.io/isaiahaguilera/greatlem0n-os:next`.
+  `sudo bootc switch ghcr.io/isaiahaguilera/greatlem0n-os:zest`.
 - **Survives the switch:** everything in `/var` and `/home`: quadlets, the data
   SSD mount, Homebrew, Flatpaks, container databases and the backup setup.
 - **Check afterwards:**
@@ -180,7 +184,7 @@ changes. A new image name would need its own policy entry.
 
 ### Making it official
 
-After running the host on `:next` happily: `Containerfile.next` becomes
+After running the host on `:zest` happily: `Containerfile.zest` becomes
 `Containerfile`, CI publishes it as `:stable`, and the host switches back to
 `:stable`. Only then remove the Bluefin-specific parts.
 
@@ -191,9 +195,20 @@ After running the host on `:next` happily: `Containerfile.next` becomes
 Phases 1 and 2 overlap: get a bootable skeleton into the VM early, then grow
 it as review decisions land.
 
+**Lean start agreed 2026-12-01:** the zest image carries over nothing that
+exists only to undo Bluefin. Those files (the fastfetch wrapper, aliases,
+config and logos, the ujust merge, the Brewfile copy) move to
+`system_files/bluefin/` and `build/bluefin/`, used only by today's `:stable`
+build and deleted when `:zest` becomes official. fastfetch comes back as a
+plain Fedora package with its default config. The zest image ships its own
+`policy.json` instead of patching one. The RDP polkit rules and the
+`wheel` udev rule stay out until the RDP test shows what's needed (the udev
+rule gives `wheel` raw disk and keystroke access without sudo). Unused
+template files get deleted separately.
+
 **Order agreed 2026-12-01:** make the image solid first, remote access last.
 Milestone 1 is the skeleton booting in the VM, checked from virt-manager's
-console and SSH ([implementation plan](superpowers/plans/2026-12-01-next-image-skeleton.md)).
+console and SSH ([implementation plan](superpowers/plans/2026-12-01-zest-image-skeleton.md)).
 RDP into the VM is the first fill-in item (it depends on the image and is the
 main use case). Tailscale and Guacamole wait until the VM is used daily;
 containers aren't retested because the host already runs the same Fedora 45
@@ -206,7 +221,7 @@ and Podman.
 2. **Skeleton:** Silverblue + shared `system_files/` and scripts. Builds
    locally, passes `bootc container lint`, boots in the VM.
 3. **Fill in:** add Bluefin replacements one at a time.
-4. **CI:** publish signed `:next` images.
+4. **CI:** publish signed `:zest` images.
 5. **Live in the VM** for a few weeks.
 6. **Switch the host** on purpose, with rollback ready.
 7. **Make it official** and clean up.
@@ -304,7 +319,7 @@ inventory was taken from.
   update and reboot schedule and the base choice, nothing deeper. Splitting
   would mainly buy different update speeds, for example a Dakota desktop VM
   as a learning sandbox.
-- **Where `Containerfile.next` lives:** this repo (current lean) or a new repo.
+- **Where `Containerfile.zest` lives:** this repo (current lean) or a new repo.
 - **Bluefin's `common` and `brew` layers:** use them (as `projectbluefin/finpilot`
   does) or do everything ourselves?
 - **Update mechanism:** uupd or `bootc-fetch-apply-updates`.
