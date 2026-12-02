@@ -170,6 +170,21 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
     /var/log/libvirt /var/log/libvirt/qemu /var/cache/libvirt /var/cache/libvirt/qemu
 
 ###############################################################################
+# --- zest command (system recipes, plain just) ---
+###############################################################################
+# /usr/bin/zest is an executable justfile built by 02-system-config.sh from custom/zest/*.just
+require_file /usr/bin/zest
+[[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
+if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
+    for recipe in tailscale-exit-node toggle-sudo; do
+        grep -qw -- "$recipe" <<<"$zest_recipes" || fail "zest recipe missing: $recipe"
+    done
+else
+    fail "/usr/bin/zest does not parse: $zest_recipes"
+fi
+forbid_file /usr/share/ublue-os/just
+
+###############################################################################
 # Result
 ###############################################################################
 set +x

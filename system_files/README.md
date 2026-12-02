@@ -209,12 +209,12 @@ Sets `EDITOR`, `VISUAL`, and `SUDO_EDITOR` environment variables so vim is used 
 Creates or removes a sudoers drop-in file (`/etc/sudoers.d/99-passwordless`) that grants NOPASSWD access to the invoking user. Useful for development/home systems where frequent sudo is needed.
 
 - Script: `system_files/shared/usr/bin/toggle-passwordless-sudo`
-- ujust command: `ujust toggle-sudo`
+- Recipe: `zest toggle-sudo` (in `custom/zest/system.just`)
 
 **Usage**:
 ```bash
-# Via ujust
-ujust toggle-sudo
+# Via the zest command
+zest toggle-sudo
 
 # Direct
 sudo toggle-passwordless-sudo
@@ -230,9 +230,9 @@ Drop-in configs for systemd-tmpfiles, which creates directories and files at boo
 
 ## Migration Note
 
-The `custom/` directory is still used for Brewfiles, Flatpaks, and ujust commands. Eventually, those may migrate to `system_files/` to fully align with Universal Blue patterns, but for now:
+The `custom/` directory is still used for Brewfiles, Flatpaks, and the `zest` command's recipes. Eventually, those may migrate to `system_files/` to fully align with Universal Blue patterns, but for now:
 
 - **System configs** (polkit, udev, etc.) → `system_files/shared/`
-- **App configs** (brew, flatpak, ujust) → `custom/`
+- **App configs** (brew, flatpak, zest recipes) → `custom/`
 
 See [CLAUDE.md](../CLAUDE.md) for the long-term modular migration vision.

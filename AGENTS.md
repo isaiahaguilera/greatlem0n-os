@@ -49,10 +49,7 @@
 │   ├── flatpaks/        # Flatpak preinstall (GUI apps, post-first-boot)
 │   │   ├── default.preinstall    # Default GUI apps (INI format)
 │   │   └── README.md             # Flatpak documentation
-│   └── ujust/           # User commands (shortcuts to Brewfiles, system tasks)
-│       ├── custom-apps.just      # App installation shortcuts
-│       ├── custom-system.just    # System maintenance commands
-│       └── README.md             # ujust documentation
+│   └── zest/            # Recipes for the zest command (*.just), built into /usr/bin/zest by 02
 ├── docs/                 # Maintainer research and decision write-ups (not built into the image)
 │   ├── next-base-image.md          # Options after Bluefin Classic (Dakota, Utah, Silverblue + parts)
 │   ├── proton-apps-plan.md          # Parked plan: Proton Mail Bridge + Lumo in the image
@@ -181,7 +178,7 @@ brew "fd"         # Simple alternative to find
 
 **Important**:
 - Brewfiles use Ruby syntax
-- Users install via `ujust` commands (e.g., `ujust install-default-apps`)
+- Users install with `brew bundle --file /usr/share/ublue-os/homebrew/<name>.Brewfile` (`:stable` only; Homebrew in zest is an inventory decision)
 - Not installed in ISO/container - users install after deployment
 
 ### Flatpak Applications (GUI Apps - Runtime)
@@ -277,7 +274,7 @@ KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"
 | Add system config (polkit/udev) | Mirror filesystem structure | `system_files/shared/etc/` |
 | Add package (runtime) | `brew "pkg"` | `custom/brew/default.Brewfile` |
 | Add GUI app | `[Flatpak Preinstall org.app.id]` | `custom/flatpaks/default.preinstall` |
-| Add user command | Create shortcut (NO dnf5) | `custom/ujust/*.just` |
+| Add system command | Recipe in a `zest` source file (see its rules) | `custom/zest/*.just` |
 | Add third-party repo | Copy an existing repo script | `build/11-vscode.sh`, `build/12-cloudflared.sh` |
 | Switch base image | Update FROM line | `Containerfile` line 24 |
 | Test locally | `just build && just build-qcow2 && just run-vm-qcow2` | Terminal |
@@ -357,29 +354,36 @@ brew "node"
 brew "python"
 ```
 
-**Users install via**: `ujust install-default-apps` (create shortcut in `custom/ujust/`)
+**Users install via**: `brew bundle --file /usr/share/ublue-os/homebrew/default.Brewfile`
 
-### 4. ujust Commands (`custom/ujust/`)
+### 4. The `zest` Command (`custom/zest/*.just`)
 
-**Files**: `*.just` (all auto-consolidated)
+**What it is**: `/usr/bin/zest`, an executable justfile. Its first line is
+`#!/usr/bin/env -S just --working-directory . --justfile`, so `zest` lists the
+recipes and `zest <recipe> [args]` runs one from any folder. Plain `just`, no
+ujust.
 
-**Example - `custom/ujust/apps.just`**:
-```just
-[group('Apps')]
-install-default-apps:
-    #!/usr/bin/env bash
-    brew bundle --file /usr/share/ublue-os/homebrew/default.Brewfile
+**How it's built**: the recipes live as plain `.just` files in `custom/zest/`
+(one file per topic). Shared `build/02-system-config.sh` writes `/usr/bin/zest`
+for both images: a fixed header (shebang, rules comment, the `default` recipe
+that lists everything), then each `custom/zest/*.just` in name order. It then
+runs `just --summary` on the result, so a syntax error or a recipe name used
+twice fails the build. The zest build also checks the recipes are there
+(`build/zest/99-checks.sh`). Never edit `/usr/bin/zest` by hand.
 
-[group('Apps')]
-install-dev-tools:
-    #!/usr/bin/env bash
-    brew bundle --file /usr/share/ublue-os/homebrew/development.Brewfile
-```
-
-**RULES**:
-- **NEVER** use `dnf5` in ujust - only Brewfile/Flatpak shortcuts
-- Use `[group('Category')]` for organization
-- All `.just` files merged during build
+**RULES** (the maintainer's, 2026-12-02; this is what keeps it from becoming
+ujust again):
+- **Only recipes the maintainer actually uses.** No examples or placeholders.
+  Remove a recipe that has gone unused.
+- **Only system-level recipes**: ones that depend on the image (its packages,
+  services or config). Personal workflow goes in the dotfiles' global justfile
+  (`just -g`). That file can `import? '/usr/bin/zest'` to show both lists in one
+  place.
+- Use `[group('Category')]` and a `#` comment on every public recipe (it's the
+  description `zest` lists). Check each file with `just --unstable --fmt --check --justfile custom/zest/<file>.just`.
+- Each file must stand on its own (it's format-checked alone), so a recipe
+  can't call a recipe in another file. Put such recipes in the same file.
+- Ask for sudo inside the recipe where needed; don't run `zest` itself as root.
 
 ### 5. Flatpaks (`custom/flatpaks/`)
 
@@ -477,7 +481,7 @@ COSIGN_PASSWORD="" cosign generate-key-pair
 3. **ALWAYS** disable COPRs after use (`copr_install_isolated` function)
 4. **ALWAYS** use `dnf5` exclusively (never `dnf`, `yum`, `rpm-ostree`)
 5. **ALWAYS** use `-y` flag for non-interactive installs
-6. **NEVER** use `dnf5` in ujust files - only Brewfile/Flatpak shortcuts
+6. **NEVER** add example or unused recipes to the `zest` command - only system recipes the maintainer uses
 7. **ALWAYS** update README.md "What's Different" section when modifying packages/configs
 8. **ALWAYS** confirm with user before deviating from @ublue-os/bluefin patterns
 9. **ALWAYS** run shellcheck/YAML validation before committing
@@ -502,7 +506,7 @@ COSIGN_PASSWORD="" cosign generate-key-pair
 | Changes not in production | Wrong workflow | Push to main (via PR) to trigger stable builds |
 | ISO missing customizations | Wrong bootc URL | Update `iso/iso.toml` bootc switch URL to match repo |
 | COPR packages missing after boot | COPR not disabled | COPRs persist if not disabled - use `copr_install_isolated` |
-| ujust commands not working | Wrong install location | Files must be in `custom/ujust/` and copied to `/usr/share/ublue-os/just/` |
+| `zest` recipe missing or `zest` fails to parse | Syntax error or file not executable | Check `just --unstable --fmt --check --justfile custom/zest/<file>.just`; the build log's "Build the zest Command" group shows the parse error |
 | Flatpaks not installed | Expected behavior | Flatpaks install post-first-boot, not in ISO/container |
 | Local build fails | Wrong environment | Must run on bootc-based system or have podman installed |
 | Renovate not creating PRs | Configuration issue | Check `.github/renovate.json5` syntax |
@@ -577,28 +581,20 @@ systemctl mask unwanted-service
 systemctl set-default graphical.target
 ```
 
-### Pattern 4: Creating Custom ujust Commands
+### Pattern 4: Adding a `zest` Recipe
 
-**Location**: `custom/ujust/*.just`
+**Location**: a file in `custom/zest/` (follow the rules in "The `zest` Command" above)
 
-**Example structure**:
 ```just
-# vim: set ft=make :
-
-# Install development tools
-[group('Apps')]
-install-dev-tools:
-    #!/usr/bin/env bash
-    echo "Installing development tools..."
-    brew bundle --file /usr/share/ublue-os/homebrew/development.Brewfile
-
-# Custom system command
+# Describe what it does (this line is what `zest` lists)
 [group('System')]
-my-custom-command:
-    #!/usr/bin/env bash
-    echo "Running custom command..."
-    # Your logic here (NO dnf5!)
+my-recipe arg:
+    #!/usr/bin/bash
+    set -euo pipefail
+    sudo some-command "{{ arg }}"
 ```
+
+Add the recipe name to the zest checks in `build/zest/99-checks.sh`.
 
 ### Pattern 5: Local Testing Workflow
 
@@ -697,11 +693,10 @@ Rechunker optimizes container layer distribution for better resumability.
 - Enabled systemd services
 - Custom files copied from `/ctx/custom/` to standard locations:
   - Brewfiles → `/usr/share/ublue-os/homebrew/`
-  - ujust files → `/usr/share/ublue-os/just/60-custom.just`
   - Flatpak preinstall → `/etc/flatpak/preinstall.d/`
 
 **Runtime (installed after deployment)**:
-- Homebrew packages (user runs `ujust install-*`)
+- Homebrew packages (user runs `brew bundle`)
 - Flatpak applications (installed on first boot, requires internet)
 
 ### Local vs CI Builds
@@ -754,7 +749,7 @@ When user requests customization, check in this order:
 
 1. **`build/*.sh`** (50%) - Build-time packages, services, system configs
 2. **`custom/brew/`** (20%) - Runtime CLI tools, dev environments
-3. **`custom/ujust/`** (15%) - User convenience commands
+3. **`custom/zest/`** (15%) - System commands for `zest` (only ones the maintainer uses)
 4. **`custom/flatpaks/`** (5%) - GUI applications
 5. **`Containerfile`** (5%) - Base image, /opt config, advanced builds
 6. **`Justfile`** (2%) - Image name, build parameters
@@ -810,10 +805,10 @@ brew bundle list --file custom/brew/default.Brewfile
 just --list
 
 # Check specific file
-just --unstable --fmt --check -f custom/ujust/custom-apps.just
+just --unstable --fmt --check --justfile custom/zest/system.just
 
 # Run specific command with debug
-just --verbose install-default-apps
+just --verbose <recipe>
 ```
 
 ### CI Debugging
@@ -850,8 +845,8 @@ systemctl list-units --failed
 # Check logs
 journalctl -b -p err
 
-# Check ujust commands available
-ujust --list
+# List the zest commands
+zest
 
 # Check Brewfiles location
 ls -la /usr/share/ublue-os/homebrew/
@@ -899,7 +894,7 @@ Since Sept 2026 that image is called **Bluefin Classic**. It is maintained by ne
 
 ### Where Bluefin Is Going (researched 2026-11-25)
 
-**Direction chosen (2026-12-01): build our own image on Silverblue 45.** Milestone 1 (skeleton) is done (2026-12-02): `:zest` builds locally with `just build-zest` and runs as the libvirt VM `greatlem0n-zest` at `192.168.122.45`. The later milestones are still a draft; don't start them without the go-ahead. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
+**Direction chosen (2026-12-01): build our own image on Silverblue 45.** Milestone 1 (skeleton) is done (2026-12-02): `:zest` builds locally with `just build-zest` and runs as the libvirt VM `greatlem0n-zest` at `192.168.122.45`. The later milestones are still a draft; don't start them without the go-ahead. **Pending for the CI milestone:** fix `validate-justfiles.yml` (still points at the deleted `custom/ujust/`; should check `custom/zest/*.just`) and `validate-flatpaks.yml` (watches `custom/flatpak/**` for `*.list*` files, but the folder is `custom/flatpaks/` with a `.preinstall` file, so it never runs). Workflow edits need `gh auth refresh -s workflow`. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
 
 - Base: `quay.io/fedora/fedora-silverblue:45`. Bluefin Classic is itself built on Silverblue (`fedora-ostree-desktops/silverblue` → `ublue-os/silverblue-main` → `bluefin`), so this removes layers and moves our dependency to Fedora. Dakota was rejected because it makes us *more* dependent on Bluefin (Bluefin became the distro), not less.
 - Safety design: `Containerfile.zest` in this repo, sharing `system_files/` and the build scripts. Published as `ghcr.io/isaiahaguilera/greatlem0n-os:zest` (same image name, so the host's `policy.json` already trusts it) by a separate `build-zest.yml` that never touches `:stable`. Grow it in a VM over RDP. Switch the host on purpose with `bootc switch` to `:zest` (never through an automatic update), roll back with `bootc rollback`, then make it official as `:stable`.

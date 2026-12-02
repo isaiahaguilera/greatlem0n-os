@@ -7,7 +7,7 @@ set -eoux pipefail
 ###############################################################################
 # Runs only in the Bluefin-based :stable build (build/build.sh), never in the
 # zest build. Holds what exists only because the base is Bluefin: overrides of
-# Bluefin's fastfetch, the ujust and Homebrew paths under /usr/share/ublue-os,
+# Bluefin's fastfetch, the Homebrew path under /usr/share/ublue-os,
 # and the RDP polkit/udev rules parked until the zest RDP test.
 #
 # Delete this script and system_files/bluefin/ when :zest becomes official.
@@ -26,17 +26,13 @@ fi
 echo "::endgroup::"
 
 ###############################################################################
-# Copy Custom Files (ujust and Homebrew paths)
+# Copy Brewfiles (Homebrew path)
 ###############################################################################
-echo "::group:: Copy Custom Files"
+echo "::group:: Copy Brewfiles"
 
 # Copy Brewfiles to standard location
 mkdir -p /usr/share/ublue-os/homebrew/
 cp /ctx/custom/brew/*.Brewfile /usr/share/ublue-os/homebrew/
-
-# Consolidate Just Files
-mkdir -p /usr/share/ublue-os/just/
-find /ctx/custom/ujust -iname '*.just' -exec printf "\n\n" \; -exec cat {} \; >> /usr/share/ublue-os/just/60-custom.just
 
 echo "::endgroup::"
 

@@ -66,7 +66,7 @@ critical, not a side feature.
 
 | Area | Wants | What this means for the image |
 |---|---|---|
-| Commands | No `ujust`; plain `just` | Drop ujust entirely. Use own justfiles (dotfiles already has one) |
+| Commands | No `ujust`; plain `just` | **Decided 2026-12-02:** the `zest` command, an executable justfile at `/usr/bin/zest` shipped in both images and assembled at build time from `custom/zest/*.just`, holds the system recipes (only ones he uses, only ones that depend on the image). Personal recipes stay in the dotfiles' global justfile (`just -g`), which can `import? '/usr/bin/zest'` if he wants one list. `custom/ujust/` was deleted the same day |
 | Tailscale | Keep | Tailscale's repo + `tailscaled` in the image (Tailscale GNOME extension in use) |
 | Distrobox | Keep | From Fedora repos. Current boxes (Arch, Fedora 42) have been unused for 2–3 months |
 | Dev containers | Not used | Leave out |
@@ -149,6 +149,12 @@ changes. A new image name would need its own policy entry.
   check.
 - **Gotcha:** pushing a *new* workflow file needs `workflow` scope on the
   GitHub token. Run `gh auth refresh -s workflow` first.
+- **Fix two validation workflows (noted 2026-12-02, do in this phase):**
+  - `validate-justfiles.yml` still watches and checks `custom/ujust/`, which
+    was deleted. Point it at `custom/zest/*.just` (format check per file).
+  - `validate-flatpaks.yml` watches `custom/flatpak/**` and looks for `*.list*`
+    files, but the folder is `custom/flatpaks/` and the file is
+    `default.preinstall`, so this check has never run.
 
 ### VM
 
@@ -175,7 +181,9 @@ changes. A new image name would need its own policy entry.
 - **Findings for the fill-in phase:**
   - **First-boot Flatpaks don't install.** `/etc/flatpak/preinstall.d/default.preinstall`
     is in the image, but no service runs `flatpak preinstall` (0 apps after
-    boot). Bluefin does this with its own service, so zest needs one.
+    boot). Bluefin does this with its own service. The maintainer prefers to
+    run it by hand for now (may change his mind), so a `zest` recipe that runs
+    `flatpak preinstall` is the likely fix.
   - **smartd skips itself in VMs** (`ConditionVirtualization=no`). It's enabled
     and will run on the real host. Not a bug.
   - **libvirt `/var` folders on the host** needed tmpfiles.d entries and a
@@ -313,7 +321,7 @@ inventory was taken from.
 | Flathub preconfigured | A remote file under `/etc/flatpak/remotes.d` |
 | Media codecs, AMD hardware video decoding | RPM Fusion or negativo17 (`mesa-va-drivers-freeworld`) |
 | Automatic updates (uupd) | `bootc-fetch-apply-updates.timer`, or uupd |
-| `ujust` commands | `just` with our own justfile |
+| `ujust` commands | The `zest` command (an executable justfile, plain `just`) |
 | GNOME extensions and settings | dconf files in `system_files/` |
 | Tailscale, distrobox, other extras | dnf, only if actually used |
 

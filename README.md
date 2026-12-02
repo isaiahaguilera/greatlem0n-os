@@ -23,7 +23,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 - **Container Signature Policy**: Require sigstore signatures for `ghcr.io/isaiahaguilera/greatlem0n-os` pulls using the repo public key
 - **Sigstore Registry Attachments**: Enable cosign signature discovery for `ghcr.io/isaiahaguilera/greatlem0n-os`
 - **Fastfetch Branding**: Custom logo directory with shuffle enabled, labeled key layout + percent palette, plus `/usr/bin` wrapper + shell/fish aliases (GNOME accent "bling" now opt-in)
-- **Tailscale Exit Node**: IP forwarding enabled (`net.ipv4.ip_forward`, `net.ipv6.conf.all.forwarding`) so this device can optionally serve as a Tailscale exit node — toggle via `ujust tailscale-exit-node`
+- **Tailscale Exit Node**: IP forwarding enabled (`net.ipv4.ip_forward`, `net.ipv6.conf.all.forwarding`) so this device can optionally serve as a Tailscale exit node — toggle with `zest tailscale-exit-node enable|disable`
 - **SATA Power Saving Off**: kernel argument `ahci.mobile_lpm_policy=1` keeps SATA links at full power, so the data SSD doesn't freeze under heavy reads
 - **NCQ Off for the Fanxiang S101Q SSD**: udev rule sets queue depth 1 for that drive model only, because its firmware hangs on queued reads; other drives keep full NCQ
 
@@ -36,7 +36,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 
 ### Added Applications (Runtime)
 - **CLI Tools (Homebrew)**: Brewfiles for development tools, fonts, and utilities (see `custom/brew/`). Includes shell enhancements (eza, starship, fzf, zoxide), development tools (shellcheck, cosign), and package management (bbrew).
-- **VS Code Extensions (Homebrew)**: Managed via `custom/brew/vscode.Brewfile` with a ujust installer. Includes themes (Catppuccin), AI assistants (Claude Code, GitHub Copilot), and utilities (color-highlight).
+- **VS Code Extensions (Homebrew)**: Managed via `custom/brew/vscode.Brewfile` (install with `brew bundle --file /usr/share/ublue-os/homebrew/vscode.Brewfile`). Includes themes (Catppuccin), AI assistants (Claude Code, GitHub Copilot), and utilities (color-highlight).
 - **GUI Apps (Flatpak)**: Flatpak preinstall configuration (see `custom/flatpaks/`). Includes productivity apps (Foliate ebook reader) and GNOME utilities.
 
 ### Configuration Files
@@ -81,7 +81,7 @@ Quick customization overview:
 - **System configs**: Add files to `system_files/shared/` (see [system_files/README.md](system_files/README.md))
 - **Runtime CLI tools**: Edit Brewfiles in `custom/brew/` (see [custom/brew/README.md](custom/brew/README.md))
 - **GUI apps**: Edit Flatpak preinstall in `custom/flatpaks/` (see [custom/flatpaks/README.md](custom/flatpaks/README.md))
-- **User commands**: Add ujust recipes in `custom/ujust/` (see [custom/ujust/README.md](custom/ujust/README.md))
+- **System commands**: Add recipes in `custom/zest/*.just`. The build combines them into the `zest` command (`/usr/bin/zest`, an executable justfile; run `zest` to list them). Only recipes you use, and only ones that depend on the image
 
 ### Local Testing
 
