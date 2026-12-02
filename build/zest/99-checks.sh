@@ -124,6 +124,22 @@ jq -e '.default[0].type == "insecureAcceptAnything"' \
     || fail "policy.json: default is not insecureAcceptAnything"
 
 ###############################################################################
+# --- Task 3: foundation (negativo17 codecs, Flathub; copied from ublue-os/main) ---
+###############################################################################
+require_vendor negativo17.org mesa-dri-drivers mesa-vulkan-drivers libva \
+    ffmpeg ffmpeg-libs libavcodec libfdk-aac x264-libs x265-libs
+# (heif-pixbuf-loader and fdk-aac are installed by name but are only provides
+# on F45: gdk-pixbuf2 and negativo17's libfdk-aac, so they aren't checked here)
+require_pkg ffmpegthumbnailer libheif libva-utils pipewire-libs-extra
+forbid_pkg ffmpeg-free libavcodec-free fedora-flathub-remote \
+    fedora-third-party gnome-software-rpm-ostree
+require_file /etc/flatpak/remotes.d/flathub.flatpakrepo \
+    /usr/lib/systemd/system/flatpak-add-flathub-repos.service
+require_enabled flatpak-add-flathub-repos.service
+require_disabled flatpak-add-fedora-repos.service
+forbid_file /etc/yum.repos.d/negativo17-fedora-multimedia.repo
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
