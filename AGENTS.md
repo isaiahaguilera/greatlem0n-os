@@ -929,7 +929,7 @@ Since Sept 2026 that image is called **Bluefin Classic**. It is maintained by ne
 
 ### Where Bluefin Is Going (researched 2026-11-25)
 
-**Direction chosen (2026-12-01, draft): build our own image on Silverblue 45.** The maintainer is still working this out, so treat it as a draft, not an approved implementation plan. Don't start building without the go-ahead. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
+**Direction chosen (2026-12-01): build our own image on Silverblue 45.** Milestone 1 (skeleton) is done (2026-12-02): `:zest` builds locally with `just build-zest` and runs as the libvirt VM `greatlem0n-zest` at `192.168.122.45`. The later milestones are still a draft; don't start them without the go-ahead. Plan: [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md). Key points:
 
 - Base: `quay.io/fedora/fedora-silverblue:45`. Bluefin Classic is itself built on Silverblue (`fedora-ostree-desktops/silverblue` → `ublue-os/silverblue-main` → `bluefin`), so this removes layers and moves our dependency to Fedora. Dakota was rejected because it makes us *more* dependent on Bluefin (Bluefin became the distro), not less.
 - Safety design: `Containerfile.zest` in this repo, sharing `system_files/` and the build scripts. Published as `ghcr.io/isaiahaguilera/greatlem0n-os:zest` (same image name, so the host's `policy.json` already trusts it) by a separate `build-zest.yml` that never touches `:stable`. Grow it in a VM over RDP. Switch the host on purpose with `bootc switch` to `:zest` (never through an automatic update), roll back with `bootc rollback`, then make it official as `:stable`.

@@ -1,0 +1,17 @@
+# bootc-image-builder config for the greatlem0n-zest test VM (just zest-vm-disk).
+#
+# Copy to iso/zest-vm.local.toml (gitignored) and fill in the placeholders.
+# Never commit the filled-in file: it holds your password hash and SSH key.
+#
+#   ssh-keygen -t ed25519 -f ~/.ssh/greatlem0n-zest_ed25519 -C greatlem0n-zest
+#   openssl passwd -6        # VM login password (GDM login screen)
+
+[[customizations.user]]
+name = "isaiahaguilera"
+password = "<output of openssl passwd -6>"
+key = "<contents of ~/.ssh/greatlem0n-zest_ed25519.pub>"
+groups = ["wheel"]
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "60 GiB"

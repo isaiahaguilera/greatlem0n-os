@@ -3,3 +3,6 @@ cosign.key
 _build_*
 output
 _build-*/**
+
+# Local-only VM configs (password hashes, keys)
+iso/*.local.toml

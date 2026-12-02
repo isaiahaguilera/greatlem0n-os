@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Draft, still being worked out (started 2026-12-01). No work has started. Not a final plan yet.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---
@@ -158,8 +158,28 @@ changes. A new image name would need its own policy entry.
   network), as a system VM that starts with the host. Managed with `virsh`, or
   with the virt-manager Flatpak (in the preinstall list). The `qemux/qemu` container recipe
   (`just run-vm-qcow2`) stays for quick boot checks only.
-- Build a qcow2 from `:zest` with the existing Justfile recipes and run it on
-  the mini PC with about 8 GB of RAM.
+- **Recipes (milestone 1):** `just build-zest` builds the image,
+  `just zest-vm-disk` makes `output/qcow2/disk.qcow2` from it (needs sudo and a
+  terminal; stops if `output/qcow2/` isn't empty), `just zest-vm-create` copies
+  the disk to `/var/lib/libvirt/images/greatlem0n-zest.qcow2` and creates the VM
+  (8 GiB, 4 vCPUs, Secure Boot with enrolled keys, emulated TPM, autostart), and
+  `just zest-vm-destroy` removes it so it can be rebuilt from a fresh disk.
+- **Login details** live in `iso/zest-vm.local.toml` (gitignored; copy
+  `iso/zest-vm.toml.example`): user `isaiahaguilera`, a password hash, and the
+  key `~/.ssh/greatlem0n-zest_ed25519.pub`. SSH with
+  `ssh isaiahaguilera@192.168.122.45` (the IP is reserved for the VM's MAC in
+  libvirt's `default` network).
+- **Checked from inside on 2026-12-02:** Secure Boot on, booted from
+  `localhost/greatlem0n-os:zest`, Mesa from negativo17, sshd running, Flathub
+  is the only system remote, stock fastfetch.
+- **Findings for the fill-in phase:**
+  - **First-boot Flatpaks don't install.** `/etc/flatpak/preinstall.d/default.preinstall`
+    is in the image, but no service runs `flatpak preinstall` (0 apps after
+    boot). Bluefin does this with its own service, so zest needs one.
+  - **smartd skips itself in VMs** (`ConditionVirtualization=no`). It's enabled
+    and will run on the real host. Not a bug.
+  - **libvirt `/var` folders on the host** needed tmpfiles.d entries and a
+    one-time `restorecon` (see `system_files/README.md`).
 - Turn on GNOME Remote Desktop in the VM and RDP in, the same way the host is
   reached. That tests the real setup, RDP quirks included.
 - To test services, stow the dotfiles in the VM and start a quadlet or two.

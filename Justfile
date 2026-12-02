@@ -105,6 +105,51 @@ build $target_image=image_name $tag=default_tag:
 build-zest:
     podman build --pull=newer -f Containerfile.zest -t localhost/greatlem0n-os:zest .
 
+# Build the zest VM disk (output/qcow2/disk.qcow2) from localhost/greatlem0n-os:zest
+[group('Zest')]
+zest-vm-disk:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ ! -f iso/zest-vm.local.toml ]]; then
+        echo "Missing iso/zest-vm.local.toml: copy iso/zest-vm.toml.example and fill it in." >&2
+        exit 1
+    fi
+    # _build-bib can't move its result over a non-empty output/qcow2/
+    if [[ -n "$(ls -A output/qcow2 2>/dev/null)" ]]; then
+        echo "output/qcow2/ isn't empty: move or delete what's there first." >&2
+        exit 1
+    fi
+    {{ just_executable() }} _build-bib localhost/greatlem0n-os zest qcow2 iso/zest-vm.local.toml
+
+# Create and start the greatlem0n-zest libvirt VM from output/qcow2/disk.qcow2
+[group('Zest')]
+zest-vm-create:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ ! -f output/qcow2/disk.qcow2 ]]; then
+        echo "Missing output/qcow2/disk.qcow2: run 'just zest-vm-disk' first." >&2
+        exit 1
+    fi
+    sudo cp output/qcow2/disk.qcow2 /var/lib/libvirt/images/greatlem0n-zest.qcow2
+    sudo virt-install --connect qemu:///system \
+        --name greatlem0n-zest \
+        --memory 8192 --vcpus 4 --cpu host-passthrough \
+        --osinfo fedora-unknown \
+        --import --disk /var/lib/libvirt/images/greatlem0n-zest.qcow2,bus=virtio \
+        --network network=default,model=virtio,mac=52:54:00:6e:78:45 \
+        --boot firmware=efi,firmware.feature0.name=secure-boot,firmware.feature0.enabled=yes,firmware.feature1.name=enrolled-keys,firmware.feature1.enabled=yes \
+        --tpm backend.type=emulator,model=tpm-crb \
+        --graphics spice --video virtio \
+        --autostart --noautoconsole
+
+# Stop and delete the greatlem0n-zest VM and its disk (to rebuild from a fresh disk)
+[group('Zest')]
+zest-vm-destroy:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sudo virsh --connect qemu:///system destroy greatlem0n-zest 2>/dev/null || true
+    sudo virsh --connect qemu:///system undefine greatlem0n-zest --nvram --remove-all-storage
+
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
 #              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.
