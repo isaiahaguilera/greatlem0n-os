@@ -140,6 +140,12 @@ require_disabled flatpak-add-fedora-repos.service
 forbid_file /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 
 ###############################################################################
+# --- Task 4: tools kept from Bluefin ---
+###############################################################################
+require_pkg distrobox just smartmontools fastfetch
+require_enabled smartd.service
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
