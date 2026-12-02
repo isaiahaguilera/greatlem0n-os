@@ -52,6 +52,7 @@
 │       └── README.md             # ujust documentation
 ├── docs/                 # Maintainer research and decision write-ups (not built into the image)
 │   ├── next-base-image.md          # Options after Bluefin Classic (Dakota, Utah, Silverblue + parts)
+│   ├── proton-apps-plan.md          # Parked plan: Proton Mail Bridge + Lumo in the image
 │   └── silverblue-migration-plan.md # Draft plan: own image on Silverblue 45, grown in a VM
 ├── iso/                  # Local testing only (no CI/CD)
 │   ├── disk.toml        # VM/disk image config (QCOW2/RAW)
@@ -1013,6 +1014,7 @@ CI runs this check automatically: the **"Verify signature with containers policy
 
 - [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md) - Draft plan: own image on Silverblue 45
 - [docs/next-base-image.md](docs/next-base-image.md) - Next base image research (Classic, Dakota, Utah, Silverblue + parts)
+- [docs/proton-apps-plan.md](docs/proton-apps-plan.md) - Parked plan: Proton Mail Bridge and Lumo in the image
 - [Bluefin 2025 Blog](https://docs.projectbluefin.io/blog/bluefin-2025/) - Architecture context and rationale
 - [projectbluefin/finpilot](https://github.com/projectbluefin/finpilot) - Reference for the Silverblue + parts build
 - [projectbluefin/dakota](https://github.com/projectbluefin/dakota) / [projectbluefin/utah](https://github.com/projectbluefin/utah) - Next-generation Bluefin images
@@ -1060,6 +1062,7 @@ Project knowledge that agents need. Keep this in sync with any agent memory: whe
 - Answer questions first, before taking any action. Only start work once the maintainer confirms.
 - Confirm before committing and pushing.
 - Single branch (`main`). Prefer surgical, minimal changes. Test risky changes in a VM first; bootc rollback is the safety net. This is a personal daily-driver image, so calculated risk is acceptable.
+- **Parked: Proton Mail Bridge and Lumo** (design agreed 2026-11-24, recorded 2026-12-01). The full plan is in [docs/proton-apps-plan.md](docs/proton-apps-plan.md). Nothing is built yet; the maintainer will choose the day. Don't start it unprompted.
 - Sibling repo: [eaglesnest-os](https://github.com/isaiahaguilera/eaglesnest-os), a family/homeschool image bootstrapped from this one. It shares build patterns but intentionally drops this repo's dev/remote-admin features.
 
 ### Renovate & Merging
