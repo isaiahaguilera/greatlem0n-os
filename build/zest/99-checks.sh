@@ -156,7 +156,7 @@ require_pkg distrobox just smartmontools fastfetch
 require_enabled smartd.service
 
 ###############################################################################
-# --- Apps: Bazaar always, the rest on request (build/zest/40-flatpaks.sh) ---
+# --- Apps: Bazaar and Extension Manager always, the rest on request (build/zest/40-flatpaks.sh) ---
 ###############################################################################
 # Bazaar replaces GNOME Software and installs at every boot, so the image
 # always has an app store
@@ -166,6 +166,11 @@ require_enabled flatpak-preinstall.service
 grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
     /usr/share/flatpak/preinstall.d/bazaar.preinstall ||
     fail "Bazaar missing from /usr/share/flatpak/preinstall.d/bazaar.preinstall"
+# Extension Manager also always installs, and replaces GNOME's Extensions app
+grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
+    /usr/share/flatpak/preinstall.d/extension-manager.preinstall ||
+    fail "Extension Manager missing from /usr/share/flatpak/preinstall.d/extension-manager.preinstall"
+forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
 # it on, so a fresh install stays bare until `zest install-flatpaks`
 require_file /usr/lib/greatlem0n-os/flatpaks/default.preinstall

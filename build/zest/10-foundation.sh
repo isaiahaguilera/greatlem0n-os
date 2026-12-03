@@ -91,7 +91,8 @@ curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \
 systemctl enable flatpak-add-flathub-repos.service
 systemctl disable flatpak-add-fedora-repos.service
 
-# Install the listed Flatpaks at every boot: Bazaar always, the full list once
+# Install the listed Flatpaks at every boot: Bazaar and Extension Manager
+# always, the full list once
 # `zest install-flatpaks` turns it on (build/zest/40-flatpaks.sh; the unit is
 # in system_files/zest because Fedora has none)
 systemctl enable flatpak-preinstall.service

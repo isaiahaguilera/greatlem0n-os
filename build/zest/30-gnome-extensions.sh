@@ -22,6 +22,12 @@ set -eoux pipefail
 # That's only a default: once a user turns any extension on or off, their own
 # list wins.
 #
+# Installed without recommended packages (install_weak_deps=False): Blur my
+# Shell and Logo Menu recommend gnome-extensions-app, GNOME's Extensions app,
+# which the maintainer doesn't want (2026-12-02). Extension Manager does that
+# job instead and always installs, like Bazaar:
+# system_files/zest/usr/share/flatpak/preinstall.d/extension-manager.preinstall.
+#
 # Extension Manager can turn these on and off but can't remove or update them.
 # Extensions installed with Extension Manager go to
 # ~/.local/share/gnome-shell/extensions/ instead, and a copy there of one of
@@ -31,7 +37,7 @@ set -eoux pipefail
 # and add both to the GNOME extensions checks in build/zest/99-checks.sh.
 ###############################################################################
 
-dnf5 -y install \
+dnf5 -y install --setopt=install_weak_deps=False \
     gnome-shell-extension-dash-to-dock \
     gnome-shell-extension-blur-my-shell \
     gnome-shell-extension-logo-menu

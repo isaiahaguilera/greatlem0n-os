@@ -194,7 +194,8 @@ changes. A new image name would need its own policy entry.
     **Changed 2026-12-02: opt-in.** The maintainer wanted bare-bones installs
     possible. The service still runs at every boot, but a fresh install gets
     only Bazaar (`system_files/zest/usr/share/flatpak/preinstall.d/bazaar.preinstall`,
-    Bluefin's path). The full list ships in `/usr/lib/greatlem0n-os/flatpaks/`
+    Bluefin's path) and Extension Manager (`extension-manager.preinstall`
+    next to it). The full list ships in `/usr/lib/greatlem0n-os/flatpaks/`
     (`build/zest/40-flatpaks.sh`), where flatpak doesn't look;
     `zest install-flatpaks` links it into `/etc/flatpak/preinstall.d/` and
     installs it, and every boot after that syncs it with the image.
@@ -219,8 +220,8 @@ changes. A new image name would need its own policy entry.
     own list (a zest check keeps it there). Tested first: GNOME Software in zest showed
     no RPM apps (searching Tweaks and Firewall found nothing, though both are
     in its Fedora catalog), so it worked as a Flathub-only store. The choice
-    was for Bazaar's speed. Bazaar arrives with the other Flatpaks a few
-    minutes after the first boot. Fedora's default dash favorites still list
+    was for Bazaar's speed. Bazaar (with Extension Manager) arrives a few
+    minutes after the first boot, once the network is up. Fedora's default dash favorites still list
     `org.gnome.Software.desktop` (GNOME hides missing entries); set favorites
     with the other GNOME settings.
   - **GNOME extensions: Fedora packages, decided 2026-12-02.** Dash to Dock,
@@ -231,6 +232,9 @@ changes. A new image name would need its own policy entry.
     the same IDs as the host's, so settings carry over. Logo Menu is the
     upstream project, not Bluefin's fork. AppIndicator, Tailscale and Search
     Light are left out; Alphabetical App Grid stays a per-user install.
+    Blur my Shell and Logo Menu recommend GNOME's Extensions app, so they're
+    installed without recommended packages; the maintainer prefers Extension
+    Manager, which always installs like Bazaar.
   - **smartd skips itself in VMs** (`ConditionVirtualization=no`). It's enabled
     and will run on the real host. Not a bug.
   - **libvirt `/var` folders on the host** needed tmpfiles.d entries and a

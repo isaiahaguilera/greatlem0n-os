@@ -3,9 +3,10 @@
 set -eoux pipefail
 
 ###############################################################################
-# Zest Flatpaks: Bazaar Always, the Rest When Asked
+# Zest Flatpaks: Bazaar and Extension Manager Always, the Rest When Asked
 ###############################################################################
-# A fresh zest install gets only Bazaar, the app store. The full app list
+# A fresh zest install gets only Bazaar (the app store) and Extension Manager
+# (for the GNOME extensions the image ships). The full app list
 # installs when the user runs `zest install-flatpaks` (maintainer's choice
 # 2026-12-02, so a bare-bones install stays possible).
 #
@@ -14,8 +15,9 @@ set -eoux pipefail
 #     enabled in build/zest/10-foundation.sh) runs `flatpak preinstall -y` at
 #     every boot. It installs what the two folders flatpak reads list, and
 #     removes apps it installed that are no longer listed.
-#   - Bazaar is always listed: system_files/zest/usr/share/flatpak/preinstall.d/
-#     bazaar.preinstall (the same path Bluefin uses).
+#   - Bazaar and Extension Manager are always listed, in
+#     system_files/zest/usr/share/flatpak/preinstall.d/: bazaar.preinstall
+#     (the same path Bluefin uses) and extension-manager.preinstall.
 #   - The full list, custom/flatpaks/*.preinstall in the repo, is copied below
 #     to /usr/lib/greatlem0n-os/flatpaks/, where flatpak doesn't look.
 #   - `zest install-flatpaks` (custom/zest/flatpaks.just) links it into

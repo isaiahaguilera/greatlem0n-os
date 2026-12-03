@@ -1,0 +1,16 @@
+# Extension Manager installs on every zest machine, bare-bones ones too, so
+# the GNOME extensions the image ships (build/zest/30-gnome-extensions.sh)
+# can always be turned on and off and set up. It replaces GNOME's own
+# Extensions app, which that script keeps out (maintainer's choice 2026-12-02).
+# flatpak-preinstall.service installs it at boot, like Bazaar
+# (bazaar.preinstall next to this file); the rest of the apps wait for
+# `zest install-flatpaks` (see build/zest/40-flatpaks.sh).
+#
+# It's also in custom/flatpaks/default.preinstall, which the :stable image
+# uses. Listing an app twice is harmless: flatpak merges the lists.
+# Removing this file uninstalls Extension Manager from zest machines that
+# haven't run `zest install-flatpaks`.
+
+[Flatpak Preinstall com.mattjakeman.ExtensionManager]
+Branch=stable
+IsRuntime=false
