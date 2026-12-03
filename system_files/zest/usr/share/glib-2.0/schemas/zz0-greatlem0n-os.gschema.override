@@ -1,0 +1,15 @@
+# greatlem0n-os GNOME defaults (zest image)
+#
+# Installed as /usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override
+# and compiled by build/zest/30-gnome-extensions.sh.
+#
+# These are defaults only: anything a user changes in Settings, Extension
+# Manager or dconf wins over them. Override files are read in name order and
+# a later file wins, so the zz0- prefix puts this one after Fedora's.
+
+[org.gnome.shell]
+# Extensions turned on by default:
+#   background-logo  Fedora's own default (the Fedora logo on the wallpaper),
+#                    kept as is
+#   the other three  installed by build/zest/30-gnome-extensions.sh
+enabled-extensions=['background-logo@fedorahosted.org', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'logomenu@aryan_k']

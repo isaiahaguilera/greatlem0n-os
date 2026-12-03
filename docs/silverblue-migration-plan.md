@@ -210,6 +210,14 @@ changes. A new image name would need its own policy entry.
     minutes after the first boot. Fedora's default dash favorites still list
     `org.gnome.Software.desktop` (GNOME hides missing entries); set favorites
     with the other GNOME settings.
+  - **GNOME extensions: Fedora packages, decided 2026-12-02.** Dash to Dock,
+    Blur my Shell and Logo Menu are installed by
+    `build/zest/30-gnome-extensions.sh` and turned on by default in
+    `system_files/zest/usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override`
+    (Fedora's own `background-logo` stays on). All three are in Fedora 45 with
+    the same IDs as the host's, so settings carry over. Logo Menu is the
+    upstream project, not Bluefin's fork. AppIndicator, Tailscale and Search
+    Light are left out; Alphabetical App Grid stays a per-user install.
   - **smartd skips itself in VMs** (`ConditionVirtualization=no`). It's enabled
     and will run on the real host. Not a bug.
   - **libvirt `/var` folders on the host** needed tmpfiles.d entries and a
@@ -348,7 +356,7 @@ inventory was taken from.
 | Media codecs, AMD hardware video decoding | RPM Fusion or negativo17 (`mesa-va-drivers-freeworld`) |
 | Automatic updates (uupd) | `bootc-fetch-apply-updates.timer`, or uupd |
 | `ujust` commands | The `zest` command (an executable justfile, plain `just`) |
-| GNOME extensions and settings | dconf files in `system_files/` |
+| GNOME extensions and settings | Extensions: Fedora packages + a gschema override (decided 2026-12-02). Settings: same override, still to review |
 | Tailscale, distrobox, other extras | dnf, only if actually used |
 
 ---
