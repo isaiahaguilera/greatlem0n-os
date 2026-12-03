@@ -163,6 +163,12 @@ changes. A new image name would need its own policy entry.
 - **Sanity check for `:stable` (same review):** the zest build runs
   `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
   `/etc/flatpak/preinstall.d/default.preinstall` exists.
+- **Retry when an outside site is down (decided 2026-12-03, Bluefin
+  inventory section 1):** builds download from negativo17, Tailscale, COPR,
+  Microsoft, Cloudflare and the Claude Desktop repo. When one is down the build
+  fails (nothing breaks on the PC; there's just no new image that day). Retry
+  the failed step or build a few times with a wait between. Keep our own copies
+  of those packages only if outages keep happening.
 
 ### VM
 
