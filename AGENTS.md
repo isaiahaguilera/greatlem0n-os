@@ -7,7 +7,7 @@
 2. **Shellcheck** - `shellcheck *.sh` on all modified shell files
 3. **YAML validation** - `python3 -c "import yaml; yaml.safe_load(open('file.yml'))"` on all modified YAML
 4. **Justfile syntax** - `just --list` to verify
-5. **Confirm with user** - Always confirm before committing and pushing
+5. **Commits and pushes** - commit without asking once a change is done and verified, and report each commit in one line; always confirm before pushing (details in "Working With the Maintainer")
 
 **Never commit files with syntax errors.**
 
@@ -1035,7 +1035,7 @@ Project knowledge that agents need. Keep this in sync with any agent memory: whe
 ### Working With the Maintainer
 
 - Answer questions first, before taking any action. Only start work once the maintainer confirms.
-- Confirm before committing and pushing.
+- **Commits and pushes (changed 2026-12-02):** commit without asking once a change is done and verified (build and checks pass, docs updated), and report each commit in one line. Still ask before committing anything that encodes a decision the maintainer hasn't made, deletes something of theirs, touches secrets, signing or workflows, or changes how `:stable` behaves on the host. **Always confirm before every push**: a push to `main` builds `:stable`, which the host pulls in its nightly update. Local commits are easy to amend or drop; pushes are the real gate.
 - Single branch (`main`). Prefer surgical, minimal changes. Test risky changes in a VM first; bootc rollback is the safety net. This is a personal daily-driver image, so calculated risk is acceptable.
 - **Parked: Proton Mail Bridge and Lumo** (design agreed 2026-11-24, recorded 2026-12-01). The full plan is in [docs/proton-apps-plan.md](docs/proton-apps-plan.md). Nothing is built yet; the maintainer will choose the day. Don't start it unprompted.
 - Sibling repo: [eaglesnest-os](https://github.com/isaiahaguilera/eaglesnest-os), a family/homeschool image bootstrapped from this one. It shares build patterns but intentionally drops this repo's dev/remote-admin features.
