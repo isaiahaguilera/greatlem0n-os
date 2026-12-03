@@ -172,12 +172,21 @@ grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
     fail "Extension Manager missing from /usr/share/flatpak/preinstall.d/extension-manager.preinstall"
 forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
-# it on, so a fresh install stays bare until `zest install-flatpaks` (which
-# swaps /etc/flatpak/preinstall.d for a link to the list folder)
+# it on, so a fresh install stays bare until `zest install-flatpaks` creates
+# the marker and links the lists
 require_file /usr/lib/greatlem0n-os/flatpaks/default.preinstall
+forbid_file /etc/greatlem0n-os/flatpaks-on
 if [[ -L /etc/flatpak/preinstall.d ]] || compgen -G '/etc/flatpak/preinstall.d/*.preinstall' >/dev/null; then
     fail "Flatpak lists in /etc/flatpak/preinstall.d would install at boot"
 fi
+# Before each boot's sync, the links follow the image's lists (added, renamed
+# or dropped ones); a folder that's a link instead would block image updates
+[[ -x /usr/libexec/greatlem0n-flatpak-links ]] || fail "not executable: /usr/libexec/greatlem0n-flatpak-links"
+grep -qx 'ExecStartPre=/usr/libexec/greatlem0n-flatpak-links' \
+    /usr/lib/systemd/system/flatpak-preinstall.service ||
+    fail "flatpak-preinstall.service doesn't run greatlem0n-flatpak-links first"
+[[ -d /etc/flatpak/preinstall.d && ! -L /etc/flatpak/preinstall.d ]] ||
+    fail "/etc/flatpak/preinstall.d must be a real folder, or ostree can't merge /etc on updates"
 # The folder for Flatpak apps' D-Bus service files must exist before the
 # first login, or apps installed during that session won't open from the menu
 require_tmpfiles /var/lib/flatpak/exports/share/dbus-1/services

@@ -2,11 +2,16 @@
 # /etc/flatpak/preinstall.d/ once the network is up, on every boot.
 # A run with nothing to do finishes quickly. Apps the user uninstalls stay
 # uninstalled; apps taken out of the list are removed (man flatpak-preinstall).
-# In zest that's only Bazaar and Extension Manager until `zest install-flatpaks` links the full list folder
-# into /etc (see build/zest/40-flatpaks.sh). Enabled in build/zest/10-foundation.sh.
+# In zest that's only Bazaar and Extension Manager until `zest install-flatpaks`
+# turns on the full list (see build/zest/40-flatpaks.sh). Enabled in
+# build/zest/10-foundation.sh.
 # Copied from Bluefin (bluefin:stable, read 2026-12-02); Fedora doesn't ship one.
 # Added here: ordered after flatpak-add-flathub-repos.service, so the Flathub
-# remote exists before the first install.
+# remote exists before the first install; and the ExecStartPre below, which
+# keeps the full list's links in /etc in step with the image once
+# `zest install-flatpaks` has turned it on
+# (system_files/zest/usr/libexec/greatlem0n-flatpak-links). If that step
+# fails, flatpak doesn't run that boot.
 [Unit]
 Description=Preinstall Flatpaks
 After=network-online.target flatpak-add-flathub-repos.service
@@ -17,6 +22,7 @@ StartLimitIntervalSec=600
 
 [Service]
 Type=oneshot
+ExecStartPre=/usr/libexec/greatlem0n-flatpak-links
 ExecStart=/usr/bin/flatpak preinstall -y
 RemainAfterExit=true
 Restart=on-failure

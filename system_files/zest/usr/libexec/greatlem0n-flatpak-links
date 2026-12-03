@@ -1,0 +1,57 @@
+#!/usr/bin/bash
+###############################################################################
+# Keep the Flatpak list links in /etc in step with the image (zest image)
+###############################################################################
+# Runs as root before every `flatpak preinstall` at boot (ExecStartPre in
+# system_files/zest/usr/lib/systemd/system/flatpak-preinstall.service), and
+# from `zest install-flatpaks` (custom/zest/flatpaks.just).
+#
+# Does nothing until `zest install-flatpaks` has created the marker file
+# /etc/greatlem0n-os/flatpaks-on. After that, /etc/flatpak/preinstall.d/
+# holds one link per list in the image's /usr/lib/greatlem0n-os/flatpaks/
+# (copied there by build/zest/40-flatpaks.sh), and this script:
+#   - removes links whose list the image dropped or renamed (a broken link
+#     would be skipped by flatpak, which then uninstalls that list's apps)
+#   - adds a link for every list the image has, new ones included
+#   - leaves anything else in the folder (the user's own files) alone
+#
+# Links to single files, never a link for the whole folder: the image ships
+# /etc/flatpak/preinstall.d as a folder, and ostree refuses every update once
+# that path is a link (tested in the VM, 2026-12-03).
+#
+# If this fails, the service fails before flatpak runs, so links that may be
+# stale never get the chance to uninstall apps.
+###############################################################################
+
+set -euo pipefail
+shopt -s nullglob
+
+lists=/usr/lib/greatlem0n-os/flatpaks
+active=/etc/flatpak/preinstall.d
+marker=/etc/greatlem0n-os/flatpaks-on
+
+# Not turned on for this machine: change nothing
+[[ -e "$marker" ]] || exit 0
+
+mkdir -p "$active"
+
+# Remove links into the image's list folder whose list is gone
+for link in "$active"/*; do
+    if [[ -L "$link" && "$(readlink "$link")" == "$lists"/* && ! -e "$link" ]]; then
+        echo "Removing link to a list the image no longer has: $link"
+        rm -f "$link"
+    fi
+done
+
+# Link every list the image has. A file of the user's with the same name wins.
+for list in "$lists"/*.preinstall; do
+    link="$active/$(basename "$list")"
+    if [[ -L "$link" && "$(readlink "$link")" == "$list" ]]; then
+        continue
+    elif [[ -e "$link" || -L "$link" ]]; then
+        echo "Leaving $link alone: it isn't a link to $list" >&2
+    else
+        echo "Linking $list"
+        ln -s "$list" "$link"
+    fi
+done

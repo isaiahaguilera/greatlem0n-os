@@ -205,12 +205,19 @@ changes. A new image name would need its own policy entry.
     Bluefin's path) and Extension Manager (`extension-manager.preinstall`
     next to it). The full list ships in `/usr/lib/greatlem0n-os/flatpaks/`
     (`build/zest/40-flatpaks.sh`), where flatpak doesn't look;
-    `zest install-flatpaks` replaces the empty `/etc/flatpak/preinstall.d/`
-    with a link to that folder and installs it, and every boot after that
-    syncs it with the image. (Changed 2026-12-03 from one link per list,
-    which the milestone 1 review caught: a list added later was never
-    linked, and a renamed list left a broken link that uninstalled its
-    apps.)
+    `zest install-flatpaks` creates the marker
+    `/etc/greatlem0n-os/flatpaks-on`, links each list into
+    `/etc/flatpak/preinstall.d/` and installs them, and every boot after that
+    syncs them with the image. **Links kept in step (2026-12-03):** the
+    milestone 1 review found that links made once go stale: a list added
+    later was never linked, and a renamed list left a broken link that
+    uninstalled its apps. A link for the whole folder fixed that but failed
+    in the VM: ostree refused the next deployment ("Modified config file
+    newly defaults to directory 'flatpak/preinstall.d', cannot merge"),
+    which would block every update. So `flatpak-preinstall.service` now runs
+    `/usr/libexec/greatlem0n-flatpak-links` first, which links new lists and
+    unlinks dropped or renamed ones. The maintainer picked this over a manual
+    install-only recipe, to keep removals automatic.
     **Host switch:** flatpak uninstalls apps it installed itself once they're
     no longer listed. On the host it tracks five: Bazaar (kept, same file),
     Connections and three runtimes (ffmpeg-full, openh264, Boxes OsinfoDb).

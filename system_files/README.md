@@ -46,6 +46,7 @@ This means `system_files/shared/etc/polkit-1/rules.d/90-example.rules` becomes `
 - `etc/containers/policy.json`: zest's own container signature policy (the `:stable` image patches Bluefin's instead, `build/03-patch-containers-policy.sh`)
 - `usr/lib/systemd/system/flatpak-add-flathub-repos.service`: adds the full Flathub remote on first boot
 - `usr/lib/systemd/system/flatpak-preinstall.service`: installs the listed Flatpaks at every boot (copied from Bluefin; Fedora has none)
+- `usr/libexec/greatlem0n-flatpak-links`: run by that service first; once `zest install-flatpaks` has turned the full list on, keeps its links in `/etc/flatpak/preinstall.d/` in step with the image
 - `usr/lib/tmpfiles.d/flatpak-exports.conf`: creates Flatpak's D-Bus service folder at boot, so apps installed during the first login open from the menu
 - `usr/share/flatpak/preinstall.d/`: `bazaar.preinstall` and `extension-manager.preinstall`, the two apps every zest machine gets (the rest wait for `zest install-flatpaks`, see `custom/flatpaks/README.md`)
 - `usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override`: GNOME defaults (the extensions turned on), compiled by `build/zest/30-gnome-extensions.sh`

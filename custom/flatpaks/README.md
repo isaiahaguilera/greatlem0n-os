@@ -3,7 +3,7 @@
 This directory contains Flatpak preinstall configuration files. Where they go depends on the image:
 
 - **`:stable` (Bluefin)**: copied to `/etc/flatpak/preinstall.d/` by `build/bluefin/10-bluefin-only.sh`. Bluefin's `flatpak-preinstall.service` installs them at every boot.
-- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar and Extension Manager (`system_files/zest/usr/share/flatpak/preinstall.d/`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) turns `/etc/flatpak/preinstall.d/` into a link to that folder and installs them; from then on every boot syncs them with the image, including lists added or renamed later.
+- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar and Extension Manager (`system_files/zest/usr/share/flatpak/preinstall.d/`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) turns syncing on for that machine (marker `/etc/greatlem0n-os/flatpaks-on`), links each list into `/etc/flatpak/preinstall.d/` and installs them. From then on, every boot first updates the links (`/usr/libexec/greatlem0n-flatpak-links`: lists added to the image get linked, renamed or dropped ones unlinked) and then syncs the apps with the image.
 
 Either way, apps added to a list install at the next sync, and apps taken out of a list are uninstalled (if the list installed them).
 
