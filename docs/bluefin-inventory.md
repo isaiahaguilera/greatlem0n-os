@@ -6,9 +6,15 @@ replaces or drops. Milestone 2 of the
 [migration plan](silverblue-migration-plan.md); design in
 [the spec](superpowers/specs/2026-12-03-bluefin-inventory-design.md).
 
-**Status (2026-12-03): raw list, Stage 1.** Rows with a decision were
-decided earlier (date and where in the Notes). Empty Decision cells are
-still to be reviewed with the maintainer, one category at a time.
+**Status (2026-12-03): Stage 2, review.** The raw list is complete (every
+item the image comparison found is listed). Rows with a decision carry
+its date and where it was made. Empty Decision cells are reviewed with the
+maintainer in five sittings, foundation first: (1) repos and keys,
+(2) services and updates, (3) packages added and removed, (4) config files
+and scripts, (5) Homebrew, Flatpaks, ujust, GNOME and branding. In each,
+rows that follow from an earlier decision come as one batch, "do you use
+it?" rows are answered from the host check below, and real choices come
+one at a time.
 
 ## How this list was built
 
@@ -21,6 +27,53 @@ still to be reviewed with the maintainer, one category at a time.
 - **Zest's base vs. Bluefin's base:** the same packages and the same services; 41 packages differ only in version (built two days apart). Nothing below comes from that difference.
 - **Not in this list:** greatlem0n-os's own additions (they're ours, not Bluefin's), Bluefin's developer edition (`bluefin-dx`), and build leftovers listed once under "Build noise" in section 5.
 - **"Comparison only"** in the Source column means the image comparison found it but Bluefin's source doesn't name it (usually a dependency or a side effect).
+
+## What the host actually uses (checked 2026-12-03)
+
+The maintainer's memory isn't the safety net (their words: it "doesn't hold
+much value"), so the host was checked read-only for evidence of use. Shell
+history was searched for command names only and counted, never read line by
+line. Used below means the evidence shows it; "not seen" means nothing
+points to it.
+
+- **GNOME extensions turned on:** Alphabetical App Grid, AppIndicator, Blur
+  my Shell, Dash to Dock, Logo Menu. Not turned on: GSConnect, Caffeine,
+  Gradia, Bazaar integration, and also the Tailscale and Search Light
+  extensions the plan lists as in use.
+- **GNOME settings:** Bluefin's settings file sets 76 keys; the maintainer
+  has set 41 of them themselves (dock look, Logo Menu, wallpaper, accent
+  colour, Ptyxis). The other 35, plus Bluefin's dconf files (folders,
+  keybindings, Ptyxis palette, extension settings), are Bluefin defaults
+  they live on without having chosen them.
+- **Commands used that Bluefin adds:** `vim` (Fedora's `vim-minimal` only
+  provides `vi`), `htop`, `tmux`, `distrobox`, `just`, `ujust`, `brew`,
+  `starship` (Bluefin installs `/usr/bin/starship` outside any package;
+  `~/.zshrc` starts it only if present), `sensors`, `tailscale`,
+  `fastfetch`. `chsh` was tried and `usermod` used instead.
+- **Not seen:** `restic`, `borg`, `cryfs`, `encfs`, iPhone tools, YubiKey
+  tools, `ddcutil`, `evtest`, `ratbagctl`, `solaar`, `openrgb`, `powertop`,
+  `nvtop`, `tcpdump`, `traceroute`, `net-tools`, `waypipe`, Kerberos and
+  Samba tools, `glow`, `gum`, `gnome-tweaks`, `firewall-config` (Fedora's
+  `firewall-cmd` is used), `zfs`.
+- **Devices:** a USB audio adapter and the built-in Bluetooth radio; no
+  paired Bluetooth devices, no printers, no iPhone service running, no
+  smart card in use (`pcscd` only logs rejected container clients). No
+  LUKS-encrypted disk, so TPM or FIDO unlock has nothing to unlock.
+- **Services:** `uupd.timer` runs system updates; `podman-auto-update.timer`
+  is on and one quadlet asks for auto-update; Bluefin's
+  `ublue-gtk3-theme-sync` and `ublue-user-setup` run per user; the
+  `sysstat` timers run (they come with ZFS). The maintainer's own backup,
+  DNS and RDP timers live in their home folder and don't depend on the image.
+- **Homebrew:** `eza fzf gh luajit node@24 shellcheck zoxide`, casks
+  `chairlift` and `codex`.
+- **Flatpaks:** 39 apps, Mission Center among them (Bluefin's stand-in for
+  GNOME System Monitor).
+- **Distrobox:** two boxes, unused for two months or more.
+
+**TL;DR:** day to day the host leans on a handful of Bluefin things: `vim`,
+`htop`, the `starship` prompt, Homebrew, uupd updates, Podman auto-update,
+four Bluefin-shipped extensions and about 35 GNOME defaults. Most of the
+hardware, backup, security-key and enterprise packages show no use.
 
 Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it differently), **Drop** (leave out), **Undecided** (revisit later, with what would decide it).
 
@@ -115,7 +168,7 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 | Location service | `/etc/geoclue/conf.d/99-beacondb.conf` (BeaconDB instead of Mozilla's retired service) | Adds | `ublue-os/bluefin:system_files/shared` | | |
 | First-login wizard | `/etc/gnome-initial-setup/vendor.conf` | Adds | `ublue-os/bluefin:system_files/shared` | | |
 | zsh system config | `/etc/zsh/zshrc zshenv zprofile zlogin zlogout` | Adds | `ublue-os/bluefin:system_files/shared` | | The maintainer's login shell is zsh |
-| `chsh` missing | `/usr/bin/chsh` (change login shell) is gone in Bluefin | Removes | Comparison only | | Cause not found in Bluefin's source; Fedora ships it |
+| `chsh` missing | `/usr/bin/chsh` (change login shell) is gone in Bluefin | Removes | Comparison only | Drop the removal: zest keeps Fedora's `chsh` (2026-12-03, maintainer) | Bluefin deletes it on purpose so users can't switch to a shell a later image removes and lock themselves out (maintainer). Zest controls its own shells, so that risk is ours to manage. `chsh` also only accepts shells in `/etc/shells`, which rules out Homebrew shells. Was tried on the host, `usermod` used instead. Idea for milestone 3: a build check that the image still ships the maintainer's login shell (zsh) |
 | Shell prompt and aliases | `/etc/profile.d/90-bluefin-starship.sh` with `/usr/bin/starship`, `91-bluefin-aliases.sh`, `open.sh`, `uutils.sh`; fish prompt and greeting | Adds | `ublue-os/bluefin:system_files/shared`, `build_files/base/05-override-install.sh` | | |
 | bling | `/usr/share/ublue-os/bling`, `/usr/share/ublue-os/bluefin-cli`, `/usr/bin/ublue-bling`, `ublue-bling-fastfetch` | Adds | `ublue-os/bluefin:system_files/shared`, `18-workarounds.sh` | | Bluefin's optional shell extras |
 | New-user files | `/etc/skel/.local/share/flatpak/overrides/com.google.Chrome`, `com.visualstudio.code`, `/etc/skel/.local/share/org.gnome.Ptyxis/palettes/catppuccin-dynamic.palette` | Adds | `ublue-os/bluefin:system_files/shared` | | Only reach accounts created after install |
@@ -131,7 +184,7 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 | greatlem0n's RDP polkit and udev rules | `90-remote-desktop-permissions.rules`, `90-wheel-hardware-access.rules` (ours, parked in `system_files/bluefin/`) | (ours) | `system_files/README.md` | Undecided (2026-12-01, plan "Lean start") | Decided by the RDP test in the VM |
 | Build noise | `/usr/lib/.build-id`, `/etc/alternatives/ld`, `/etc/alternatives/qtchooser-5`, `/etc/alternatives/qtchooser-default`, `/etc/alternatives-admindir/ld`, `qtchooser-5`, `qtchooser-default`, `/etc/selinux/targeted/active`, `semanage.read.LOCK`, `semanage.trans.LOCK`, `/usr/lib64/libonnxruntime.so.1`, `/usr/libexec/utempter`, `/usr/bin/grub2-switch-to-blscfg`, `systemd` 262.1 → 262.2 (`systemd systemd-container systemd-libs systemd-networkd systemd-oomd-defaults systemd-pam systemd-resolved systemd-shared systemd-sysusers systemd-udev`) | Changes | Comparison only | | Proposed: drop as not a choice (side effects of installing packages or a later build date). Listed so the coverage check accounts for them |
 
-**TL;DR:** a lot of small Bluefin conveniences: shell prompt, aliases, default apps, device rules, setup helpers. Worth noting: `chsh` is missing in Bluefin for no reason we can find, and Bluefin speeds up GNOME's animations.
+**TL;DR:** a lot of small Bluefin conveniences: shell prompt, aliases, default apps, device rules, setup helpers. Worth noting: Bluefin deletes `chsh` on purpose (zest will keep it), and Bluefin speeds up GNOME's animations.
 
 ## 6. Homebrew
 
