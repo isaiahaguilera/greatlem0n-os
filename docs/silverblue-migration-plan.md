@@ -71,7 +71,7 @@ critical, not a side feature.
 | Distrobox | Keep | From Fedora repos. Current boxes (Arch, Fedora 42) have been unused for 2–3 months |
 | Dev containers | Not used | Leave out |
 | Welcome message (MOTD) | Drop | Leave out |
-| fastfetch | Leaning toward the default config | Drop Bluefin's fastfetch setup; probably retire the custom lemon one too (confirm in review). **Decided 2026-12-02:** stock layout with the Fedora logo instead of Silverblue's (built later, see "Taste items waiting for the inventory") |
+| fastfetch | Leaning toward the default config | Drop Bluefin's fastfetch setup; probably retire the custom lemon one too (confirm in review). **Decided 2026-12-02:** stock layout with the Fedora logo instead of Silverblue's (built later, see [the inventory](bluefin-inventory.md), section 10) |
 | Homebrew | Keep, with automatic updates (open to alternatives) | Homebrew + an update timer |
 | Flatpak | Keep automatic updates | An update timer |
 | System updates | Automatic download, **reboot when he chooses** | Stage only, never `--apply`. Fedora's stock `bootc-fetch-apply-updates` **reboots**, so it's not suitable as is |
@@ -392,23 +392,12 @@ The reviewed inventory becomes the build list for phases 2 and 3. Because
 Bluefin changes over time, note the Bluefin image digest and date the
 inventory was taken from.
 
-### Taste items waiting for the inventory
+### Items waiting for the inventory (moved 2026-12-03)
 
-Look-and-feel decisions made before the inventory exists. They go into its
-Taste rows and get built after the foundation is settled, not before.
-
-| Item | Decision (date) | How, as tested |
-|---|---|---|
-| fastfetch logo | Fedora's logo instead of Silverblue's (2026-12-02) | fastfetch picks the Silverblue logo from `VARIANT_ID=silverblue`. Ship `system_files/zest/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` **plus** the module list from `fastfetch --gen-config`: a file with only the logo shows no info lines at all. Tested in the VM with fastfetch 2.68.1: same lines as stock. The copied list won't pick up new default modules from later fastfetch versions. A `~/.config/fastfetch/config.jsonc` from the dotfiles would win over it |
-
-### Foundation items waiting for the inventory
-
-Problems found before the inventory exists that it has to settle under
-"Foundation." Not decided yet; the options are only the ones known so far.
-
-| Item | Found (date) | What we know |
-|---|---|---|
-| Builds depend on other people's sites being up | 2026-12-03 | negativo17.org refused every connection (ports 80 and 443) and `just build-zest` failed at its first step, fetching the repo file in `build/zest/10-foundation.sh`. Even with that file kept in the repo, the packages come from the same single site (`baseurl=https://negativo17.org/repos/multimedia/...`, no mirrors). The maintainer doesn't want a build blocked by someone else's site. Not only negativo17: the shared scripts also fetch from Microsoft (VS Code), Cloudflare (cloudflared), the Claude Desktop repo and COPR, so `:stable` builds have the same exposure. Running machines aren't affected: an outage only delays the next image, the last good one stays in the registry. Options to weigh: base zest on `ghcr.io/ublue-os/silverblue-main:45` (codecs already in the image, so a negativo17 outage only delays Universal Blue's builds, not ours; already the plan's fallback); RPM Fusion, which is mirrored, instead of or as a fallback for negativo17; keep our own copy of the RPMs we pull (a cache or a layer image we build when the sites are up); retry for longer in CI. Making a repo optional is out: the build would then ship without codecs, and `99-checks.sh` would fail it anyway |
+The taste items (fastfetch with Fedora's logo) and foundation items (builds
+blocked by third-party sites) recorded here before the inventory existed now
+live in [docs/bluefin-inventory.md](bluefin-inventory.md), sections 10 and 1.
+New ones go straight into the inventory.
 
 ### Parked: SSH post-quantum hardening (2026-12-03)
 
