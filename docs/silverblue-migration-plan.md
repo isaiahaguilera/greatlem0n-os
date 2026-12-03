@@ -155,6 +155,14 @@ changes. A new image name would need its own policy entry.
   - `validate-flatpaks.yml` watches `custom/flatpak/**` and looks for `*.list*`
     files, but the folder is `custom/flatpaks/` and the file is
     `default.preinstall`, so this check has never run.
+- **Gate Renovate's zest digest bumps (noted 2026-12-03, from the milestone 1
+  review):** Renovate auto-merges base-image digest bumps once "Build and push
+  image" passes, but that check builds `:stable` only. A broken Silverblue
+  update to `Containerfile.zest` would merge as passing. Make the zest build a
+  required check for those PRs, or stop auto-merging them.
+- **Sanity check for `:stable` (same review):** the zest build runs
+  `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
+  `/etc/flatpak/preinstall.d/default.preinstall` exists.
 
 ### VM
 
@@ -197,8 +205,12 @@ changes. A new image name would need its own policy entry.
     Bluefin's path) and Extension Manager (`extension-manager.preinstall`
     next to it). The full list ships in `/usr/lib/greatlem0n-os/flatpaks/`
     (`build/zest/40-flatpaks.sh`), where flatpak doesn't look;
-    `zest install-flatpaks` links it into `/etc/flatpak/preinstall.d/` and
-    installs it, and every boot after that syncs it with the image.
+    `zest install-flatpaks` replaces the empty `/etc/flatpak/preinstall.d/`
+    with a link to that folder and installs it, and every boot after that
+    syncs it with the image. (Changed 2026-12-03 from one link per list,
+    which the milestone 1 review caught: a list added later was never
+    linked, and a renamed list left a broken link that uninstalled its
+    apps.)
     **Host switch:** flatpak uninstalls apps it installed itself once they're
     no longer listed. On the host it tracks five: Bazaar (kept, same file),
     Connections and three runtimes (ffmpeg-full, openh264, Boxes OsinfoDb).
@@ -376,6 +388,15 @@ Taste rows and get built after the foundation is settled, not before.
 | Item | Decision (date) | How, as tested |
 |---|---|---|
 | fastfetch logo | Fedora's logo instead of Silverblue's (2026-12-02) | fastfetch picks the Silverblue logo from `VARIANT_ID=silverblue`. Ship `system_files/zest/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` **plus** the module list from `fastfetch --gen-config`: a file with only the logo shows no info lines at all. Tested in the VM with fastfetch 2.68.1: same lines as stock. The copied list won't pick up new default modules from later fastfetch versions. A `~/.config/fastfetch/config.jsonc` from the dotfiles would win over it |
+
+### Foundation items waiting for the inventory
+
+Problems found before the inventory exists that it has to settle under
+"Foundation." Not decided yet; the options are only the ones known so far.
+
+| Item | Found (date) | What we know |
+|---|---|---|
+| Builds depend on other people's sites being up | 2026-12-03 | negativo17.org refused every connection (ports 80 and 443) and `just build-zest` failed at its first step, fetching the repo file in `build/zest/10-foundation.sh`. Even with that file kept in the repo, the packages come from the same single site (`baseurl=https://negativo17.org/repos/multimedia/...`, no mirrors). The maintainer doesn't want a build blocked by someone else's site. Not only negativo17: the shared scripts also fetch from Microsoft (VS Code), Cloudflare (cloudflared), the Claude Desktop repo and COPR, so `:stable` builds have the same exposure. Running machines aren't affected: an outage only delays the next image, the last good one stays in the registry. Options to weigh: base zest on `ghcr.io/ublue-os/silverblue-main:45` (codecs already in the image, so a negativo17 outage only delays Universal Blue's builds, not ours; already the plan's fallback); RPM Fusion, which is mirrored, instead of or as a fallback for negativo17; keep our own copy of the RPMs we pull (a cache or a layer image we build when the sites are up); retry for longer in CI. Making a repo optional is out: the build would then ship without codecs, and `99-checks.sh` would fail it anyway |
 
 ### Bluefin features to replace (first guess; the phase 1 inventory replaces this list)
 

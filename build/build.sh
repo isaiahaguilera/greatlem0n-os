@@ -34,7 +34,7 @@ echo "Starting build process..."
 # System configuration - copy files, enable services, etc.
 /ctx/build/02-system-config.sh
 
-# Bluefin-only files and the Homebrew path (stable build only, not zest)
+# Bluefin-only files, the Flatpak lists in /etc and the Brewfiles (stable build only, not zest)
 /ctx/build/bluefin/10-bluefin-only.sh
 
 # Enforce container signature policy for stable images

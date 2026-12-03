@@ -39,6 +39,17 @@ This means `system_files/shared/etc/polkit-1/rules.d/90-example.rules` becomes `
 
 `system_files/bluefin/` uses the same layout, but only the Bluefin-based `:stable` image copies it (`build/bluefin/10-bluefin-only.sh`). The experimental `:zest` image never does. It holds what exists only because the base is Bluefin: the fastfetch overrides, and the maintainer's own RDP polkit and udev rules (written for RDP on Bluefin, not part of Bluefin), which are parked here until an RDP test on `:zest` shows which parts are needed. Those two rules move back to `shared/` only if that test needs them. The folder is deleted when `:zest` becomes official (see `docs/silverblue-migration-plan.md`).
 
+### `zest/`: zest-only files
+
+`system_files/zest/` uses the same layout, but only the experimental `:zest` image (`Containerfile.zest`) copies it, first thing in `build/zest/build.sh`. It holds what a vanilla Silverblue base needs that Bluefin already had:
+
+- `etc/containers/policy.json`: zest's own container signature policy (the `:stable` image patches Bluefin's instead, `build/03-patch-containers-policy.sh`)
+- `usr/lib/systemd/system/flatpak-add-flathub-repos.service`: adds the full Flathub remote on first boot
+- `usr/lib/systemd/system/flatpak-preinstall.service`: installs the listed Flatpaks at every boot (copied from Bluefin; Fedora has none)
+- `usr/lib/tmpfiles.d/flatpak-exports.conf`: creates Flatpak's D-Bus service folder at boot, so apps installed during the first login open from the menu
+- `usr/share/flatpak/preinstall.d/`: `bazaar.preinstall` and `extension-manager.preinstall`, the two apps every zest machine gets (the rest wait for `zest install-flatpaks`, see `custom/flatpaks/README.md`)
+- `usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override`: GNOME defaults (the extensions turned on), compiled by `build/zest/30-gnome-extensions.sh`
+
 A path may exist in only one of `shared/`, `bluefin/` and `zest/`, so copy order never decides which file wins.
 
 ## Adding System Files

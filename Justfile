@@ -130,10 +130,16 @@ zest-vm-create:
         echo "Missing output/qcow2/disk.qcow2: run 'just zest-vm-disk' first." >&2
         exit 1
     fi
+    # Stop before touching anything if a VM or disk is already there: the move
+    # below would overwrite a running VM's disk before virt-install failed
+    disk=/var/lib/libvirt/images/greatlem0n-zest.qcow2
+    if sudo virsh --connect qemu:///system dominfo greatlem0n-zest >/dev/null 2>&1 || sudo test -e "$disk"; then
+        echo "The greatlem0n-zest VM or its disk already exists: run 'just zest-vm-destroy' first." >&2
+        exit 1
+    fi
     # Move, not copy: no 4.7 GB duplicate left behind, and output/qcow2/ is empty
     # again for the next zest-vm-disk. A move keeps the file's owner and SELinux
     # label from the repo folder, so give it libvirt's.
-    disk=/var/lib/libvirt/images/greatlem0n-zest.qcow2
     sudo mv output/qcow2/disk.qcow2 "$disk"
     sudo chown root:root "$disk"
     sudo restorecon "$disk"
@@ -141,7 +147,7 @@ zest-vm-create:
         --name greatlem0n-zest \
         --memory 8192 --vcpus 4 --cpu host-passthrough \
         --osinfo fedora-unknown \
-        --import --disk /var/lib/libvirt/images/greatlem0n-zest.qcow2,bus=virtio \
+        --import --disk "$disk",bus=virtio \
         --network network=default,model=virtio,mac=52:54:00:6e:78:45 \
         --boot firmware=efi,firmware.feature0.name=secure-boot,firmware.feature0.enabled=yes,firmware.feature1.name=enrolled-keys,firmware.feature1.enabled=yes \
         --tpm backend.type=emulator,model=tpm-crb \

@@ -20,9 +20,10 @@ set -eoux pipefail
 #     (the same path Bluefin uses) and extension-manager.preinstall.
 #   - The full list, custom/flatpaks/*.preinstall in the repo, is copied below
 #     to /usr/lib/greatlem0n-os/flatpaks/, where flatpak doesn't look.
-#   - `zest install-flatpaks` (custom/zest/flatpaks.just) links it into
-#     /etc/flatpak/preinstall.d/ and installs it right away. The link points
-#     into the image, so from then on every image update's list is synced at
+#   - `zest install-flatpaks` (custom/zest/flatpaks.just) replaces the empty
+#     /etc/flatpak/preinstall.d/ with a link to that folder and installs the
+#     lists right away. The link points into the image, so from then on every
+#     image update's lists (new, renamed or dropped ones too) are synced at
 #     boot. The link lives in /etc, so it survives image updates.
 #
 # The :stable (Bluefin) image doesn't run this script: it copies the list

@@ -14,7 +14,8 @@ set -eoux pipefail
 #   - gnome-software-rpm-ostree removed (OS updates go through bootc only)
 #
 # Not from ublue-os/main: GNOME Software is removed too. Bazaar, a Flatpak
-# that always installs at boot (build/zest/40-flatpaks.sh), is the app store instead (maintainer's
+# that always installs at boot (system_files/zest/usr/share/flatpak/
+# preinstall.d/bazaar.preinstall), is the app store instead (maintainer's
 # choice 2026-12-02, for its speed; Bluefin does the same).
 #
 # The repo file stays for the rest of the build, so every later install

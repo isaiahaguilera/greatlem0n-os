@@ -3,7 +3,7 @@
 This directory contains Flatpak preinstall configuration files. Where they go depends on the image:
 
 - **`:stable` (Bluefin)**: copied to `/etc/flatpak/preinstall.d/` by `build/bluefin/10-bluefin-only.sh`. Bluefin's `flatpak-preinstall.service` installs them at every boot.
-- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar and Extension Manager (`system_files/zest/usr/share/flatpak/preinstall.d/`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) links them into `/etc/flatpak/preinstall.d/` and installs them; from then on every boot syncs them with the image.
+- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar and Extension Manager (`system_files/zest/usr/share/flatpak/preinstall.d/`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) turns `/etc/flatpak/preinstall.d/` into a link to that folder and installs them; from then on every boot syncs them with the image, including lists added or renamed later.
 
 Either way, apps added to a list install at the next sync, and apps taken out of a list are uninstalled (if the list installed them).
 
@@ -13,7 +13,7 @@ Flatpak preinstall is a feature that allows system administrators to define Flat
 
 ## How It Works
 
-1. **During Build**: Files in this directory are copied to `/etc/flatpak/preinstall.d/` in the image
+1. **During Build**: Files in this directory are copied to `/etc/flatpak/preinstall.d/` in the image (`:stable`; `:zest` copies them to `/usr/lib/greatlem0n-os/flatpaks/`, see above)
 2. **On First Boot**: After user setup completes, the system reads these files and installs the specified Flatpaks
 3. **User Experience**: Applications appear automatically after first login
 
@@ -56,7 +56,7 @@ See: https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-p
 
 1. Edit [`default.preinstall`](default.preinstall) or create new `.preinstall` files in this directory
 2. Add Flatpak references in INI format with `[Flatpak Preinstall NAME]` sections
-3. Build your image - the files will be copied to `/etc/flatpak/preinstall.d/`
+3. Build your image - the files will be copied to `/etc/flatpak/preinstall.d/` (`:stable`) or `/usr/lib/greatlem0n-os/flatpaks/` (`:zest`)
 4. After user setup completes, Flatpaks will be automatically installed
 
 **Example Files in this directory:**

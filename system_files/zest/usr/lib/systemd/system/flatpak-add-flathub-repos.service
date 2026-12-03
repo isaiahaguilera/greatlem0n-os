@@ -1,3 +1,10 @@
+# Adds the full Flathub remote once, on the first boot (the marker file in
+# /var/lib/flatpak stops it running again). Fedora's own
+# flatpak-add-fedora-repos.service would add Fedora's filtered Flathub, so
+# build/zest/10-foundation.sh disables that one and enables this one. The
+# Fedora remotes are added disabled, so apps come from Flathub.
+# Same approach as ublue-os/main (see the commit that added it, 82f8f58).
+
 [Unit]
 Description=Add Flathub flatpak repositories. This replaces a service included by Fedora that normally installs their repo.
 ConditionPathExists=!/var/lib/flatpak/.greatlem0n-initialized

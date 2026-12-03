@@ -1,6 +1,6 @@
 # Homebrew Integration
 
-This directory contains Brewfile declarations that will be copied into your custom image at `/usr/share/ublue-os/homebrew/`.
+This directory contains Brewfile declarations that the `:stable` (Bluefin) image copies to `/usr/share/ublue-os/homebrew/` (`build/bluefin/10-bluefin-only.sh`). The experimental `:zest` image doesn't ship them or Homebrew yet; whether it will is decided in the Bluefin inventory (`docs/silverblue-migration-plan.md`).
 
 ## What are Brewfiles?
 
@@ -34,12 +34,11 @@ After booting into your custom image, install packages with:
 brew bundle --file /usr/share/ublue-os/homebrew/default.Brewfile
 ```
 
-Or use the convenient ujust commands defined in [`custom/ujust/custom-apps.just`](../ujust/custom-apps.just):
+The other Brewfiles install the same way:
 ```bash
-ujust install-default-apps
-ujust install-dev-tools
-ujust install-fonts
-ujust install-vscode-extensions
+brew bundle --file /usr/share/ublue-os/homebrew/development.Brewfile
+brew bundle --file /usr/share/ublue-os/homebrew/fonts.Brewfile
+brew bundle --file /usr/share/ublue-os/homebrew/vscode.Brewfile
 ```
 
 ## File Format
@@ -68,7 +67,7 @@ Edit the existing Brewfiles or create new ones:
 - **[`vscode.Brewfile`](vscode.Brewfile)** - Add VS Code extensions
 - **Create new files** - `gaming.Brewfile`, `media.Brewfile`, etc.
 
-When you add new Brewfiles, create corresponding ujust commands in [`custom/ujust/custom-apps.just`](../ujust/custom-apps.just) for easy installation.
+A new Brewfile installs with `brew bundle --file /usr/share/ublue-os/homebrew/<name>.Brewfile`. (The old `ujust install-*` shortcuts were removed with `custom/ujust/`.)
 
 ## Resources
 

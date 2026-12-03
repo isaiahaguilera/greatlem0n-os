@@ -33,7 +33,7 @@ done
 ###############################################################################
 # 3. Shared scripts (also used by the Bluefin-based :stable build)
 ###############################################################################
-# System configuration - copy system_files/shared, Flatpak preinstall, services
+# System configuration - copy system_files/shared, build /usr/bin/zest, services
 /ctx/build/02-system-config.sh
 
 # Not 03-patch-containers-policy.sh: zest ships system_files/zest/etc/containers/policy.json

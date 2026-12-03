@@ -8,11 +8,29 @@ The `build.sh` script explicitly declares which scripts to run and in what order
 
 ## Current Scripts
 
-- **`build.sh`** - Main runner that executes scripts in explicit order (Bluefin pattern)
-- **`02-system-config.sh`** - System configuration: copy files, enable services
+Shared (both images):
+
+- **`build.sh`** - Runner for the `:stable` image (`Containerfile`), executes scripts in explicit order (Bluefin pattern)
+- **`02-system-config.sh`** - Copy `system_files/shared/`, build the `zest` command (`/usr/bin/zest`) from `custom/zest/*.just`, enable services
+- **`03-patch-containers-policy.sh`** - Container signature policy (`:stable` only; zest ships its own `policy.json`)
 - **`04-packages.sh`** - Package installation and removal
 - **`11-vscode.sh`** - Install Visual Studio Code from the official Microsoft repository
+- **`12-cloudflared.sh`** - Install cloudflared from Cloudflare's repository
+- **`13-claude-desktop.sh`** - Install Claude Desktop
 - **`copr-helpers.sh`** - Helper functions for COPR repositories (sourced, not executed)
+
+`:stable` only:
+
+- **`bluefin/10-bluefin-only.sh`** - Copy `system_files/bluefin/`, the Flatpak lists to `/etc/flatpak/preinstall.d/` and the Brewfiles
+
+`:zest` only (`Containerfile.zest`, run by `zest/build.sh`):
+
+- **`zest/10-foundation.sh`** - negativo17 codecs, Flathub, Bazaar instead of GNOME Software
+- **`zest/20-tools.sh`** - CLI tools (distrobox, just, smartmontools, fastfetch)
+- **`zest/30-gnome-extensions.sh`** - Dash to Dock, Blur my Shell and Logo Menu as Fedora packages
+- **`zest/40-flatpaks.sh`** - Ship the full Flatpak list for `zest install-flatpaks`
+- **`zest/90-cleanup.sh`** - Remove build-only repo files
+- **`zest/99-checks.sh`** - Fail the build if the image isn't what it should be
 
 ## Adding New Scripts
 

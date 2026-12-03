@@ -172,9 +172,10 @@ grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
     fail "Extension Manager missing from /usr/share/flatpak/preinstall.d/extension-manager.preinstall"
 forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
-# it on, so a fresh install stays bare until `zest install-flatpaks`
+# it on, so a fresh install stays bare until `zest install-flatpaks` (which
+# swaps /etc/flatpak/preinstall.d for a link to the list folder)
 require_file /usr/lib/greatlem0n-os/flatpaks/default.preinstall
-if compgen -G '/etc/flatpak/preinstall.d/*.preinstall' >/dev/null; then
+if [[ -L /etc/flatpak/preinstall.d ]] || compgen -G '/etc/flatpak/preinstall.d/*.preinstall' >/dev/null; then
     fail "Flatpak lists in /etc/flatpak/preinstall.d would install at boot"
 fi
 # The folder for Flatpak apps' D-Bus service files must exist before the
@@ -219,7 +220,8 @@ require_file /usr/bin/zest
 [[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
     for recipe in install-flatpaks tailscale-exit-node toggle-sudo; do
-        grep -qw -- "$recipe" <<<"$zest_recipes" || fail "zest recipe missing: $recipe"
+        # --summary lists names on one line; match whole names only
+        tr ' ' '\n' <<<"$zest_recipes" | grep -qxF -- "$recipe" || fail "zest recipe missing: $recipe"
     done
 else
     fail "/usr/bin/zest does not parse: $zest_recipes"
