@@ -71,7 +71,7 @@ critical, not a side feature.
 | Distrobox | Keep | From Fedora repos. Current boxes (Arch, Fedora 42) have been unused for 2–3 months |
 | Dev containers | Not used | Leave out |
 | Welcome message (MOTD) | Drop | Leave out |
-| fastfetch | Leaning toward the default config | Drop Bluefin's fastfetch setup; probably retire the custom lemon one too (confirm in review) |
+| fastfetch | Leaning toward the default config | Drop Bluefin's fastfetch setup; probably retire the custom lemon one too (confirm in review). **Decided 2026-12-02:** stock layout with the Fedora logo instead of Silverblue's (built later, see "Taste items waiting for the inventory") |
 | Homebrew | Keep, with automatic updates (open to alternatives) | Homebrew + an update timer |
 | Flatpak | Keep automatic updates | An update timer |
 | System updates | Automatic download, **reboot when he chooses** | Stage only, never `--apply`. Fedora's stock `bootc-fetch-apply-updates` **reboots**, so it's not suitable as is |
@@ -367,6 +367,15 @@ per category:
 The reviewed inventory becomes the build list for phases 2 and 3. Because
 Bluefin changes over time, note the Bluefin image digest and date the
 inventory was taken from.
+
+### Taste items waiting for the inventory
+
+Look-and-feel decisions made before the inventory exists. They go into its
+Taste rows and get built after the foundation is settled, not before.
+
+| Item | Decision (date) | How, as tested |
+|---|---|---|
+| fastfetch logo | Fedora's logo instead of Silverblue's (2026-12-02) | fastfetch picks the Silverblue logo from `VARIANT_ID=silverblue`. Ship `system_files/zest/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` **plus** the module list from `fastfetch --gen-config`: a file with only the logo shows no info lines at all. Tested in the VM with fastfetch 2.68.1: same lines as stock. The copied list won't pick up new default modules from later fastfetch versions. A `~/.config/fastfetch/config.jsonc` from the dotfiles would win over it |
 
 ### Bluefin features to replace (first guess; the phase 1 inventory replaces this list)
 
