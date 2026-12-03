@@ -218,6 +218,11 @@ changes. A new image name would need its own policy entry.
     `/usr/libexec/greatlem0n-flatpak-links` first, which links new lists and
     unlinks dropped or renamed ones. The maintainer picked this over a manual
     install-only recipe, to keep removals automatic.
+    **Tested on a fresh VM (2026-12-03):** `zest install-flatpaks` made the
+    marker and link and installed 36 apps; a new deployment kept both; after
+    rebooting into it the service had nothing to do and all 36 apps stayed. A
+    link to a list the image doesn't have was removed at the next boot
+    before flatpak ran, with no apps touched.
     **Host switch:** flatpak uninstalls apps it installed itself once they're
     no longer listed. On the host it tracks five: Bazaar (kept, same file),
     Connections and three runtimes (ffmpeg-full, openh264, Boxes OsinfoDb).
