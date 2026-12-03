@@ -1,0 +1,11 @@
+# Bazaar, the app store, installs on every zest machine, bare-bones ones too.
+# flatpak-preinstall.service installs it at boot. The rest of the apps wait
+# for `zest install-flatpaks` (see build/zest/40-flatpaks.sh).
+#
+# Same path as Bluefin's own bazaar.preinstall, so Bazaar stays installed
+# when a machine switches from Bluefin to zest. Removing this file
+# uninstalls Bazaar from every zest machine.
+
+[Flatpak Preinstall io.github.kolunmi.Bazaar]
+Branch=stable
+IsRuntime=false

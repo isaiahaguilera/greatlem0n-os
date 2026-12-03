@@ -190,6 +190,18 @@ changes. A new image name would need its own policy entry.
     own list on the host holds only Bazaar, which is in ours, so the host
     switch won't remove any app. Tested on a fresh VM: all 41 entries
     installed in about 13 minutes (8.3 GB).
+    **Changed 2026-12-02: opt-in.** The maintainer wanted bare-bones installs
+    possible. The service still runs at every boot, but a fresh install gets
+    only Bazaar (`system_files/zest/usr/share/flatpak/preinstall.d/bazaar.preinstall`,
+    Bluefin's path). The full list ships in `/usr/lib/greatlem0n-os/flatpaks/`
+    (`build/zest/40-flatpaks.sh`), where flatpak doesn't look;
+    `zest install-flatpaks` links it into `/etc/flatpak/preinstall.d/` and
+    installs it, and every boot after that syncs it with the image.
+    **Host switch:** flatpak uninstalls apps it installed itself once they're
+    no longer listed. On the host it tracks five: Bazaar (kept, same file),
+    Connections and three runtimes (ffmpeg-full, openh264, Boxes OsinfoDb).
+    The first zest boot removes those four; `zest install-flatpaks` right
+    after brings them back. Apps installed by hand aren't touched.
   - **Apps didn't open from the app menu after the first login (fixed
     2026-12-02).** The session bus only watches D-Bus service folders that
     exist when it starts. The first Flatpak install created
@@ -202,8 +214,8 @@ changes. A new image name would need its own policy entry.
     creates the folder at boot. Obsidian opens fine on zest with no override;
     the host's Wayland override for it may be outdated.
   - **App store: Bazaar, decided 2026-12-02.** GNOME Software is removed in
-    `build/zest/10-foundation.sh` and Bazaar comes from the preinstall list
-    (a zest check keeps it there). Tested first: GNOME Software in zest showed
+    `build/zest/10-foundation.sh` and Bazaar always installs at boot from its
+    own list (a zest check keeps it there). Tested first: GNOME Software in zest showed
     no RPM apps (searching Tweaks and Firewall found nothing, though both are
     in its Fedora catalog), so it worked as a Flathub-only store. The choice
     was for Bazaar's speed. Bazaar arrives with the other Flatpaks a few

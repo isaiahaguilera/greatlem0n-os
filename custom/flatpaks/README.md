@@ -1,6 +1,11 @@
 # Flatpak Preinstall Integration
 
-This directory contains Flatpak preinstall configuration files that will be copied into your custom image at `/etc/flatpak/preinstall.d/`.
+This directory contains Flatpak preinstall configuration files. Where they go depends on the image:
+
+- **`:stable` (Bluefin)**: copied to `/etc/flatpak/preinstall.d/` by `build/bluefin/10-bluefin-only.sh`. Bluefin's `flatpak-preinstall.service` installs them at every boot.
+- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar (`system_files/zest/usr/share/flatpak/preinstall.d/bazaar.preinstall`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) links them into `/etc/flatpak/preinstall.d/` and installs them; from then on every boot syncs them with the image.
+
+Either way, apps added to a list install at the next sync, and apps taken out of a list are uninstalled (if the list installed them).
 
 ## What is Flatpak Preinstall?
 
@@ -75,7 +80,7 @@ Edit the existing file or create new ones:
   - `gaming.preinstall` - Gaming applications
   - `media.preinstall` - Media editing tools
 
-Each new `.preinstall` file will be automatically copied during the build process. See [`build/10-build.sh`](../../build/10-build.sh) for how files are copied.
+Each new `.preinstall` file is copied during the build (see the scripts named above).
 
 ## Important Notes
 
@@ -84,7 +89,7 @@ Each new `.preinstall` file will be automatically copied during the build proces
 - Empty lines are ignored
 - **Flatpaks are downloaded from Flathub on first boot** - not embedded in the image
 - **Internet connection required** after installation for Flatpaks to install
-- Installation happens automatically after user setup completes
+- Installation happens automatically after user setup completes (`:stable`), or after `zest install-flatpaks` (`:zest`)
 - Users can still uninstall these applications if desired
 - First boot will take longer while Flatpaks are being installed
 

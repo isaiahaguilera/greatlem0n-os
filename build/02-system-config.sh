@@ -26,17 +26,6 @@ fi
 echo "::endgroup::"
 
 ###############################################################################
-# Copy Custom Files
-###############################################################################
-echo "::group:: Copy Custom Files"
-
-# Copy Flatpak preinstall files
-mkdir -p /etc/flatpak/preinstall.d/
-cp /ctx/custom/flatpaks/*.preinstall /etc/flatpak/preinstall.d/
-
-echo "::endgroup::"
-
-###############################################################################
 # Build the zest Command
 ###############################################################################
 # /usr/bin/zest is an executable justfile: a fixed header plus every

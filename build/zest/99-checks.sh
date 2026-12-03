@@ -109,8 +109,7 @@ forbid_pkg firefox
 require_enabled sshd.service podman.socket
 require_file /etc/pki/containers/greatlem0n-os.pub \
     /etc/containers/registries.d/greatlem0n-os.yaml \
-    /etc/ssh/sshd_config.d/50-security.conf \
-    /etc/flatpak/preinstall.d/default.preinstall
+    /etc/ssh/sshd_config.d/50-security.conf
 
 # Nothing from system_files/bluefin/ or build/bluefin/ came along
 forbid_file /etc/profile.d/ublue-fastfetch.sh \
@@ -157,20 +156,25 @@ require_pkg distrobox just smartmontools fastfetch
 require_enabled smartd.service
 
 ###############################################################################
-# --- Apps: Flatpak preinstall at boot, Bazaar instead of GNOME Software ---
+# --- Apps: Bazaar always, the rest on request (build/zest/40-flatpaks.sh) ---
 ###############################################################################
-# Bazaar is a Flatpak from the preinstall list, so the list must keep it, or
-# the image would have no app store at all
+# Bazaar replaces GNOME Software and installs at every boot, so the image
+# always has an app store
 forbid_pkg gnome-software
-# Every Flatpak in the preinstall list installs automatically at boot
 require_file /usr/lib/systemd/system/flatpak-preinstall.service
 require_enabled flatpak-preinstall.service
+grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
+    /usr/share/flatpak/preinstall.d/bazaar.preinstall ||
+    fail "Bazaar missing from /usr/share/flatpak/preinstall.d/bazaar.preinstall"
+# The full list ships where flatpak doesn't read it, and nothing in /etc turns
+# it on, so a fresh install stays bare until `zest install-flatpaks`
+require_file /usr/lib/greatlem0n-os/flatpaks/default.preinstall
+if compgen -G '/etc/flatpak/preinstall.d/*.preinstall' >/dev/null; then
+    fail "Flatpak lists in /etc/flatpak/preinstall.d would install at boot"
+fi
 # The folder for Flatpak apps' D-Bus service files must exist before the
 # first login, or apps installed during that session won't open from the menu
 require_tmpfiles /var/lib/flatpak/exports/share/dbus-1/services
-grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
-    /etc/flatpak/preinstall.d/default.preinstall ||
-    fail "Bazaar missing from /etc/flatpak/preinstall.d/default.preinstall"
 
 ###############################################################################
 # --- GNOME extensions (build/zest/30-gnome-extensions.sh) ---
@@ -209,7 +213,7 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
 require_file /usr/bin/zest
 [[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
-    for recipe in tailscale-exit-node toggle-sudo; do
+    for recipe in install-flatpaks tailscale-exit-node toggle-sudo; do
         grep -qw -- "$recipe" <<<"$zest_recipes" || fail "zest recipe missing: $recipe"
     done
 else
