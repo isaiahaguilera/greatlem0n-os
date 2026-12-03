@@ -204,6 +204,10 @@ changes. A new image name would need its own policy entry.
     Connections and three runtimes (ffmpeg-full, openh264, Boxes OsinfoDb).
     The first zest boot removes those four; `zest install-flatpaks` right
     after brings them back. Apps installed by hand aren't touched.
+    **Tested on a fresh VM (2026-12-02):** the first boot installed only
+    Bazaar and Extension Manager; `zest install-flatpaks` installed the rest,
+    and the apps opened from the app menu without logging out, which also
+    confirms the D-Bus folder fix below.
   - **Apps didn't open from the app menu after the first login (fixed
     2026-12-02).** The session bus only watches D-Bus service folders that
     exist when it starts. The first Flatpak install created
