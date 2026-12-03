@@ -166,8 +166,9 @@ changes. A new image name would need its own policy entry.
   (`just run-vm-qcow2`) stays for quick boot checks only.
 - **Recipes (milestone 1):** `just build-zest` builds the image,
   `just zest-vm-disk` makes `output/qcow2/disk.qcow2` from it (needs sudo and a
-  terminal; stops if `output/qcow2/` isn't empty), `just zest-vm-create` copies
-  the disk to `/var/lib/libvirt/images/greatlem0n-zest.qcow2` and creates the VM
+  terminal; stops if `output/qcow2/` isn't empty), `just zest-vm-create` moves
+  the disk to `/var/lib/libvirt/images/greatlem0n-zest.qcow2` (so `output/qcow2/`
+  is empty for the next rebuild) and creates the VM
   (8 GiB, 4 vCPUs, Secure Boot with enrolled keys, emulated TPM, autostart), and
   `just zest-vm-destroy` removes it so it can be rebuilt from a fresh disk.
 - **Login details** live in `iso/zest-vm.local.toml` (gitignored; copy

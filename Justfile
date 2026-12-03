@@ -130,7 +130,13 @@ zest-vm-create:
         echo "Missing output/qcow2/disk.qcow2: run 'just zest-vm-disk' first." >&2
         exit 1
     fi
-    sudo cp output/qcow2/disk.qcow2 /var/lib/libvirt/images/greatlem0n-zest.qcow2
+    # Move, not copy: no 4.7 GB duplicate left behind, and output/qcow2/ is empty
+    # again for the next zest-vm-disk. A move keeps the file's owner and SELinux
+    # label from the repo folder, so give it libvirt's.
+    disk=/var/lib/libvirt/images/greatlem0n-zest.qcow2
+    sudo mv output/qcow2/disk.qcow2 "$disk"
+    sudo chown root:root "$disk"
+    sudo restorecon "$disk"
     sudo virt-install --connect qemu:///system \
         --name greatlem0n-zest \
         --memory 8192 --vcpus 4 --cpu host-passthrough \
