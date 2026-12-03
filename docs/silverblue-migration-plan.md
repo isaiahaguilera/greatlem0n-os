@@ -410,6 +410,44 @@ Problems found before the inventory exists that it has to settle under
 |---|---|---|
 | Builds depend on other people's sites being up | 2026-12-03 | negativo17.org refused every connection (ports 80 and 443) and `just build-zest` failed at its first step, fetching the repo file in `build/zest/10-foundation.sh`. Even with that file kept in the repo, the packages come from the same single site (`baseurl=https://negativo17.org/repos/multimedia/...`, no mirrors). The maintainer doesn't want a build blocked by someone else's site. Not only negativo17: the shared scripts also fetch from Microsoft (VS Code), Cloudflare (cloudflared), the Claude Desktop repo and COPR, so `:stable` builds have the same exposure. Running machines aren't affected: an outage only delays the next image, the last good one stays in the registry. Options to weigh: base zest on `ghcr.io/ublue-os/silverblue-main:45` (codecs already in the image, so a negativo17 outage only delays Universal Blue's builds, not ours; already the plan's fallback); RPM Fusion, which is mirrored, instead of or as a fallback for negativo17; keep our own copy of the RPMs we pull (a cache or a layer image we build when the sites are up); retry for longer in CI. Making a repo optional is out: the build would then ship without codecs, and `99-checks.sh` would fail it anyway |
 
+### Parked: SSH post-quantum hardening (2026-12-03)
+
+The maintainer brought a hardening prompt from an audit of the host; parked
+because nothing in it is urgent. It applies to both images
+(`system_files/shared/etc/ssh/`), so it's not tied to a milestone.
+
+- **Already covered:** OpenSSH 10.6p1 prefers `mlkem768x25519-sha256`, so
+  every client that supports it already gets post-quantum key exchange,
+  which is what protects recorded traffic. SSH signs the negotiation, so
+  capable clients can't be downgraded. Removing the old algorithms only
+  affects clients that can't do better; the real decision is whether to
+  refuse non-post-quantum clients (the prompt's "phase 2").
+- **When it's picked up:** an `sshd_config.d/05-` drop-in (sorts before
+  `40-redhat-crypto-policies.conf`; first value wins) with the prompt's key
+  exchanges (ML-KEM and sntrup761 first, curve25519 as fallback), 256-bit
+  ciphers, ETM MACs, `RequiredRSASize 3072`, no ECDSA host key; decide on
+  purpose whether to keep `mlkem768nistp256-sha256` and
+  `mlkem1024nistp384-sha384`, which "drop NIST ECDH" would remove. The check
+  goes in `build/zest/99-checks.sh` (`sshd -t`/`sshd -T` with a throwaway
+  host key) and the planned `:stable` check, not a separate Containerfile step.
+- **Test first, the host is headless:** before shipping, run a second sshd on
+  a spare port with the new config and verbose logging (no `/etc` edits, gone
+  at reboot), and connect once from the Windows work PC, ShellFish and Apple
+  Shortcuts to see what each negotiates. Shortcuts is the unknown: if its
+  library lacks chacha20, AES-GCM or ETM MACs, it breaks even with the
+  curve25519 fallback.
+- **Skip:** the client-side file. `WarnWeakCrypto` already defaults to on,
+  and limiting client ciphers would hit every server the host connects to.
+- **Defer:** the ML-DSA hybrid host key. `ssh-mldsa44-ed25519` is
+  supported, but Fedora's `sshd-keygen` rejects that type and its crypto
+  policy leaves it out of `HostKeyAlgorithms`, so it needs our own first-boot
+  unit and an override. It only guards against live quantum impersonation,
+  and none of the clients use it. Revisit when Fedora generates it.
+- **Keys:** swapping the ShellFish ECDSA key for ed25519 gains nothing
+  post-quantum (both are classical). If it's a Secure Enclave key, P-256 is
+  why, and a software ed25519 key could be a step down; check in ShellFish
+  first. RSA to ed25519 is tidiness only.
+
 ### Bluefin features to replace (first guess; the phase 1 inventory replaces this list)
 
 | Bluefin provides | Candidate replacement on Silverblue |
