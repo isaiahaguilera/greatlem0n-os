@@ -141,7 +141,7 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 
 Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in section 2, GSConnect (`nautilus-gsconnect`) in section 9, ZFS (`python3-pyzfs`, `pv`) and the kernel in section 1, `generic-logos` in section 10.
 
-**Also agreed (greatlem0n-os's own additions, not from Bluefin, 2026-12-03):** `strace` and `iotop` for troubleshooting, `python3-devel` so Python packages without prebuilt wheels build inside venvs (with `gcc-c++`). `python3 -m venv` already works on Fedora's base (checked in the VM).
+**Also agreed (greatlem0n-os's own additions, not from Bluefin, 2026-12-03):** `eza fzf zoxide gh ShellCheck` from Fedora's repos instead of Homebrew (section 6, option C); `strace` and `iotop` for troubleshooting, `python3-devel` so Python packages without prebuilt wheels build inside venvs (with `gcc-c++`). `python3 -m venv` already works on Fedora's base (checked in the VM).
 
 **TL;DR (decided 2026-12-03):** keep what's used (`vim`, `htop`, `sensors`, Nerd Font icons, JetBrains Mono), YubiKey tools, a troubleshooting kit (`tcpdump traceroute net-tools lshw evtest powertop nvtop setools-console`, plus our own `strace iotop`), Python build support (compiler and headers; `pip` comes inside every venv, so the system one is dropped) and small background pieces. Drop the rest: gear-specific add-ons, enterprise login, other backup tools, iPhone CLI, extra fonts and typing, printer driver. Any of them is a one-line add later.
 
@@ -192,11 +192,11 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 
 | Item | What it does | Bluefin adds / removes / changes | Source | Decision | Notes |
 |---|---|---|---|---|---|
-| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements) | How it gets into zest is open (copy the brew layer, or install it ourselves) |
+| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements), as an optional lane (2026-12-03, maintainer, option C): daily shell tools come from the image, Homebrew is for fast-moving tools (`codex`, Node versions) and trying things without a rebuild; nothing important depends on it | How it gets into zest is open for milestone 3 (copy the brew layer, or install it ourselves). Alternatives weighed: Homebrew for everything, no Homebrew, Nix, distrobox, version managers |
 | Homebrew automatic updates | `brew-update.service`, `brew-update.timer`, `brew-upgrade.service`, `brew-upgrade.timer` (off; uupd runs updates instead) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep, turned on (2026-12-03, maintainer): Homebrew's own upgrade timer replaces uupd's Homebrew step (if Homebrew stays, section 6) | Requirement: keep automatic updates; goes with the uupd decision |
-| Bluefin's Brewfiles | `/usr/share/ublue-os/homebrew`: `ai-tools artwork cli cncf experimental-ide fonts full-desktop ide k8s-tools swift system-dx-flatpaks system-flatpaks` | Adds | `ublue-os/bluefin:system_files/shared` | | greatlem0n-os ships its own Brewfiles in `:stable` (`custom/brew/`) |
+| Bluefin's Brewfiles | `/usr/share/ublue-os/homebrew`: `ai-tools artwork cli cncf experimental-ide fonts full-desktop ide k8s-tools swift system-dx-flatpaks system-flatpaks` | Adds | `ublue-os/bluefin:system_files/shared` | Drop Bluefin's (2026-12-03, maintainer) | greatlem0n-os's own Brewfiles (`custom/brew/`) carry over as optional lists, minus the tools that move into the image |
 
-**TL;DR:** Homebrew stays, that's already decided. Open: how it gets into zest, and how it updates.
+**TL;DR (decided 2026-12-03):** Homebrew stays but becomes optional: the tools your shell depends on (`eza fzf zoxide gh shellcheck`) move into the image from Fedora's repos, and Homebrew keeps fast-moving tools and experiments, updated automatically. Bluefin's Brewfiles go; ours stay as optional lists. Still open for milestone 3: how Homebrew gets installed on zest.
 
 ## 7. Flatpaks
 
