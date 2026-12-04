@@ -184,10 +184,79 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 | Firefox defaults | `/usr/share/ublue-os/firefox-config` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-03, maintainer) | |
 | Smart card access | polkit `org.debian.pcsc-lite.access_card.rules` | Adds | `ublue-os/bluefin:system_files/shared` | Keep the wheel rules, drop the `sssd` rules (2026-12-03, maintainer): YubiKey smart-card use (GPG, PIV) over SSH and RDP, where Fedora's default only allows local sessions | Maintainer wants YubiKey support kept for the future (2026-12-03) |
 | udev rules for devices | `10-switch.rules 50-framework13-wakeup.rules 50-framework16.rules 50-steam-horipad-controller.rules 50-usb-realtek-net.rules 50-zsa.rules 60-arduino-mbed.rules 70-titan-key.rules 70-u2f.rules 70-wooting.rules 71-uinput-dev-early-creation.rules 88-neutron_hifi_dac.rules 90-apple-superdrive.rules 92-viia.rules` and controller rules `71-8bitdo-gdu.rules 71-alpha_imaging_technology_co-gdu.rules 71-astro_gaming-gdu.rules 71-betop-gdu.rules 71-bigscreen-gdu.rules 71-cypress_semiconductor_corp-gdu.rules 71-google-gdu.rules 71-hori-gdu.rules 71-htc-gdu.rules 71-logitech-gdu.rules 71-mad_catz-gdu.rules 71-microsoft-gdu.rules 71-nacon-gdu.rules 71-nintendo-gdu.rules 71-nvidia-gdu.rules 71-pdp-gdu.rules 71-personal_communication_systems_inc-gdu.rules 71-pid_codes-gdu.rules 71-powera-gdu.rules 71-raspberry_pi_ltd-gdu.rules 71-razer-gdu.rules 71-sony-gdu.rules 71-thrustmaster-gdu.rules 71-valve-gdu.rules 71-vkb_sim-gdu.rules 71-zeroplus_technology_corporation-gdu.rules` | Adds | `ublue-os/bluefin:system_files/shared` (replaces `ublue-os-udev-rules`) | Drop (2026-12-03, maintainer): YubiKeys are covered by systemd's `60-fido-id.rules` (in the VM) and the kept YubiKey packages; add gear rules when the gear arrives | Game controllers, security keys, Framework laptops, keyboards. Maintainer wants YubiKey support kept for the future (2026-12-03) |
-| greatlem0n's RDP polkit and udev rules | `90-remote-desktop-permissions.rules`, `90-wheel-hardware-access.rules` (ours, parked in `system_files/bluefin/`) | (ours) | `system_files/README.md` | Undecided (2026-12-01, plan "Lean start") | Decided by the RDP test in the VM |
+| greatlem0n's RDP polkit and udev rules | `90-remote-desktop-permissions.rules`, `90-wheel-hardware-access.rules` (ours, parked in `system_files/bluefin/`) | (ours) | `system_files/README.md` | Replace (2026-12-03, maintainer): a tighter polkit file in three groups (no password, password once, always ask) and a udev file with only the radio switch (rfkill) line. Built and retested over RDP and Guacamole in the zest VM in milestone 3. See "RDP rules: the plan and the path back" below | Only rfkill has a recorded problem behind it; the broad udev grants (disks, keyboards, USB, cameras, GPU, serial) arrived all at once in commit `5d93e46` (2026-01-02) with no recorded failure. The polkit file fixed real RDP prompts, but mostly mirrors Fedora's local rules without the "local" check, and its remote desktop rule has no session check at all |
 | Build noise | `/usr/lib/.build-id`, `/etc/alternatives/ld`, `/etc/alternatives/qtchooser-5`, `/etc/alternatives/qtchooser-default`, `/etc/alternatives-admindir/ld`, `qtchooser-5`, `qtchooser-default`, `/etc/selinux/targeted/active`, `semanage.read.LOCK`, `semanage.trans.LOCK`, `/usr/lib64/libonnxruntime.so.1`, `/usr/libexec/utempter`, `/usr/bin/grub2-switch-to-blscfg`, `systemd` 262.1 → 262.2 (`systemd systemd-container systemd-libs systemd-networkd systemd-oomd-defaults systemd-pam systemd-resolved systemd-shared systemd-sysusers systemd-udev`) | Changes | Comparison only | Drop (2026-12-03, maintainer) | Proposed: drop as not a choice (side effects of installing packages or a later build date). Listed so the coverage check accounts for them |
 
 **TL;DR:** a lot of small Bluefin conveniences: shell prompt, aliases, default apps, device rules, setup helpers. Worth noting: Bluefin deletes `chsh` on purpose (zest will keep it), and Bluefin speeds up GNOME's animations.
+
+### RDP rules: the plan and the path back (decided 2026-12-03, maintainer)
+
+**Why they change.** Fedora asks for a password for most system actions in a
+remote session (RDP, Guacamole, SSH), because it can't tell that the person
+is at the machine. Our rules removed those prompts for `wheel`. Some prompts
+are worth keeping: they're the only thing between "a program running as me"
+and a system change. The prompts only protect anything while `sudo` asks for
+a password too. On 2026-12-03 the host had passwordless sudo turned on with
+`toggle-passwordless-sudo`, temporarily; the maintainer turns it off for
+normal use.
+
+**The polkit file for zest.** Every rule that stays also requires an active
+session (`subject.active`), and `wheel`.
+
+| Group | Actions | Why |
+|---|---|---|
+| No password | Wi-Fi and Bluetooth on/off and joining networks (NetworkManager, `bluez`), app updates and update info (Flatpak `*-update`, `metadata-update`, `appstream-update`, `update-remote`), colour profiles (`colord`), keyboard and language (`locale1`) | Daily, low risk, the same as at the machine |
+| Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`timedate1`), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way) | Real system changes, done rarely |
+| Always ask (no rule; Fedora's default) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding app sources (Flatpak `modify-repo`), system-wide network changes (VPN, DNS, connections for all users), reboot and power off (`login1`) | Each changes who or what can reach the box |
+| Dropped | ModemManager (no modem), audio and RealtimeKit, suspend and hibernate | Added "preventively", never tied to a problem. Come back only if the retest shows one |
+
+The retest settles the exact NetworkManager actions: joining Wi-Fi must work
+without a password, editing VPN or DNS settings must ask.
+
+**The udev file for zest:** only
+`KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"` (the Wi-Fi
+and Bluetooth toggles over RDP, recorded in dotfiles
+`docs/system/archived/rfkill-remote-access-udev.md`). Instead of the rest:
+GNOME Disks asks for a password (Fedora's normal behaviour); a serial device
+(Arduino, ESP32) means joining the `dialout` group; GPU compute already works
+(Fedora opens the render nodes to everyone). Raw disks and keyboards stay
+closed.
+
+**The retest (milestone 3), over RDP and Guacamole into the zest VM:** each
+problem the old polkit file recorded (Wi-Fi settings, Bluetooth, app installs
+in Bazaar and Warehouse, the hostname, date and locale panels, colour profile
+prompts at login, the update info prompt at the login screen, `admin:///` in
+Files), plus the Wi-Fi and Bluetooth toggles. Each one either works without a
+prompt or asks as the table says.
+
+**The path back, if something breaks:**
+
+1. **See what asked.** After typing the password, `journalctl -b -u polkit`
+   names the action that asked for it. For a device, the error usually names
+   the `/dev/` path.
+2. **Fix it on the machine right away, no rebuild.** Put one narrow rule for
+   that action in `/etc/polkit-1/rules.d/` (polkit picks it up on its own),
+   or one device line in `/etc/udev/rules.d/` and run
+   `sudo udevadm control --reload && sudo udevadm trigger`. Files in `/etc`
+   survive image updates.
+3. **The old rules are in git** at commit `fceac23`:
+   `git show fceac23:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
+   and
+   `git show fceac23:system_files/bluefin/etc/udev/rules.d/90-wheel-hardware-access.rules`.
+   Copy only the rule you need, not the whole file.
+4. **Then move it into the image** as its own rule, with a comment saying
+   what failed and when (the old polkit file's "DISCOVERED" style), so every
+   grant has a recorded reason. Delete the `/etc` copy after the update.
+5. **If an update breaks remote access completely:** SSH in and run
+   `sudo bootc rollback`, then reboot, or pick the previous entry in the boot
+   menu at the machine.
+
+**TL;DR:** the RDP rules get tighter, not removed. No password for Wi-Fi,
+Bluetooth and app updates; one remembered password for installs, date and
+time, hostname and admin files; always ask for remote desktop settings, new
+app sources, VPN and DNS changes, and reboots. Only the radio switch device
+rule stays. If something breaks: find the action in the polkit log, add one
+narrow rule in `/etc`, then move it into the image with its reason.
 
 ## 6. Homebrew
 
