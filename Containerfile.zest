@@ -19,7 +19,7 @@ COPY system_files /system_files
 ###############################################################################
 # Base Image
 ###############################################################################
-FROM quay.io/fedora/fedora-silverblue:45@sha256:68d7b696a265a7de83cacc3e8e43217f39e74980bd6fbe44928bf91ddd745196
+FROM quay.io/fedora/fedora-silverblue:45@sha256:741d0e3ad4de733b7ef08225fbbf667eb07772d149ae41645da118332ca09373
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
