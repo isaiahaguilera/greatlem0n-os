@@ -1036,6 +1036,7 @@ Project knowledge that agents need. Keep this in sync with any agent memory: whe
 
 **TL;DR at the end (2026-12-03):** every recommendation or finding, in chat and in documents such as the Bluefin inventory, ends with a short plain summary: what was found, what's recommended, what the maintainer needs to decide. Normal detail above it is fine.
 
+- **Plain, conventional words (2026-12-03):** don't coin process terms. Example: the inventory review is done in "parts", not "sittings" (the maintainer found that word confusing).
 - Answer questions first, before taking any action. Only start work once the maintainer confirms.
 - **Commits and pushes (changed 2026-12-02):** commit without asking once a change is done and verified (build and checks pass, docs updated), and report each commit in one line. Still ask before committing anything that encodes a decision the maintainer hasn't made, deletes something of theirs, touches secrets, signing or workflows, or changes how `:stable` behaves on the host. **Always confirm before every push**: a push to `main` builds `:stable`, which the host pulls in its nightly update. Local commits are easy to amend or drop; pushes are the real gate.
 - Single branch (`main`). Prefer surgical, minimal changes. Test risky changes in a VM first; bootc rollback is the safety net. This is a personal daily-driver image, so calculated risk is acceptable.
