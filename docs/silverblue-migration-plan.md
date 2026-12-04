@@ -109,8 +109,9 @@ small systemd timers of our own. Decide in the review.
   the image.
 - Login shell: zsh.
 - GNOME extensions in use: AppIndicator, Dash to Dock, Blur my Shell, Logo
-  Menu, Tailscale, Search Light, Alphabetical App Grid. Some come from
-  Bluefin and some were installed by hand; the review will sort them.
+  Menu, Alphabetical App Grid. Tailscale and Search Light are installed but
+  turned off (corrected 2026-12-03, host check in
+  [the inventory](bluefin-inventory.md)); the inventory drops them.
 - About 40 Flatpaks installed, including Bluefin defaults (Bazaar, Warehouse,
   DistroShelf, GNOME apps). The review covers the first-boot list.
 
