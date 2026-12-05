@@ -260,10 +260,10 @@ prompt or asks as the table says.
    or one device line in `/etc/udev/rules.d/` and run
    `sudo udevadm control --reload && sudo udevadm trigger`. Files in `/etc`
    survive image updates.
-3. **The old rules are in git** at commit `fceac23`:
-   `git show fceac23:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
+3. **The old rules are in git** at commit `26804d6`:
+   `git show 26804d6:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
    and
-   `git show fceac23:system_files/bluefin/etc/udev/rules.d/90-wheel-hardware-access.rules`.
+   `git show 26804d6:system_files/bluefin/etc/udev/rules.d/90-wheel-hardware-access.rules`.
    Copy only the rule you need, not the whole file.
 4. **Then move it into the image** as its own rule, with a comment saying
    what failed and when (the old polkit file's "DISCOVERED" style), so every
