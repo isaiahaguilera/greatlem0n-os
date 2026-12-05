@@ -137,7 +137,7 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 | iPhone access | `ifuse`, `libimobiledevice-utils` | Adds | `ublue-os/main:packages.json`, `ublue-os/bluefin:04-packages.sh` | Drop (2026-12-03, maintainer): charging and photo import come with Fedora (`gvfs-afc`, checked in the VM) | |
 | Developer and command-line tools | `gcc-c++`, `python3-pip`, `python3-pygit2`, `git-credential-libsecret`, `setools-console`, `containerd`, `glow`, `gum`, `htop`, `vim-enhanced`, `grub2-tools-extra` | Adds | `ublue-os/main:packages.json`, `ublue-os/bluefin:04-packages.sh` | Keep `gcc-c++ setools-console htop vim-enhanced`; drop `python3-pip python3-pygit2 git-credential-libsecret containerd glow gum grub2-tools-extra` (2026-12-03, maintainer) | |
 | Desktop helpers | `gnome-tweaks`, `firewall-config`, `zenity`, `adw-gtk3-theme`, `qadwaitadecorations-qt5`, `libappindicator-gtk3`, `libayatana-appindicator-gtk3`, `libgda-sqlite`, `xdg-native-messaging-proxy`, `xdg-terminal-exec`, `flatpak-spawn` | Adds | `ublue-os/main:packages.json`, `ublue-os/bluefin:04-packages.sh`; `qadwaitadecorations-qt5` comparison only | Keep `zenity adw-gtk3-theme qadwaitadecorations-qt5 libappindicator-gtk3 libayatana-appindicator-gtk3 xdg-native-messaging-proxy xdg-terminal-exec flatpak-spawn`; drop `gnome-tweaks firewall-config libgda-sqlite` (2026-12-03, maintainer) | |
-| Fonts and input methods | `adwaita-fonts-all`, `jetbrains-mono-fonts-all`, `nerd-fonts` (COPR `che/nerd-fonts`), `opendyslexic-fonts`, `google-noto-sans-balinese-fonts`, `google-noto-sans-cjk-fonts`, `google-noto-sans-egyptian-hieroglyphs-fonts`, `google-noto-sans-javanese-fonts`, `google-noto-sans-sundanese-fonts`, `ibus-mozc`, `ibus-unikey` | Adds | `ublue-os/main:packages.json`, `ublue-os/bluefin:04-packages.sh` | Keep `jetbrains-mono-fonts-all` and the Nerd Font symbols (source picked in milestone 3); drop the rest (2026-12-03, maintainer): Fedora already has CJK and Adwaita fonts | |
+| Fonts and input methods | `adwaita-fonts-all`, `jetbrains-mono-fonts-all`, `nerd-fonts` (COPR `che/nerd-fonts`), `opendyslexic-fonts`, `google-noto-sans-balinese-fonts`, `google-noto-sans-cjk-fonts`, `google-noto-sans-egyptian-hieroglyphs-fonts`, `google-noto-sans-javanese-fonts`, `google-noto-sans-sundanese-fonts`, `ibus-mozc`, `ibus-unikey` | Adds | `ublue-os/main:packages.json`, `ublue-os/bluefin:04-packages.sh` | Keep `jetbrains-mono-fonts-all` and the Nerd Font symbols (from the upstream release file, 2026-12-05); drop the rest (2026-12-03, maintainer): Fedora already has CJK and Adwaita fonts | |
 | Printer drivers | `foo2zjs` | Adds | `ublue-os/bluefin:04-packages.sh` | Drop (2026-12-03, maintainer) | Only for older ZjStream lasers (HP LaserJet 1018, 1020, P1005/P1006; some Samsung, Konica Minolta, Xerox, Dell). Printing itself stays (checked in the VM 2026-12-04): Fedora's CUPS (socket-activated, as on the host), driverless AirPrint and IPP Everywhere, `hplip`, `printer-driver-brlaser`, `gutenprint-cups`, and scanning with `sane-airscan` and `sane-backends`. Maintainer wants printing to work (2026-12-04) |
 | Compatibility and small tools | `libxcrypt-compat`, `lsb_release`, `dbus-tools` | Adds | `ublue-os/bluefin:04-packages.sh`; `lsb_release`, `dbus-tools` comparison only | Keep all (2026-12-03, maintainer) | |
 
@@ -287,11 +287,11 @@ narrow rule in `/etc`, then move it into the image with its reason.
 
 | Item | What it does | Bluefin adds / removes / changes | Source | Decision | Notes |
 |---|---|---|---|---|---|
-| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook (dropped with ChairLift, section 5) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements), as an optional lane (2026-12-03, maintainer, option C): daily shell tools come from the image, Homebrew is for fast-moving tools (`codex`, Node versions) and trying things without a rebuild; nothing important depends on it | How it gets into zest is open for milestone 3 (copy the brew layer, or install it ourselves). Alternatives weighed: Homebrew for everything, no Homebrew, Nix, distrobox, version managers |
+| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook (dropped with ChairLift, section 5) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements), as an optional lane (2026-12-03, maintainer, option C): daily shell tools come from the image, Homebrew is for fast-moving tools (`codex`, Node versions) and trying things without a rebuild; nothing important depends on it | Gets into zest by copying the brew layer, pinned by digest (2026-12-05, maintainer). Alternatives weighed: Homebrew for everything, no Homebrew, Nix, distrobox, version managers |
 | Homebrew automatic updates | `brew-update.service`, `brew-update.timer`, `brew-upgrade.service`, `brew-upgrade.timer` (off; uupd runs updates instead) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep, turned on (2026-12-03, maintainer): Homebrew's own upgrade timer replaces uupd's Homebrew step | Requirement: keep automatic updates; goes with the uupd decision |
 | Bluefin's Brewfiles | `/usr/share/ublue-os/homebrew`: `ai-tools artwork cli cncf experimental-ide fonts full-desktop ide k8s-tools swift system-dx-flatpaks system-flatpaks` | Adds | `ublue-os/bluefin:system_files/shared` | Drop Bluefin's (2026-12-03, maintainer, with option C; confirmed on its own 2026-12-04) | greatlem0n-os's own Brewfiles (`custom/brew/`) carry over as optional lists, minus the tools that move into the image |
 
-**TL;DR (decided 2026-12-03):** Homebrew stays but becomes optional: the tools your shell depends on (`eza fzf zoxide gh shellcheck`) move into the image from Fedora's repos, and Homebrew keeps fast-moving tools and experiments, updated automatically. Bluefin's Brewfiles go; ours stay as optional lists. Still open for milestone 3: how Homebrew gets installed on zest.
+**TL;DR (decided 2026-12-03):** Homebrew stays but becomes optional: the tools your shell depends on (`eza fzf zoxide gh shellcheck`) move into the image from Fedora's repos, and Homebrew keeps fast-moving tools and experiments, updated automatically. Bluefin's Brewfiles go; ours stay as optional lists. Zest copies Homebrew from `ghcr.io/ublue-os/brew` (decided 2026-12-05).
 
 ## 7. Flatpaks
 
@@ -372,9 +372,9 @@ different is listed. Decisions: maintainer, 2026-12-04.
 | No optional packages anywhere | `install_weak_deps=0` for every install | `Containerfile` | Used per install where it helps (`30-gnome-extensions.sh`) | skip | Skip: could silently drop helpers, printing pieces included |
 | The rest | Containerfile linter (hadolint), AI agent skill files (`.agents/`), Artifact Hub listing, issue templates | various | None | skip | Skip |
 
-**Input for milestone 3, not decided here:** finpilot installs Homebrew by
-copying `ghcr.io/ublue-os/brew` into the image (`COPY --from=brew`). That is
-one of the two ways still open for zest's Homebrew (section 6).
+**Input for milestone 3:** finpilot installs Homebrew by copying
+`ghcr.io/ublue-os/brew` into the image (`COPY --from=brew`). Zest does the
+same (decided 2026-12-05, section 6).
 
 **TL;DR (decided 2026-12-04):** from finpilot, zest adopts a build split into
 steps and a strict image check (milestone 3), and in the CI phase: build
@@ -456,16 +456,17 @@ work after the build is split into steps. Each step: build, boot the VM,
     `lm_sensors.service` off (Hardware sensors, section 2): Fedora's preset
     turns it on with the package.
 14. **Security keys and smart cards**: before the smart card rules in step 19.
-15. **Desktop helpers** and **Fonts and input methods** (pick the Nerd Font
-    symbols' source), plus **GTK3 theme sync** (moved here from step 10):
+15. **Desktop helpers** and **Fonts and input methods** (Nerd Font symbols
+    from the upstream release file with a checksum, tracked by Renovate;
+    decided 2026-12-05), plus **GTK3 theme sync** (moved here from step 10):
     before the GNOME settings that name `adw-gtk3` and JetBrains Mono.
 16. **Shell prompt and aliases**: `starship` from its GitHub release with a
     checksum, tracked by Renovate; `open.sh`; zest's fish files;
     `vim-default-editor` in place of `nano-default-editor`; keep `chsh`, with
     a build check that fails if fish or zsh goes missing. Then try
     `chsh -s /usr/bin/fish` in the VM.
-17. **Homebrew itself** (decide first: copy `ghcr.io/ublue-os/brew` as
-    finpilot does, or install it ourselves) and **Homebrew automatic
+17. **Homebrew itself** (copy `ghcr.io/ublue-os/brew` as finpilot does,
+    pinned by digest; decided 2026-12-05) and **Homebrew automatic
     updates**: last among packages, since it's the optional lane and its
     timer joins the update services from step 7.
 

@@ -202,13 +202,16 @@ written.
   exist. They go in a folder the shared build doesn't read (see "Calls
   Claude made").
 
-## Open for the maintainer (asked before the plan for the chunk that needs them)
+## Decided by the maintainer at the start of chunk 2 (2026-12-05)
 
-- **Homebrew install method** (chunk 2): copy `ghcr.io/ublue-os/brew` into
-  the image as finpilot does, or install it ourselves.
-- **Nerd Font symbols source** (chunk 2): Fedora has no package. The choice
-  is between the `che/nerd-fonts` COPR, as Bluefin uses, and the upstream
-  release file with a checksum, like `starship`.
+- **Homebrew install method:** copy `ghcr.io/ublue-os/brew` into the image
+  as finpilot does, pinned by digest and kept current by Renovate. It is the
+  one Universal Blue piece zest keeps.
+- **Nerd Font symbols source:** the upstream release file
+  (`NerdFontsSymbolsOnly.tar.xz` from ryanoasis/nerd-fonts) with a
+  checksum, tracked by Renovate, like `starship`. It holds the same two
+  fonts and fontconfig file as the `che/nerd-fonts` package; no COPR and
+  no extra signing key.
 
 ## Calls Claude made (the maintainer can overrule)
 
@@ -255,6 +258,6 @@ fresh install at the end. Lean rules:
 - no new outside downloads without asking;
 - only zest-only files change.
 
-Docs notes stay short until the cleanup at "Making it official". Still
-open: how Homebrew gets installed and where the Nerd Font comes from,
-asked when chunk 2 starts.
+Docs notes stay short until the cleanup at "Making it official". Homebrew
+comes from the copied `ghcr.io/ublue-os/brew` image and the Nerd Font from
+its upstream release file (decided 2026-12-05).
