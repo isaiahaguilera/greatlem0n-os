@@ -114,7 +114,7 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 | smartmontools | `smartd.service` (enabled) | Adds | `ublue-os/main:packages.json` | Keep (2026-12-01, requirements) | Already in zest |
 | input-remapper | `input-remapper` package and `input-remapper.service` | Adds | `ublue-os/bluefin:build_files/base/04-packages.sh` | Drop (2026-12-01, plan "Observed on the host") | |
 | Hardware sensors | `lm_sensors.service` (enabled), `fancontrol.service` | Adds | `ublue-os/bluefin:04-packages.sh` (`lm_sensors`) | Drop the services (2026-12-03, maintainer): the CPU sensor (`k10temp`) loads by itself; the `sensors` command is decided in section 3 | Fedora's preset (`90-default.preset`) turns `lm_sensors.service` on whenever the package is installed, and section 3 keeps `lm_sensors`, so the zest build turns the service off |
-| First-boot and first-login setup | `ublue-system-setup.service`, `ublue-user-setup.service` (per user), `ublue-privileged-setup`, hooks in `/usr/share/ublue-os/system-setup.hooks.d`, `user-setup.hooks.d`, `privileged-setup.hooks.d`, polkit `org.ublue.privileged.user.setup.policy` and `20-privileged-user-setup.rules`, `/usr/bin/ublue-system-setup ublue-user-setup ublue-privileged-setup` | Adds | `ublue-os/bluefin:system_files/shared` | Drop the hook system (2026-12-03, maintainer). Keep two jobs in zest: set the user as Tailscale operator (`tailscale` without sudo), and the GnuPG smart card line (`scdaemon-program`) for future YubiKey use. Homebrew tap trust dropped with ChairLift (section 5) | The hooks do theming, GnuPG, Homebrew trust, Framework laptop fixes, Flatpak repair and Tailscale setup |
+| First-boot and first-login setup | `ublue-system-setup.service`, `ublue-user-setup.service` (per user), `ublue-privileged-setup`, hooks in `/usr/share/ublue-os/system-setup.hooks.d`, `user-setup.hooks.d`, `privileged-setup.hooks.d`, polkit `org.ublue.privileged.user.setup.policy` and `20-privileged-user-setup.rules`, `/usr/bin/ublue-system-setup ublue-user-setup ublue-privileged-setup` | Adds | `ublue-os/bluefin:system_files/shared` | Drop the hook system (2026-12-03, maintainer). Keep two jobs in zest: set the user as Tailscale operator (`tailscale` without sudo), and the GnuPG smart card line (`scdaemon-program`) for future YubiKey use. (2026-12-04: the GnuPG line turned out unnecessary on Fedora 45, see build order step 9.) Homebrew tap trust dropped with ChairLift (section 5) | The hooks do theming, GnuPG, Homebrew trust, Framework laptop fixes, Flatpak repair and Tailscale setup |
 | Clear the console on login | `ublue-clear-vt.service`, `/usr/libexec/ublue-clear-vt`, drop-ins `session-.scope.d/10-clear-vt.conf` and `user@.service.d/10-clear-vt.conf` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-03, maintainer) | |
 | GTK3 theme sync | `ublue-gtk3-theme-sync.service` (per user), `/usr/libexec/ublue-gtk3-theme-sync` | Adds | `ublue-os/bluefin:system_files/shared` | Keep (2026-12-03, maintainer): the host uses `adw-gtk3`; the package is decided in section 3 | Keeps GTK3 apps' light/dark theme matching GNOME |
 | Podman container auto-update | `podman-auto-update.timer` turned on for every user | Changes | `ublue-os/bluefin:build_files/base/17-cleanup.sh` | Keep (2026-12-03, maintainer): one quadlet uses it; turn the timer on for every user | The host runs quadlets |
@@ -426,7 +426,7 @@ work after the build is split into steps. Each step: build, boot the VM,
    the VM should update itself from now on, as the PC will.
 8. **bootc /etc-merge repair services** and **Emergency shell with a locked
    root**: recovery paths, before anything can need them.
-   **Built 2026-12-05:** Fedora's base image ships its own CA trust refresh
+   **Built 2026-12-04:** Fedora's base image ships its own CA trust refresh
    since 45.20261205 (`atomic-update-ca-trust.service`), which raced the
    copied `bootc-update-ca-trust.service` at boot, so zest keeps only the
    crypto-policies copy (the build fails once Fedora ships that one too).
@@ -434,8 +434,13 @@ work after the build is split into steps. Each step: build, boot the VM,
 9. **Tailscale** and **First-boot and first-login setup** (set the user as
    Tailscale operator; the GnuPG smart card line): the package, its service,
    and the two setup jobs together.
+   **Built 2026-12-04:** the GnuPG line isn't needed on Fedora 45 (tested
+   in the VM: gpg-agent starts `/usr/libexec/scdaemon` with no config), so
+   only the operator job was built (`greatlem0n-tailscale-operator.service`).
 10. **Podman container auto-update** (timer on for every user), **GTK3 theme
     sync**, **Service drop-ins** (fstrim, mcelog).
+    **Built 2026-12-04, except GTK3 theme sync,** which moved to step 15: it
+    only works once `adw-gtk3` is installed.
 11. **smartmontools**, **Flatpak install at boot**, **Flathub instead of
     Fedora's Flatpak remote**: built in milestone 1; check only.
 
@@ -452,8 +457,8 @@ work after the build is split into steps. Each step: build, boot the VM,
     turns it on with the package.
 14. **Security keys and smart cards**: before the smart card rules in step 19.
 15. **Desktop helpers** and **Fonts and input methods** (pick the Nerd Font
-    symbols' source): before the GNOME settings that name `adw-gtk3` and
-    JetBrains Mono.
+    symbols' source), plus **GTK3 theme sync** (moved here from step 10):
+    before the GNOME settings that name `adw-gtk3` and JetBrains Mono.
 16. **Shell prompt and aliases**: `starship` from its GitHub release with a
     checksum, tracked by Renovate; `open.sh`; zest's fish files;
     `vim-default-editor` in place of `nano-default-editor`; keep `chsh`, with

@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Next: milestone 3, building the Keep and Replace items in the VM in that order (planned first, started on the maintainer's go-ahead). The rest of the plan is still a draft.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day. Next: chunk 2, packages and Homebrew. The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---
@@ -310,6 +310,12 @@ changes. A new image name would need its own policy entry.
 After running the host on `:zest` happily: `Containerfile.zest` becomes
 `Containerfile`, CI publishes it as `:stable`, and the host switches back to
 `:stable`. Only then remove the Bluefin-specific parts.
+
+**Required in the same step (docs rule, agreed 2026-12-04):** delete
+`Containerfile`, `build/bluefin/` and `system_files/bluefin/`, and rewrite
+AGENTS.md for zest alone: how things work now, with history left in the
+docs. Rough target: under about 400 lines (about 1,100 today, most of it
+describing the Bluefin build).
 
 ---
 
