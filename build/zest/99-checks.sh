@@ -432,6 +432,19 @@ forbid_file /usr/lib/systemd/system/brew-update.service \
     /usr/lib/systemd/system/brew-upgrade.timer \
     /usr/lib/systemd/system-preset/01-homebrew.preset \
     /usr/share/fish/vendor_conf.d/ublue-brew.fish
+# ublue's files arrive with Renovate's automatic digest merges, unreviewed:
+# fail the build if one goes missing or stops doing what zest relies on
+require_file /usr/lib/systemd/system/brew-setup.service \
+    /etc/profile.d/brew.sh /etc/profile.d/brew-bash-completion.sh \
+    /etc/security/limits.d/30-brew-limits.conf
+# bash and zsh: Homebrew goes after the system programs in PATH
+# shellcheck disable=SC2016 # brew.sh's literal text, not an expansion
+grep -qF 'export PATH="${PATH}:${HOMEBREW_PREFIX}/bin' /etc/profile.d/brew.sh 2>/dev/null ||
+    fail "brew.sh no longer puts Homebrew after the system programs in PATH"
+# greatlem0n-update-brew.service runs as UID 1000 because brew-setup gives it
+# Homebrew
+grep -qF 'chown -R 1000:1000 /home/linuxbrew' /usr/lib/systemd/system/brew-setup.service 2>/dev/null ||
+    fail "brew-setup.service no longer gives Homebrew to UID 1000"
 # Homebrew updates as the user brew-setup.service gives it to (UID 1000)
 grep -qx 'User=1000' /usr/lib/systemd/system/greatlem0n-update-brew.service 2>/dev/null ||
     fail "greatlem0n-update-brew.service must run as UID 1000 (Homebrew's owner)"
