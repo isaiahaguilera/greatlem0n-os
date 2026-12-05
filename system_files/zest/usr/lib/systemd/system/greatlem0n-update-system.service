@@ -12,6 +12,9 @@ Documentation=man:bootc-upgrade(8)
 Wants=network-online.target
 After=network-online.target
 ConditionACPower=true
+# Skipped while `zest toggle-updates` has updates off (the marker also covers
+# an update timer that a later image adds)
+ConditionPathExists=!/etc/greatlem0n-os/updates-off
 
 [Service]
 Type=oneshot

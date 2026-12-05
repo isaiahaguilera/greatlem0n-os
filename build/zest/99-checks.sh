@@ -299,6 +299,12 @@ grep -qx 'ExecStart=/usr/bin/bootc upgrade' /usr/lib/systemd/system/greatlem0n-u
 # local session) polkit refuses a user's system Flatpak update
 grep -q '^    sudo flatpak update --system ' /usr/bin/zest ||
     fail "zest update must update system Flatpaks with sudo (polkit refuses remote sessions)"
+# Updates turned off with `zest toggle-updates` stay off, even for an update
+# timer a later image adds: every update service skips while the marker exists
+for service in /usr/lib/systemd/system/greatlem0n-update-*.service; do
+    grep -qx 'ConditionPathExists=!/etc/greatlem0n-os/updates-off' "$service" ||
+        fail "$(basename "$service") ignores the updates-off marker"
+done
 if grep -q -- '^ExecStart=.*--apply' /usr/lib/systemd/system/greatlem0n-update-*.service 2>/dev/null; then
     fail "an update service applies the update (reboots)"
 fi

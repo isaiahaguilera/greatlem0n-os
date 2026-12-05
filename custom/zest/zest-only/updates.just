@@ -29,16 +29,23 @@ update:
         fi
     fi
 
+# Off also leaves /etc/greatlem0n-os/updates-off, which every
+# greatlem0n-update-*.service checks: an update timer that a later image adds
+# then stays quiet too.
+#
 # Turn the 4 am automatic updates off, or back on
 [group('Updates')]
 toggle-updates:
     #!/usr/bin/bash
     set -euo pipefail
     mapfile -t timers < <(systemctl list-unit-files 'greatlem0n-update-*.timer' --no-legend | awk '{print $1}')
+    marker=/etc/greatlem0n-os/updates-off
     if systemctl is-enabled --quiet greatlem0n-update-system.timer; then
         sudo systemctl disable --now "${timers[@]}"
+        sudo install -D -m 0644 /dev/null "$marker"
         echo "Automatic updates are off. 'zest toggle-updates' turns them back on."
     else
+        sudo rm -f "$marker"
         sudo systemctl enable --now "${timers[@]}"
         echo "Automatic updates are on (4 am daily)."
     fi
