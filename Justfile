@@ -162,6 +162,54 @@ zest-vm-destroy:
     sudo virsh --connect qemu:///system destroy greatlem0n-zest 2>/dev/null || true
     sudo virsh --connect qemu:///system undefine greatlem0n-zest --nvram --remove-all-storage
 
+# One test round for milestone 3: build with `just build-zest`, then run this.
+# It streams the image over SSH into the VM's root Podman storage, then points
+# bootc at it (a one-time `bootc switch --transport containers-storage`, after
+# that `bootc upgrade`), reboots and shows `bootc status`. No sudo on the host;
+# the VM's user has passwordless sudo. The VM keeps one copy of the image
+# (older ones are pruned). Undo a bad round in the VM: `sudo bootc rollback`
+# and reboot. Override the target with ZEST_VM=user@host and ZEST_VM_KEY=path.
+#
+# Copy localhost/greatlem0n-os:zest into the zest VM and update it to that image (reboots the VM)
+[group('Zest')]
+zest-vm-update:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    image=localhost/greatlem0n-os:zest
+    vm="${ZEST_VM:-isaiahaguilera@192.168.122.45}"
+    key="${ZEST_VM_KEY:-$HOME/.ssh/greatlem0n-zest_ed25519}"
+    ssh_vm() { ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=5 "$vm" "$@"; }
+    if ! podman image exists "$image"; then
+        echo "No $image here: run 'just build-zest' first." >&2
+        exit 1
+    fi
+    if ! ssh_vm true; then
+        echo "Can't reach the VM over SSH ($vm, key $key)." >&2
+        exit 1
+    fi
+    echo "Copying $image into the VM..."
+    podman save "$image" | ssh_vm 'sudo podman load'
+    booted="$(ssh_vm 'sudo bootc status --json' | jq -r '.status.booted.image.image | "\(.transport // "") \(.image // "")"')"
+    if [[ "$booted" == "containers-storage $image" ]]; then
+        ssh_vm 'sudo bootc upgrade'
+    else
+        echo "VM isn't booted from the local image: switching it to $image (one time)."
+        ssh_vm "sudo bootc switch --transport containers-storage $image"
+    fi
+    ssh_vm 'sudo podman image prune -f'
+    echo "Rebooting the VM..."
+    ssh_vm 'sudo systemctl reboot' || true
+    sleep 10
+    for _ in $(seq 1 34); do
+        if ssh_vm true 2>/dev/null; then
+            ssh_vm 'sudo bootc status --format=humanreadable'
+            exit 0
+        fi
+        sleep 5
+    done
+    echo "The VM didn't come back over SSH within 3 minutes." >&2
+    exit 1
+
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
 #              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.

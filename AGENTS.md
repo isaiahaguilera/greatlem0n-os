@@ -886,6 +886,12 @@ brew install package-name
 
 ---
 
+## The :zest Image
+
+`:zest` is our own image on vanilla Fedora Silverblue 45 (`Containerfile.zest`), built next to the Bluefin-based `:stable` until it replaces it. Milestone 3 builds the Bluefin replacements into it: design in `docs/superpowers/specs/2026-12-04-zest-fill-in-design.md`, decisions per item in `docs/bluefin-inventory.md`. This section says how things work now; history and decisions go in those docs.
+
+- **Test a build:** `just build-zest` (fails if `build/zest/99-checks.sh` fails), then `just zest-vm-update`, which copies the image into the VM `greatlem0n-zest` over SSH, updates it with bootc, reboots it and shows `bootc status`. A round takes about 2 minutes. Undo one in the VM with `sudo bootc rollback` and a reboot.
+
 ## Project Vision & Modular Migration
 
 ### Current State
