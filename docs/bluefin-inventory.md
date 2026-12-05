@@ -470,8 +470,10 @@ work after the build is split into steps. Each step: build, boot the VM,
     `vim-default-editor` in place of `nano-default-editor`; keep `chsh`, with
     a build check that fails if fish or zsh goes missing. Then try
     `chsh -s /usr/bin/fish` in the VM.
-    **Built 2026-12-05,** except the `chsh` try, which is the maintainer's
-    check-in at the end of chunk 2. `open.sh` is `greatlem0n-open.sh`.
+    **Built 2026-12-05.** `open.sh` is `greatlem0n-open.sh`. The `chsh` try
+    was skipped: the maintainer keeps zsh as the login shell with the
+    dotfiles' hand-off to fish (2026-12-05). `chsh` and the fish/zsh check
+    stay in the image.
 17. **Homebrew itself** (copy `ghcr.io/ublue-os/brew` as finpilot does,
     pinned by digest; decided 2026-12-05) and **Homebrew automatic
     updates**: last among packages, since it's the optional lane and its
