@@ -98,6 +98,23 @@ require_tmpfiles() {
     done
 }
 
+# require_only_keys PATTERN... : every package signing key in the RPM database
+# (gpg-pubkey) matches one of the extended regexes, so the image trusts only
+# the repos zest uses (inventory section 1)
+require_only_keys() {
+    local summary pattern ok
+    while IFS= read -r summary; do
+        ok=
+        for pattern in "$@"; do
+            if [[ "$summary" =~ $pattern ]]; then
+                ok=1
+                break
+            fi
+        done
+        [[ -n "$ok" ]] || fail "unexpected signing key: $summary"
+    done < <(rpm -qa gpg-pubkey --qf '%{SUMMARY}\n')
+}
+
 ###############################################################################
 # --- Task 2: skeleton ---
 ###############################################################################
@@ -236,6 +253,17 @@ else
     fail "/usr/bin/zest does not parse: $zest_recipes"
 fi
 forbid_file /usr/share/ublue-os/just
+
+###############################################################################
+# --- Milestone 3: foundation (build/zest/10-foundation.sh) ---
+###############################################################################
+# Old Intel GPUs' hardware video (kept "for now", inventory section 1)
+require_pkg intel-vaapi-driver
+# Keys of the repos zest uses only: Fedora, negativo17, the ghostty COPR,
+# VS Code, cloudflared, Claude Desktop
+require_only_keys '^Fedora \(45\)' '^Simone Caronni \(negativo17\.org\)' \
+    '^scottames_ghostty ' '^Microsoft \(Release signing\)' \
+    '^CloudFlare Software Packaging' '^Claude Desktop Debian '
 
 ###############################################################################
 # Result

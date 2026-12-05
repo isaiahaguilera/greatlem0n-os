@@ -70,6 +70,9 @@ CODEC_PACKAGES=(
     libheif
     libva-utils
     pipewire-libs-extra
+    # Hardware video for Intel GPUs from before about 2015 (newer ones use
+    # libva-intel-media-driver above); kept "for now" (inventory section 1)
+    intel-vaapi-driver
 )
 dnf5 -y install --allowerasing "${CODEC_PACKAGES[@]}"
 
