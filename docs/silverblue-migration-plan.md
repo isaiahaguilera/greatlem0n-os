@@ -164,6 +164,12 @@ changes. A new image name would need its own policy entry.
 - **Sanity check for `:stable` (same review):** the zest build runs
   `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
   `/etc/flatpak/preinstall.d/default.preinstall` exists.
+- **From the finpilot review (decided 2026-12-04):** a 3-day wait before
+  Renovate merges third-party GitHub Actions updates; Fedora major versions
+  wait for approval in Renovate's dependency dashboard; fix the pre-commit
+  Brewfile hook (it looks in `brew/`, which doesn't exist) and let Renovate
+  update it; an image size summary per build. Details in
+  [the inventory](bluefin-inventory.md#finpilot).
 - **Retry when an outside site is down (decided 2026-12-03, Bluefin
   inventory section 1):** builds download from negativo17, Tailscale, COPR,
   Microsoft, Cloudflare and the Claude Desktop repo. When one is down the build

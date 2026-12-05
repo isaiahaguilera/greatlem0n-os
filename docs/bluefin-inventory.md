@@ -319,7 +319,45 @@ narrow rule in `/etc`, then move it into the image with its reason.
 
 ## finpilot
 
-Not started.
+Read at `projectbluefin/finpilot` commit `8ab4465bf604d666a200703d8fab826338564df0`
+(2026-12-04): `Containerfile`, `build/`, `.github/` (workflows, Renovate),
+`Justfile`, `tests/`, `iso/`, `.pre-commit-config.yaml`, `AGENTS.md`. This
+repo started from an older finpilot, so the Brewfile, Flatpak and Justfile
+checks, Renovate and the cleanup workflow already match. Only what is new or
+different is listed. Decisions: maintainer, 2026-12-04.
+
+| Technique | What it does | Where in finpilot | This repo today | Recommendation | Decision |
+|---|---|---|---|---|---|
+| Build in separate steps | Packages, files and cleanup are separate `RUN` steps, so a config change doesn't redo the package layer | `Containerfile` | `Containerfile.zest` runs everything in one step: any config change rebuilds every package, and the update re-downloads that whole layer | adopt | Adopt, milestone 3 |
+| Strict image check | `bootc container lint --fatal-warnings` | `Containerfile` | `bootc container lint` (warnings scroll past) | adopt | Adopt, milestone 3 |
+| Retry the build | 3 tries, 5 minutes apart (`nick-fields/retry`) | `build-image.yml` | No retry | adopt | Adopt, CI phase (already decided 2026-12-03, plan "CI") |
+| Wait before trusting new GitHub Actions | Renovate merges third-party Actions updates only once the release is 3 days old | `renovate.json` | Merged right away | adopt | Adopt, CI phase: time for a compromised update to be spotted before it runs in the build that holds the signing key |
+| Fedora major versions wait | finpilot turns off Fedora major updates in Renovate, so a `46` PR can't appear before release | `renovate.json` | A major opens a PR (never auto-merged), possibly during Fedora's beta | adopt, adapted | Adopt, CI phase, adapted: major updates of the Fedora base wait for approval in Renovate's dependency dashboard (`dependencyDashboardApproval`), not turned off. Routine: a few weeks after release, tick it, let CI build, pause the PC with `zest toggle-updates`, merge, let the VM update first, resume the PC after a few days |
+| Safe pre-commit Brewfile check | The hook calls a validation script and never runs a Brewfile as code; Renovate keeps the hook versions current (`:enablePreCommit`) | `.pre-commit-config.yaml`, `build/validate-brewfiles.sh` | Our hook looks in `brew/`, which doesn't exist, so it never runs; it would run `brew bundle check` (Brewfiles are Ruby). `pre-commit-hooks` is at v4.4.0 | adopt | Adopt, CI phase: point it at `custom/brew/`, check without running the Brewfile, let Renovate update it |
+| Build summary | Each build reports image size and layer count | `build-image.yml` | None | adopt | Adopt, CI phase |
+| Testing → stable promotion | Builds publish `:testing`; the exact tested image is copied to `:stable` after checks, without a rebuild | `promote-main-to-stable.yml`, `execute-release.yml` | Builds publish straight to `:stable`; during the migration `:zest` in the VM plays the testing role | later | Later: decide when zest becomes official |
+| Rechunking | Reorganises layers for smaller update downloads | `build-image.yml` (`chunkah`) | Commented-out `hhd-dev/rechunk` | later | Later: measure zest's update size after the build is split into steps |
+| CI package cache | Keeps DNF downloads between CI builds | `build-image.yml` (`dnf-cache`) | None | later | Later: speed only |
+| Keyless signing and provenance | Signs with GitHub's identity instead of a key; SLSA attestation | `build-image.yml` | Key-based cosign v2, checked through `policy.json` | skip | Skip: `policy.json` can't verify GitHub's keyless certificates (AGENTS.md, "Do NOT move to keyless OIDC"), so updates would break |
+| Bluefin's shared CI actions and `common` layer | `projectbluefin/actions` for every build step; `ghcr.io/projectbluefin/common` copied into the image | `build-image.yml`, `Containerfile` | Our own steps | skip | Skip: would tie the build back to Bluefin |
+| Software inventory (SBOM) and release pages | A package list bound to each image digest; GitHub releases | `build-image.yml`, `release-from-build.yml` | None | skip | Skip: built for a public image with many users; `rpm-ostree db diff` shows what changed |
+| Alert issue when the build fails | Opens or reopens an issue on a failed main build | `ci-alert.yml` | None | skip | Skip: GitHub emails failed scheduled runs, and the PC keeps the last good image |
+| Test suite | About 40 `bats` files testing the template's own Justfile, scripts and workflows | `tests/`, `unit-tests.yml` | `build/zest/99-checks.sh` checks the image itself | skip | Skip |
+| No optional packages anywhere | `install_weak_deps=0` for every install | `Containerfile` | Used per install where it helps (`30-gnome-extensions.sh`) | skip | Skip: could silently drop helpers, printing pieces included |
+| The rest | Containerfile linter (hadolint), AI agent skill files (`.agents/`), Artifact Hub listing, issue templates | various | None | skip | Skip |
+
+**Input for milestone 3, not decided here:** finpilot installs Homebrew by
+copying `ghcr.io/ublue-os/brew` into the image (`COPY --from=brew`). That is
+one of the two ways still open for zest's Homebrew (section 6).
+
+**TL;DR (decided 2026-12-04):** from finpilot, zest adopts a build split into
+steps and a strict image check (milestone 3), and in the CI phase: build
+retries, a 3-day wait before trusting new GitHub Actions, Fedora major
+versions waiting for your approval in Renovate's dashboard, a fixed
+pre-commit Brewfile check, and an image size summary. Testing→stable
+promotion, rechunking and CI caching wait until zest is official. Keyless
+signing, Bluefin's shared actions, SBOMs, alert issues and finpilot's tests
+are skipped.
 
 ## Build order for milestone 3
 
