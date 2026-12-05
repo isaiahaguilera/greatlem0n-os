@@ -403,6 +403,13 @@ systemctl --global is-enabled --quiet greatlem0n-gtk3-theme-sync.service 2>/dev/
     fail "greatlem0n-gtk3-theme-sync.service not on for users"
 
 ###############################################################################
+# --- Milestone 3: shell (build/zest/24-starship.sh, system_files/zest) ---
+###############################################################################
+# starship is in the image; the maintainer's dotfiles run `starship init`
+starship --version >/dev/null 2>&1 || fail "starship doesn't run"
+require_file /etc/profile.d/greatlem0n-open.sh
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
