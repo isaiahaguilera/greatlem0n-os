@@ -381,6 +381,17 @@ for shell in /usr/bin/fish /usr/bin/zsh; do
 done
 
 ###############################################################################
+# --- Milestone 3: Nerd Font symbols (build/zest/22-nerd-font-symbols.sh) ---
+###############################################################################
+# Same layout as the che/nerd-fonts package: the two symbol fonts, and the
+# fontconfig file that makes them the fallback for icon code points
+require_file /usr/share/fonts/nerd-fonts/SymbolsNerdFont-Regular.ttf \
+    /usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf \
+    /etc/fonts/conf.d/10-nerd-font-symbols.conf
+grep -q '^SymbolsNerdFont' <<<"$(fc-match 'Symbols Nerd Font' 2>/dev/null)" ||
+    fail "fontconfig doesn't find Symbols Nerd Font"
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
