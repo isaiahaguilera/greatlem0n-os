@@ -6,23 +6,31 @@ set -eoux pipefail
 # Zest starship Prompt
 ###############################################################################
 # The shell prompt. Not in Fedora's repos, so zest downloads the upstream
-# release, checks it against the pinned sha256 and installs /usr/bin/starship
-# (inventory section 5, Shell prompt and aliases). Nothing turns it on: the
-# maintainer's dotfiles run `starship init` for zsh and fish.
+# release and installs /usr/bin/starship (inventory section 5, Shell prompt
+# and aliases). Nothing turns it on: the maintainer's dotfiles run
+# `starship init` for zsh and fish.
 #
-# Renovate updates the version and sha256 together (.github/renovate.json5,
+# The pin is the sha256 of the release's .sha256 file, not of the tarball:
+# starship's .sha256 files hold only the hash (no filename), so that is the
+# value Renovate can compute for a new release. The build checks the .sha256
+# file against the pin, then the tarball against the hash inside it.
+#
+# Renovate updates the version and pin together (.github/renovate.json5,
 # regex manager for build/zest/*.sh). Checked in build/zest/99-checks.sh.
 ###############################################################################
 
 # renovate: datasource=github-release-attachments depName=starship/starship
 STARSHIP_VERSION=v1.27.0
-STARSHIP_SHA256=3b94758850901717eb36aa1b53f8492c1322506ec6d41273bc6151e79ed8e4a1
+STARSHIP_CHECKSUM_FILE_SHA256=25d8e97bad6ccdff0239fb91f74ab2e02ab5b1faecfa1b8de475b9b5f23d8333
 
+asset=starship-x86_64-unknown-linux-gnu.tar.gz
+url="https://github.com/starship/starship/releases/download/${STARSHIP_VERSION}"
 work="$(mktemp -d)"
-curl -fsSL --retry 3 -o "$work/starship.tar.gz" \
-    "https://github.com/starship/starship/releases/download/${STARSHIP_VERSION}/starship-x86_64-unknown-linux-gnu.tar.gz"
-echo "${STARSHIP_SHA256}  $work/starship.tar.gz" | sha256sum -c -
-tar -xzf "$work/starship.tar.gz" -C "$work"
+curl -fsSL --retry 3 -o "$work/$asset.sha256" "$url/$asset.sha256"
+echo "${STARSHIP_CHECKSUM_FILE_SHA256}  $work/$asset.sha256" | sha256sum -c -
+curl -fsSL --retry 3 -o "$work/$asset" "$url/$asset"
+echo "$(head -c 64 "$work/$asset.sha256")  $work/$asset" | sha256sum -c -
+tar -xzf "$work/$asset" -C "$work"
 install -Dm0755 "$work/starship" /usr/bin/starship
 rm -rf "$work"
 
