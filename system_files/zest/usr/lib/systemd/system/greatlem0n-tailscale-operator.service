@@ -4,9 +4,10 @@
 # enabled in build/zest/60-services.sh. Runs
 # /usr/libexec/greatlem0n-tailscale-operator (system_files/zest/usr/libexec/),
 # which creates the marker below once it has set an operator.
+# Wanted by tailscaled.service, so it runs whenever tailscaled starts and
+# never starts tailscaled itself: disabling tailscaled keeps it off.
 [Unit]
 Description=Make the admin user Tailscale's operator
-Requires=tailscaled.service
 After=tailscaled.service
 ConditionPathExists=!/var/lib/greatlem0n-os/tailscale-operator-set
 
@@ -15,4 +16,4 @@ Type=oneshot
 ExecStart=/usr/libexec/greatlem0n-tailscale-operator
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=tailscaled.service

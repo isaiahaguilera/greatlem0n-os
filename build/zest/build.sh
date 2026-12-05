@@ -49,8 +49,29 @@ packages)
 config)
     echo "Zest build: config"
 
-    # Zest-only system files
+    # Zest-only system files. First, refuse to overwrite anything the image
+    # already has (from Fedora's base or a package) unless it's listed below
+    # on purpose: otherwise a file Fedora starts shipping, such as one zest
+    # copied from upstream, would be replaced without anyone noticing
+    # (Fedora's base ships some files without a package, so rpm can't tell).
+    # (none today: Fedora 45 ships no /etc/containers/policy.json, so zest's
+    # own one adds a file rather than replacing one)
+    intended_overrides=(
+    )
     if [ -d /ctx/system_files/zest ]; then
+        collisions=()
+        while IFS= read -r -d '' file; do
+            target="/${file#/ctx/system_files/zest/}"
+            [[ -e "$target" || -L "$target" ]] || continue
+            [[ " ${intended_overrides[*]} " == *" $target "* ]] && continue
+            collisions+=("$target")
+        done < <(find /ctx/system_files/zest \( -type f -o -type l \) -print0)
+        if [[ "${#collisions[@]}" -gt 0 ]]; then
+            echo "::error:: system_files/zest would overwrite files the image already has:" >&2
+            printf '  - %s\n' "${collisions[@]}" >&2
+            echo "Drop zest's copy if Fedora now ships it, or list it in intended_overrides." >&2
+            exit 1
+        fi
         cp -R /ctx/system_files/zest/* /
     fi
 

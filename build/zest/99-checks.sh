@@ -294,6 +294,10 @@ for unit in greatlem0n-update-system greatlem0n-update-flatpak; do
 done
 grep -qx 'ExecStart=/usr/bin/bootc upgrade' /usr/lib/systemd/system/greatlem0n-update-system.service 2>/dev/null ||
     fail "greatlem0n-update-system.service must stage with plain 'bootc upgrade'"
+# `zest update` updates system Flatpaks through sudo: over SSH or RDP (not a
+# local session) polkit refuses a user's system Flatpak update
+grep -q '^    sudo flatpak update --system ' /usr/bin/zest ||
+    fail "zest update must update system Flatpaks with sudo (polkit refuses remote sessions)"
 if grep -q -- '^ExecStart=.*--apply' /usr/lib/systemd/system/greatlem0n-update-*.service 2>/dev/null; then
     fail "an update service applies the update (reboots)"
 fi
@@ -321,6 +325,13 @@ forbid_owned /usr/lib/systemd/system/bootc-update-crypto-policies.service \
 ###############################################################################
 require_pkg tailscale
 require_enabled tailscaled.service greatlem0n-tailscale-operator.service
+# The operator job hangs off tailscaled (WantedBy=tailscaled.service), so it
+# never starts tailscaled itself: a user who disables tailscaled keeps it off
+[[ -L /etc/systemd/system/tailscaled.service.wants/greatlem0n-tailscale-operator.service ]] ||
+    fail "greatlem0n-tailscale-operator.service isn't wanted by tailscaled.service"
+if grep -q '^Requires=.*tailscaled' /usr/lib/systemd/system/greatlem0n-tailscale-operator.service 2>/dev/null; then
+    fail "greatlem0n-tailscale-operator.service requires tailscaled (would start it at boot even when disabled)"
+fi
 forbid_file /etc/yum.repos.d/tailscale.repo
 # With no wheel user (true in the image) the operator helper does nothing and
 # succeeds, so a fresh install without a user yet doesn't fail its boot
