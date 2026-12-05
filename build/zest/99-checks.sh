@@ -230,7 +230,7 @@ require_file /usr/bin/zest
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
     for recipe in install-flatpaks tailscale-exit-node toggle-sudo; do
         # --summary lists names on one line; match whole names only
-        tr ' ' '\n' <<<"$zest_recipes" | grep -qxF -- "$recipe" || fail "zest recipe missing: $recipe"
+        grep -qxF -- "$recipe" < <(tr ' ' '\n' <<<"$zest_recipes") || fail "zest recipe missing: $recipe"
     done
 else
     fail "/usr/bin/zest does not parse: $zest_recipes"

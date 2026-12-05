@@ -19,6 +19,7 @@ set -eoux pipefail
 # Where they're turned on: the enabled-extensions line in
 # system_files/zest/usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override
 # (installed as /usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override).
+# build/zest/build.sh compiles it at the end of the config phase.
 # That's only a default: once a user turns any extension on or off, their own
 # list wins.
 #
@@ -41,9 +42,5 @@ dnf5 -y install --setopt=install_weak_deps=False \
     gnome-shell-extension-dash-to-dock \
     gnome-shell-extension-blur-my-shell \
     gnome-shell-extension-logo-menu
-
-# Compile the GNOME settings defaults, so the override that build.sh copied
-# from system_files/zest/ (the enabled-extensions line) takes effect
-glib-compile-schemas /usr/share/glib-2.0/schemas
 
 echo "Zest GNOME extensions complete!"

@@ -21,12 +21,32 @@ COPY system_files /system_files
 ###############################################################################
 FROM quay.io/fedora/fedora-silverblue:45@sha256:0b157a12caf09143362415352c0679db27f5fe9f33e6c518008ffeb4ab1c0837
 
+# The build runs in three steps (build/zest/build.sh explains each), so a
+# change to config files reuses the cached package step.
+
+# 1. Packages: codecs, tools, extensions, VS Code, cloudflared, Claude Desktop.
+#    Mounts only build/ (straight from the repo, not the ctx stage), so edits
+#    to system_files/ or custom/ don't redo this step.
+RUN --mount=type=bind,source=build,target=/ctx/build \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/build/zest/build.sh packages
+
+# 2. Config: system_files, the zest command, services
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    /ctx/build/zest/build.sh
+    /ctx/build/zest/build.sh config
+
+# 3. Self-checks: fail the build if anything the image promises is missing
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/build/zest/build.sh check
 
 ### LINTING
-## Verify final image and contents are correct.
-RUN bootc container lint
+## Verify final image and contents are correct; warnings fail the build too.
+RUN bootc container lint --fatal-warnings

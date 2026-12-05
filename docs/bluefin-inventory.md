@@ -401,6 +401,8 @@ work after the build is split into steps. Each step: build, boot the VM,
    cleanup, each its own step in `Containerfile.zest`. First, because every
    later item lands in this structure, and config changes stop re-downloading
    the package layer.
+   **Built 2026-12-04:** a config-only change now updates in 2 layers,
+   314 kB, against 3.1 GB when the package step changes.
 2. **Strict image check** (finpilot): `bootc container lint --fatal-warnings`,
    so warnings from every later step fail the build.
 

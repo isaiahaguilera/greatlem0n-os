@@ -28,7 +28,7 @@
 ├── build/                # Build-time scripts (numbered, run via build.sh)
 │   ├── build.sh         # Main runner (explicit order)
 │   ├── bluefin/         # Bluefin-only steps (stable build only; deleted when :zest is official)
-│   ├── zest/            # Zest-only steps: build.sh runner, NN-*.sh, 99-checks.sh self-checks
+│   ├── zest/            # Zest-only steps: build.sh (packages|config|check), 1x-3x package and 4x-8x config scripts, 90-cleanup.sh, 99-checks.sh
 │   ├── NN-*.sh          # Build steps (numbered prefix for order)
 │   ├── copr-helpers.sh  # Helper functions for COPR repositories
 │   └── README.md        # Build scripts documentation
@@ -890,6 +890,7 @@ brew install package-name
 
 `:zest` is our own image on vanilla Fedora Silverblue 45 (`Containerfile.zest`), built next to the Bluefin-based `:stable` until it replaces it. Milestone 3 builds the Bluefin replacements into it: design in `docs/superpowers/specs/2026-12-04-zest-fill-in-design.md`, decisions per item in `docs/bluefin-inventory.md`. This section says how things work now; history and decisions go in those docs.
 
+- **Build steps:** `Containerfile.zest` runs `build/zest/build.sh` three times, one RUN step each: `packages` (zest scripts `1x`–`3x`, then shared `04 11 12 13`, then `90-cleanup.sh`; mounts only `build/`), `config` (copy `system_files/zest/`, shared `02`, zest scripts `4x`–`8x`, compile GNOME schemas) and `check` (`99-checks.sh`). Then `bootc container lint --fatal-warnings`, so lint warnings fail the build. Number new zest scripts by phase: `1x`–`3x` install packages, `4x`–`8x` place config and enable services (their unit files exist by then). A change that leaves `build/` alone reuses the cached package step: a config-only update is a few hundred kB instead of gigabytes.
 - **Test a build:** `just build-zest` (fails if `build/zest/99-checks.sh` fails), then `just zest-vm-update`, which copies the image into the VM `greatlem0n-zest` over SSH, updates it with bootc, reboots it and shows `bootc status`. A round takes about 2 minutes. Undo one in the VM with `sudo bootc rollback` and a reboot.
 
 ## Project Vision & Modular Migration

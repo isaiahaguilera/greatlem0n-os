@@ -87,16 +87,8 @@ mkdir -p /etc/flatpak/remotes.d/
 curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \
     -o /etc/flatpak/remotes.d/flathub.flatpakrepo
 
-# system_files/zest ships flatpak-add-flathub-repos.service, which replaces
-# Fedora's flatpak-add-fedora-repos.service
-systemctl enable flatpak-add-flathub-repos.service
-systemctl disable flatpak-add-fedora-repos.service
-
-# Install the listed Flatpaks at every boot: Bazaar and Extension Manager
-# always, the full list once
-# `zest install-flatpaks` turns it on (build/zest/40-flatpaks.sh; the unit is
-# in system_files/zest because Fedora has none)
-systemctl enable flatpak-preinstall.service
+# The Flathub and preinstall services are enabled in build/zest/40-flatpaks.sh
+# (config phase): their unit files come from system_files/zest/
 
 echo "::endgroup::"
 

@@ -12,7 +12,7 @@ set -eoux pipefail
 #
 # How the pieces fit:
 #   - flatpak-preinstall.service (system_files/zest/usr/lib/systemd/system/,
-#     enabled in build/zest/10-foundation.sh) runs `flatpak preinstall -y` at
+#     enabled below) runs `flatpak preinstall -y` at
 #     every boot. It installs what the two folders flatpak reads list, and
 #     removes apps it installed that are no longer listed.
 #   - Bazaar and Extension Manager are always listed, in
@@ -33,6 +33,17 @@ set -eoux pipefail
 # The :stable (Bluefin) image doesn't run this script: it copies the list
 # straight to /etc/flatpak/preinstall.d/ (build/bluefin/10-bluefin-only.sh).
 ###############################################################################
+
+# system_files/zest ships flatpak-add-flathub-repos.service, which replaces
+# Fedora's flatpak-add-fedora-repos.service (the Flathub remote file itself is
+# downloaded in build/zest/10-foundation.sh)
+systemctl enable flatpak-add-flathub-repos.service
+systemctl disable flatpak-add-fedora-repos.service
+
+# Install the listed Flatpaks at every boot: Bazaar and Extension Manager
+# always, the full list once `zest install-flatpaks` turns it on (the unit is
+# in system_files/zest because Fedora has none)
+systemctl enable flatpak-preinstall.service
 
 mkdir -p /usr/lib/greatlem0n-os/flatpaks
 cp /ctx/custom/flatpaks/*.preinstall /usr/lib/greatlem0n-os/flatpaks/
