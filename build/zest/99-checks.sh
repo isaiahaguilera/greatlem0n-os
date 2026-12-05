@@ -283,10 +283,11 @@ require_only_keys '^Fedora \(45\)' '^Simone Caronni \(negativo17\.org\)' \
 ###############################################################################
 # zest's replacement for uupd: stage the system image and update Flatpaks at
 # 4 am, never on battery, never a reboot
-require_enabled greatlem0n-update-system.timer greatlem0n-update-flatpak.timer
+require_enabled greatlem0n-update-system.timer greatlem0n-update-flatpak.timer \
+    greatlem0n-update-brew.timer
 # Fedora's own updaters stay off: bootc-fetch-apply-updates reboots by itself
 require_disabled bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
-for unit in greatlem0n-update-system greatlem0n-update-flatpak; do
+for unit in greatlem0n-update-system greatlem0n-update-flatpak greatlem0n-update-brew; do
     grep -qx 'ConditionACPower=true' "/usr/lib/systemd/system/$unit.service" 2>/dev/null ||
         fail "$unit.service runs on battery (or is missing)"
     grep -qx 'OnCalendar=\*-\*-\* 04:00:00' "/usr/lib/systemd/system/$unit.timer" 2>/dev/null ||
@@ -408,6 +409,33 @@ systemctl --global is-enabled --quiet greatlem0n-gtk3-theme-sync.service 2>/dev/
 # starship is in the image; the maintainer's dotfiles run `starship init`
 starship --version >/dev/null 2>&1 || fail "starship doesn't run"
 require_file /etc/profile.d/greatlem0n-open.sh
+
+###############################################################################
+# --- Milestone 3: Homebrew (Containerfile.zest brew stage, system_files/zest) ---
+###############################################################################
+# Copied from ghcr.io/ublue-os/brew: the Homebrew tarball and the service that
+# unpacks it into /home/linuxbrew at first boot
+require_file /usr/share/homebrew.tar.zst \
+    /usr/share/fish/vendor_conf.d/greatlem0n-brew.fish
+require_enabled brew-setup.service
+# Left out: ublue's own update timers and the preset that would turn them on
+# at a fresh install's first boot; greatlem0n-update-brew.timer replaces them
+forbid_file /usr/lib/systemd/system/brew-update.service \
+    /usr/lib/systemd/system/brew-update.timer \
+    /usr/lib/systemd/system/brew-upgrade.service \
+    /usr/lib/systemd/system/brew-upgrade.timer \
+    /usr/lib/systemd/system-preset/01-homebrew.preset \
+    /usr/share/fish/vendor_conf.d/ublue-brew.fish
+# Homebrew updates as the user brew-setup.service gives it to (UID 1000)
+grep -qx 'User=1000' /usr/lib/systemd/system/greatlem0n-update-brew.service 2>/dev/null ||
+    fail "greatlem0n-update-brew.service must run as UID 1000 (Homebrew's owner)"
+# SELinux doesn't let systemd (init_t) execute a file under /home: the
+# service starts brew through /usr/bin/bash, as ublue-os/brew's units do
+if grep -q '^ExecStart=/home/' /usr/lib/systemd/system/greatlem0n-update-brew.service 2>/dev/null; then
+    fail "greatlem0n-update-brew.service runs brew straight from /home (SELinux denies it)"
+fi
+# shellcheck disable=SC2016 # the recipe's literal text, not an expansion
+grep -qF '"$brew" upgrade' /usr/bin/zest || fail "zest update doesn't update Homebrew"
 
 ###############################################################################
 # Result

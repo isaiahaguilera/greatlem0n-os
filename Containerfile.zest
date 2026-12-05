@@ -16,6 +16,11 @@ COPY build /build
 COPY custom /custom
 COPY system_files /system_files
 
+# Homebrew, from Universal Blue's brew image, the way finpilot does it
+# (decided 2026-12-05, inventory section 6). Pinned by digest; Renovate
+# updates it. Only the setup pieces are copied, in step 1b below.
+FROM ghcr.io/ublue-os/brew:latest@sha256:ccd8c4343f741d40c62e98e50e5fdddb4fe6bd11b63278e26d7dd71f141036aa AS brew
+
 ###############################################################################
 # Base Image
 ###############################################################################
@@ -32,6 +37,20 @@ RUN --mount=type=bind,source=build,target=/ctx/build \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build/zest/build.sh packages
+
+# 1b. Homebrew's setup pieces from the brew stage: the Homebrew tarball,
+#     brew-setup.service (unpacks it into /home/linuxbrew at first boot;
+#     enabled in build/zest/60-services.sh), the bash and zsh setup and the
+#     open-files limit. Left out: brew-update/brew-upgrade units (zest's
+#     greatlem0n-update-brew.timer replaces them), 01-homebrew.preset (systemd
+#     would apply it at a fresh install's first boot and turn those timers on)
+#     and ublue-brew.fish (zest has its own greatlem0n-brew.fish). Before the
+#     config step, so a config change reuses these layers.
+COPY --from=brew /system_files/usr/share/homebrew.tar.zst /usr/share/homebrew.tar.zst
+COPY --from=brew /system_files/usr/lib/systemd/system/brew-setup.service /usr/lib/systemd/system/brew-setup.service
+COPY --from=brew /system_files/etc/profile.d/brew.sh /etc/profile.d/brew.sh
+COPY --from=brew /system_files/etc/profile.d/brew-bash-completion.sh /etc/profile.d/brew-bash-completion.sh
+COPY --from=brew /system_files/etc/security/limits.d/30-brew-limits.conf /etc/security/limits.d/30-brew-limits.conf
 
 # 2. Config: system_files, the zest command, services
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

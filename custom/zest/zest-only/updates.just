@@ -8,14 +8,26 @@
 
 # System Flatpaks go through sudo: polkit only lets a local session update
 # them without a password, and SSH and RDP sessions aren't local. Then the
-# user's own Flatpaks, if any.
+# user's own Flatpaks, if any. Then Homebrew, but only as the user who owns
+# it (UID 1000, from brew-setup.service): brew refuses to run as root, and
+# another user can't write to it.
 #
-# Download updates now: stage the next system image and update Flatpaks (no reboot)
+# Download updates now: stage the next system image, update Flatpaks and Homebrew (no reboot)
 [group('Updates')]
 update:
+    #!/usr/bin/bash
+    set -euo pipefail
     sudo bootc upgrade
     sudo flatpak update --system --noninteractive -y
     flatpak update --user --noninteractive -y
+    brew=/home/linuxbrew/.linuxbrew/bin/brew
+    if [[ -x "$brew" ]]; then
+        if [[ "$(stat -L -c %u "$brew")" == "$(id -u)" ]]; then
+            "$brew" update && "$brew" upgrade
+        else
+            echo "Homebrew: skipped (owned by another user)"
+        fi
+    fi
 
 # Turn the 4 am automatic updates off, or back on
 [group('Updates')]
