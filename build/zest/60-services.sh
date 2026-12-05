@@ -37,4 +37,13 @@ systemctl disable bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
 # /usr/lib/systemd/system-generators/.
 systemctl enable bootc-update-crypto-policies.service
 
+###############################################################################
+# Tailscale
+###############################################################################
+# Once, after tailscaled starts: make the admin user Tailscale's operator
+# (system_files/zest/usr/lib/systemd/system/greatlem0n-tailscale-operator.service
+# runs /usr/libexec/greatlem0n-tailscale-operator). tailscaled itself is
+# enabled with its package in build/zest/35-tailscale.sh.
+systemctl enable greatlem0n-tailscale-operator.service
+
 echo "Zest services complete!"

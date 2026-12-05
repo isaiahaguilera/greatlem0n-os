@@ -272,10 +272,11 @@ forbid_file /usr/share/ublue-os/just
 # Old Intel GPUs' hardware video (kept "for now", inventory section 1)
 require_pkg intel-vaapi-driver
 # Keys of the repos zest uses only: Fedora, negativo17, the ghostty COPR,
-# VS Code, cloudflared, Claude Desktop
+# VS Code, cloudflared, Claude Desktop, Tailscale
 require_only_keys '^Fedora \(45\)' '^Simone Caronni \(negativo17\.org\)' \
     '^scottames_ghostty ' '^Microsoft \(Release signing\)' \
-    '^CloudFlare Software Packaging' '^Claude Desktop Debian '
+    '^CloudFlare Software Packaging' '^Claude Desktop Debian ' \
+    '^Tailscale Inc\. \(Package repository signing key\)'
 
 ###############################################################################
 # --- Milestone 3: updates (system_files/zest/usr/lib/systemd/system/greatlem0n-update-*, build/zest/60-services.sh) ---
@@ -314,6 +315,24 @@ fi
     fail "not executable: /usr/lib/systemd/system-generators/coreos-sulogin-force-generator"
 forbid_owned /usr/lib/systemd/system/bootc-update-crypto-policies.service \
     /usr/lib/systemd/system-generators/coreos-sulogin-force-generator
+
+###############################################################################
+# --- Milestone 3: Tailscale (build/zest/35-tailscale.sh, build/zest/60-services.sh) ---
+###############################################################################
+require_pkg tailscale
+require_enabled tailscaled.service greatlem0n-tailscale-operator.service
+forbid_file /etc/yum.repos.d/tailscale.repo
+# With no wheel user (true in the image) the operator helper does nothing and
+# succeeds, so a fresh install without a user yet doesn't fail its boot
+if [[ -x /usr/libexec/greatlem0n-tailscale-operator ]]; then
+    out="$(/usr/libexec/greatlem0n-tailscale-operator 2>&1)" ||
+        fail "tailscale operator helper failed with no wheel user: $out"
+    if [[ -e /var/lib/greatlem0n-os/tailscale-operator-set ]]; then
+        fail "tailscale operator marker created with no wheel user"
+    fi
+else
+    fail "not executable: /usr/libexec/greatlem0n-tailscale-operator"
+fi
 
 ###############################################################################
 # Result

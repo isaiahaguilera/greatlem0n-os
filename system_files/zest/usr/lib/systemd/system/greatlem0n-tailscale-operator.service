@@ -1,0 +1,18 @@
+# Make the admin user Tailscale's operator, once (Bluefin did this in a
+# first-login hook; inventory section 2).
+# Installed as /usr/lib/systemd/system/greatlem0n-tailscale-operator.service,
+# enabled in build/zest/60-services.sh. Runs
+# /usr/libexec/greatlem0n-tailscale-operator (system_files/zest/usr/libexec/),
+# which creates the marker below once it has set an operator.
+[Unit]
+Description=Make the admin user Tailscale's operator
+Requires=tailscaled.service
+After=tailscaled.service
+ConditionPathExists=!/var/lib/greatlem0n-os/tailscale-operator-set
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/greatlem0n-tailscale-operator
+
+[Install]
+WantedBy=multi-user.target

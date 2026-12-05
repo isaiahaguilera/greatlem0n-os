@@ -1,0 +1,39 @@
+#!/usr/bin/bash
+# Make the machine's one admin user Tailscale's operator, so `tailscale`
+# (status, up, set, exit node) works without sudo.
+#
+# Replaces Bluefin's privileged-setup hook 10-tailscale.sh (inventory section 2:
+# the hook system is dropped, this one job is kept). Run once by
+# greatlem0n-tailscale-operator.service
+# (system_files/zest/usr/lib/systemd/system/, enabled in build/zest/60-services.sh)
+# after tailscaled starts. Installed as /usr/libexec/greatlem0n-tailscale-operator.
+#
+# The admin user is the only member of wheel with a UID of 1000 or more. With
+# none (a fresh install before its user exists) or several, it sets nothing
+# and exits 0, so the service tries again at the next boot. Once set, the
+# marker /var/lib/greatlem0n-os/tailscale-operator-set stops further runs, so
+# a later `tailscale set --operator=...` by hand is kept.
+
+set -euo pipefail
+
+marker=/var/lib/greatlem0n-os/tailscale-operator-set
+
+users=()
+IFS=, read -r -a members <<<"$(getent group wheel | cut -d: -f4)"
+for name in "${members[@]}"; do
+    [[ -n "$name" ]] || continue
+    uid="$(getent passwd "$name" | cut -d: -f3)" || continue
+    if [[ -n "$uid" && "$uid" -ge 1000 ]]; then
+        users+=("$name")
+    fi
+done
+
+if [[ "${#users[@]}" -ne 1 ]]; then
+    echo "tailscale operator: found ${#users[@]} wheel users, not setting one"
+    exit 0
+fi
+
+tailscale set --operator="${users[0]}"
+mkdir -p "$(dirname "$marker")"
+touch "$marker"
+echo "tailscale operator: set to ${users[0]}"
