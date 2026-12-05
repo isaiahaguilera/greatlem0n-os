@@ -455,20 +455,32 @@ work after the build is split into steps. Each step: build, boot the VM,
     `gnome-system-monitor` (System Monitor and Help). Turn
     `lm_sensors.service` off (Hardware sensors, section 2): Fedora's preset
     turns it on with the package.
+    **Built 2026-12-05:** `iotop` is the `iotop-c` package on Fedora 45 (same
+    command); `fzf` and `chsh` were already in Fedora's base.
 14. **Security keys and smart cards**: before the smart card rules in step 19.
 15. **Desktop helpers** and **Fonts and input methods** (Nerd Font symbols
     from the upstream release file with a checksum, tracked by Renovate;
     decided 2026-12-05), plus **GTK3 theme sync** (moved here from step 10):
     before the GNOME settings that name `adw-gtk3` and JetBrains Mono.
+    **Built 2026-12-05:** GTK3 theme sync is Bluefin's, copied unchanged as
+    `greatlem0n-gtk3-theme-sync`. It acts once chunk 4 makes `adw-gtk3` the
+    default theme.
 16. **Shell prompt and aliases**: `starship` from its GitHub release with a
     checksum, tracked by Renovate; `open.sh`; zest's fish files;
     `vim-default-editor` in place of `nano-default-editor`; keep `chsh`, with
     a build check that fails if fish or zsh goes missing. Then try
     `chsh -s /usr/bin/fish` in the VM.
+    **Built 2026-12-05,** except the `chsh` try, which is the maintainer's
+    check-in at the end of chunk 2. `open.sh` is `greatlem0n-open.sh`.
 17. **Homebrew itself** (copy `ghcr.io/ublue-os/brew` as finpilot does,
     pinned by digest; decided 2026-12-05) and **Homebrew automatic
     updates**: last among packages, since it's the optional lane and its
     timer joins the update services from step 7.
+    **Built 2026-12-05:** Homebrew adds 165 MB to the image. The update
+    service starts brew through bash: SELinux doesn't let systemd execute
+    files under `/home`. `zest toggle-updates` now also leaves a marker that
+    every update service checks, so a timer that a later image adds stays
+    off.
 
 ### 4. Config files and remote access
 
