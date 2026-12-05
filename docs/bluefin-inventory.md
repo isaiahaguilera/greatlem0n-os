@@ -36,16 +36,22 @@ points to it.
   Gradia, Bazaar integration, and also the Tailscale and Search Light
   extensions the plan lists as in use.
 - **GNOME settings:** Bluefin's settings file sets 76 keys; the maintainer
-  has set 41 of them themselves (dock look, Logo Menu, wallpaper, accent
-  colour, Ptyxis). The other 35, plus Bluefin's dconf files (folders,
-  keybindings, Ptyxis palette, extension settings), are Bluefin defaults
-  they live on without having chosen them.
+  has set 29 of them themselves (wallpaper, accent colour, favourites, app
+  folders, part of the dock and Logo Menu, Ptyxis). The other 47, plus
+  Bluefin's dconf files (keybindings, extension settings), are Bluefin
+  defaults they live on without having chosen them. Among those: no
+  overview at login, the dock's running-app dots, theme and transparency,
+  popup blur off, and Logo Menu's Terminal, System Monitor and Software
+  buttons. (Corrected 2026-12-04 by the final review: the first count read
+  dconf's merged view, which includes Bluefin's own system database, and
+  said 41.)
 - **Commands used that Bluefin adds:** `vim` (Fedora's `vim-minimal` only
   provides `vi`), `htop`, `tmux`, `distrobox`, `just`, `ujust`, `brew`,
   `starship` (Bluefin installs `/usr/bin/starship` outside any package;
-  the shell configs start it only if present). The login shell is zsh, but
-  `~/.zshrc` hands every interactive terminal to fish, the daily shell, `sensors`, `tailscale`,
-  `fastfetch`. `chsh` was tried and `usermod` used instead.
+  the shell configs start it only if present). `sensors`, `tailscale`,
+  `fastfetch`. The login shell is zsh, but `~/.zshrc` hands every
+  interactive terminal to fish, the daily shell. `chsh` was tried and
+  `usermod` used instead.
 - **Not seen:** `restic`, `borg`, `cryfs`, `encfs`, iPhone tools, YubiKey
   tools, `ddcutil`, `evtest`, `ratbagctl`, `solaar`, `openrgb`, `powertop`,
   `nvtop`, `tcpdump`, `traceroute`, `net-tools`, `waypipe`, Kerberos and
@@ -96,7 +102,7 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 
 | Item | What it does | Bluefin adds / removes / changes | Source | Decision | Notes |
 |---|---|---|---|---|---|
-| uupd (system, Flatpak, Homebrew and distrobox updates) | `uupd` package: `uupd.timer` (enabled), `uupd.service`, `uupd-manual.service`, `/etc/uupd/config.json` (and `config.json.rpmnew`), `01-uupd.preset`, polkit `uupd.rules`; `rpm-ostreed-automatic.timer` turned off | Adds | `ublue-os/bluefin:build_files/base/04-packages.sh`, `17-cleanup.sh` | Replace (2026-12-03, maintainer): our own services, all three automatic at 4 am (system image staged with `bootc upgrade`, never rebooted; Flatpak; Homebrew), plus `zest update` to run them now. Battery check for laptops. Distrobox not updated | Requirement: download automatically, reboot only when the maintainer chooses. Choice: keep uupd or three timers of our own |
+| uupd (system, Flatpak, Homebrew and distrobox updates) | `uupd` package: `uupd.timer` (enabled), `uupd.service`, `uupd-manual.service`, `/etc/uupd/config.json` (and `config.json.rpmnew`), `01-uupd.preset`, polkit `uupd.rules`; `rpm-ostreed-automatic.timer` turned off | Adds | `ublue-os/bluefin:build_files/base/04-packages.sh`, `17-cleanup.sh` | Replace (2026-12-03, maintainer): our own services, all three automatic at 4 am (system image staged with `bootc upgrade`, never rebooted; Flatpak; Homebrew), plus `zest update` to run them now. Battery check for laptops. Distrobox not updated | Requirement: download automatically, reboot only when the maintainer chooses |
 | Staged OS updates | `/etc/rpm-ostreed.conf` (stage updates), `/usr/libexec/bootc-update-stage` | Adds, changes | `ublue-os/main:post-install.sh`; `bootc-update-stage` comparison only | Replace (2026-12-03, maintainer): zest's own update timer stages with `bootc upgrade`; `bootc-update-stage` dropped with ChairLift (section 5) | Goes with the uupd decision |
 | bootc /etc-merge repair services | `bootc-update-ca-trust.service`, `bootc-update-crypto-policies.service`: rebuild the CA trust store and crypto-policy files after an update merges `/etc` | Adds | `ublue-os/main:sys_files` (Fedora bootc MR 663) | Keep (2026-12-03, maintainer): Fedora bootc's fix, not yet in Fedora's image (checked in the VM) | Likely worth keeping on any bootc image |
 | Emergency shell with a locked root | `coreos-sulogin-force-generator` | Adds | `ublue-os/main:build_files/install.sh` | Keep (2026-12-03, maintainer): the recovery path; root is locked on zest, and the boot menu has no password, so it opens nothing new | |
@@ -107,7 +113,7 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 | Tailscale | `tailscale` (Tailscale's repo), `tailscaled.service` (enabled), `tailscale-online.target`, `tailscale-wait-online.service`, `/usr/bin/tailscaled` | Adds | `ublue-os/bluefin:build_files/base/04-packages.sh` | Keep (2026-12-01, requirements) | Not in zest yet |
 | smartmontools | `smartd.service` (enabled) | Adds | `ublue-os/main:packages.json` | Keep (2026-12-01, requirements) | Already in zest |
 | input-remapper | `input-remapper` package and `input-remapper.service` | Adds | `ublue-os/bluefin:build_files/base/04-packages.sh` | Drop (2026-12-01, plan "Observed on the host") | |
-| Hardware sensors | `lm_sensors.service` (enabled), `fancontrol.service` | Adds | `ublue-os/bluefin:04-packages.sh` (`lm_sensors`) | Drop the services (2026-12-03, maintainer): the CPU sensor (`k10temp`) loads by itself; the `sensors` command is decided in section 3 | |
+| Hardware sensors | `lm_sensors.service` (enabled), `fancontrol.service` | Adds | `ublue-os/bluefin:04-packages.sh` (`lm_sensors`) | Drop the services (2026-12-03, maintainer): the CPU sensor (`k10temp`) loads by itself; the `sensors` command is decided in section 3 | Fedora's preset (`90-default.preset`) turns `lm_sensors.service` on whenever the package is installed, and section 3 keeps `lm_sensors`, so the zest build turns the service off |
 | First-boot and first-login setup | `ublue-system-setup.service`, `ublue-user-setup.service` (per user), `ublue-privileged-setup`, hooks in `/usr/share/ublue-os/system-setup.hooks.d`, `user-setup.hooks.d`, `privileged-setup.hooks.d`, polkit `org.ublue.privileged.user.setup.policy` and `20-privileged-user-setup.rules`, `/usr/bin/ublue-system-setup ublue-user-setup ublue-privileged-setup` | Adds | `ublue-os/bluefin:system_files/shared` | Drop the hook system (2026-12-03, maintainer). Keep two jobs in zest: set the user as Tailscale operator (`tailscale` without sudo), and the GnuPG smart card line (`scdaemon-program`) for future YubiKey use. Homebrew tap trust dropped with ChairLift (section 5) | The hooks do theming, GnuPG, Homebrew trust, Framework laptop fixes, Flatpak repair and Tailscale setup |
 | Clear the console on login | `ublue-clear-vt.service`, `/usr/libexec/ublue-clear-vt`, drop-ins `session-.scope.d/10-clear-vt.conf` and `user@.service.d/10-clear-vt.conf` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-03, maintainer) | |
 | GTK3 theme sync | `ublue-gtk3-theme-sync.service` (per user), `/usr/libexec/ublue-gtk3-theme-sync` | Adds | `ublue-os/bluefin:system_files/shared` | Keep (2026-12-03, maintainer): the host uses `adw-gtk3`; the package is decided in section 3 | Keeps GTK3 apps' light/dark theme matching GNOME |
@@ -177,10 +183,10 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 | Coredumps kept 5 days | `/usr/lib/tmpfiles.d/coredump.conf` | Adds | `ublue-os/main:sys_files` | Drop (2026-12-03, maintainer): Fedora's default keeps them 2 weeks | |
 | Hidden menu entries | `htop.desktop`, `nvtop.desktop` (and fish) hidden from the app grid; extra entries `discourse.desktop documentation.desktop noop.desktop system-update.desktop` | Changes, adds | `ublue-os/bluefin:17-cleanup.sh`, `system_files/shared` | Keep hiding `htop` and `nvtop`; drop Bluefin's extra entries (2026-12-03, maintainer). Fish's launcher stays hidden too | |
 | Firefox defaults | `/usr/share/ublue-os/firefox-config` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-03, maintainer) | |
-| Smart card access | polkit `org.debian.pcsc-lite.access_card.rules` | Adds | `ublue-os/bluefin:system_files/shared` | Keep the wheel rules, drop the `sssd` rules (2026-12-03, maintainer): YubiKey smart-card use (GPG, PIV) over SSH and RDP, where Fedora's default only allows local sessions | Maintainer wants YubiKey support kept for the future (2026-12-03) |
+| Smart card access | polkit `org.debian.pcsc-lite.access_card.rules` | Adds | `ublue-os/bluefin:system_files/shared` | Keep (2026-12-03, maintainer; Bluefin's file holds only the two wheel rules, and `sssd-pcsc.rules` is Fedora's own, from `sssd-common`, so nothing is removed): YubiKey smart-card use (GPG, PIV) over SSH and RDP, where Fedora's default only allows local sessions | Maintainer wants YubiKey support kept for the future (2026-12-03) |
 | udev rules for devices | `10-switch.rules 50-framework13-wakeup.rules 50-framework16.rules 50-steam-horipad-controller.rules 50-usb-realtek-net.rules 50-zsa.rules 60-arduino-mbed.rules 70-titan-key.rules 70-u2f.rules 70-wooting.rules 71-uinput-dev-early-creation.rules 88-neutron_hifi_dac.rules 90-apple-superdrive.rules 92-viia.rules` and controller rules `71-8bitdo-gdu.rules 71-alpha_imaging_technology_co-gdu.rules 71-astro_gaming-gdu.rules 71-betop-gdu.rules 71-bigscreen-gdu.rules 71-cypress_semiconductor_corp-gdu.rules 71-google-gdu.rules 71-hori-gdu.rules 71-htc-gdu.rules 71-logitech-gdu.rules 71-mad_catz-gdu.rules 71-microsoft-gdu.rules 71-nacon-gdu.rules 71-nintendo-gdu.rules 71-nvidia-gdu.rules 71-pdp-gdu.rules 71-personal_communication_systems_inc-gdu.rules 71-pid_codes-gdu.rules 71-powera-gdu.rules 71-raspberry_pi_ltd-gdu.rules 71-razer-gdu.rules 71-sony-gdu.rules 71-thrustmaster-gdu.rules 71-valve-gdu.rules 71-vkb_sim-gdu.rules 71-zeroplus_technology_corporation-gdu.rules` | Adds | `ublue-os/bluefin:system_files/shared` (replaces `ublue-os-udev-rules`) | Drop (2026-12-03, maintainer): YubiKeys are covered by systemd's `60-fido-id.rules` (in the VM) and the kept YubiKey packages; add gear rules when the gear arrives | Game controllers, security keys, Framework laptops, keyboards. Maintainer wants YubiKey support kept for the future (2026-12-03) |
 | greatlem0n's RDP polkit and udev rules | `90-remote-desktop-permissions.rules`, `90-wheel-hardware-access.rules` (ours, parked in `system_files/bluefin/`) | (ours) | `system_files/README.md` | Replace (2026-12-03, maintainer): a tighter polkit file in three groups (no password, password once, always ask) and a udev file with only the radio switch (rfkill) line. Built and retested over RDP and Guacamole in the zest VM in milestone 3. See "RDP rules: the plan and the path back" below | Only rfkill has a recorded problem behind it; the broad udev grants (disks, keyboards, USB, cameras, GPU, serial) arrived all at once in commit `5d93e46` (2026-01-02) with no recorded failure. The polkit file fixed real RDP prompts, but mostly mirrors Fedora's local rules without the "local" check, and its remote desktop rule has no session check at all |
-| Build noise | `/usr/lib/.build-id`, `/etc/alternatives/ld`, `/etc/alternatives/qtchooser-5`, `/etc/alternatives/qtchooser-default`, `/etc/alternatives-admindir/ld`, `qtchooser-5`, `qtchooser-default`, `/etc/selinux/targeted/active`, `semanage.read.LOCK`, `semanage.trans.LOCK`, `/usr/lib64/libonnxruntime.so.1`, `/usr/libexec/utempter`, `/usr/bin/grub2-switch-to-blscfg`, `systemd` 262.1 → 262.2 (`systemd systemd-container systemd-libs systemd-networkd systemd-oomd-defaults systemd-pam systemd-resolved systemd-shared systemd-sysusers systemd-udev`) | Changes | Comparison only | Drop (2026-12-03, maintainer) | Proposed: drop as not a choice (side effects of installing packages or a later build date). Listed so the coverage check accounts for them |
+| Build noise | `/usr/lib/.build-id`, `/etc/alternatives/ld`, `/etc/alternatives/qtchooser-5`, `/etc/alternatives/qtchooser-default`, `/etc/alternatives-admindir/ld`, `qtchooser-5`, `qtchooser-default`, `/etc/selinux/targeted/active`, `semanage.read.LOCK`, `semanage.trans.LOCK`, `/usr/lib64/libonnxruntime.so.1`, `/usr/libexec/utempter`, `/usr/bin/grub2-switch-to-blscfg`, `systemd` 262.1 → 262.2 (`systemd systemd-container systemd-libs systemd-networkd systemd-oomd-defaults systemd-pam systemd-resolved systemd-shared systemd-sysusers systemd-udev`) | Changes | Comparison only | Drop (2026-12-03, maintainer) | Side effects of installing packages or a later build date, not choices. Listed so the coverage check accounts for them |
 
 **TL;DR (decided 2026-12-03):** of Bluefin's small conveniences, zest keeps the faster animations, two default-app lines, the first-login wizard setting, `starship` and `open.sh`, the hidden `htop`/`nvtop` entries and the smart card rules for `wheel`; it keeps Fedora's `chsh` (Bluefin deletes it) and swaps in `vim-default-editor`. The RDP rules are tightened (below). The rest is dropped.
 
@@ -198,11 +204,21 @@ normal use.
 **The polkit file for zest.** Every rule that stays also requires an active
 session (`subject.active`), and `wheel`.
 
+**Fedora's own defaults for remote sessions** (checked with `pkaction` on the
+host, 2026-12-04, after the final review): polkit treats RDP, Guacamole and
+SSH sessions as "any", not "active". For those, remote desktop settings
+(`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`) and
+the Settings date and time panel (`org.gnome.controlcenter.datetime.configure`)
+are refused outright, with no prompt. Reboot, power off, hostname and
+system-wide network changes ask once and then remember the password a few
+minutes (`auth_admin_keep`). Flatpak `modify-repo` asks every time. So each
+group below is an explicit rule, never "no rule".
+
 | Group | Actions | Why |
 |---|---|---|
 | No password | Wi-Fi and Bluetooth on/off and joining networks (NetworkManager, `bluez`), app updates and update info (Flatpak `*-update`, `metadata-update`, `appstream-update`, `update-remote`), colour profiles (`colord`), keyboard and language (`locale1`) | Daily, low risk, the same as at the machine |
-| Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`timedate1`), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way) | Real system changes, done rarely |
-| Always ask (no rule; Fedora's default) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding app sources (Flatpak `modify-repo`), system-wide network changes (VPN, DNS, connections for all users), reboot and power off (`login1`) | Each changes who or what can reach the box |
+| Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`org.gnome.controlcenter.datetime.configure` for the Settings panel, `timedate1` behind it), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way) | Real system changes, done rarely |
+| Always ask (explicit `AUTH_ADMIN` rule) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding app sources (Flatpak `modify-repo`), system-wide network changes (VPN, DNS, connections for all users: NetworkManager `settings.modify.system`), reboot and power off (`login1`) | Each changes who or what can reach the box. Without the explicit rule, remote desktop settings would be refused and the rest only asked once |
 | Dropped | ModemManager (no modem), audio and RealtimeKit, suspend and hibernate | Added "preventively", never tied to a problem. Come back only if the retest shows one |
 
 The retest settles the exact NetworkManager actions: joining Wi-Fi must work
@@ -227,8 +243,12 @@ prompt or asks as the table says.
 **The path back, if something breaks:**
 
 1. **See what asked.** After typing the password, `journalctl -b -u polkit`
-   names the action that asked for it. For a device, the error usually names
-   the `/dev/` path.
+   names the action that asked for it. A refusal with no prompt logs
+   nothing, so for that add a temporary
+   `/etc/polkit-1/rules.d/00-log.rules` holding
+   `polkit.addRule(function(a, s) { polkit.log(a.id + " " + s); });`, try
+   again, read `journalctl -u polkit`, then delete the file. For a device,
+   the error usually names the `/dev/` path.
 2. **Fix it on the machine right away, no rebuild.** Put one narrow rule for
    that action in `/etc/polkit-1/rules.d/` (polkit picks it up on its own),
    or one device line in `/etc/udev/rules.d/` and run
@@ -243,8 +263,12 @@ prompt or asks as the table says.
    what failed and when (the old polkit file's "DISCOVERED" style), so every
    grant has a recorded reason. Delete the `/etc` copy after the update.
 5. **If an update breaks remote access completely:** SSH in and run
-   `sudo bootc rollback`, then reboot, or pick the previous entry in the boot
-   menu at the machine.
+   `sudo bootc rollback`, then reboot. The boot menu is the fallback only
+   with a monitor and keyboard plugged in, since the box normally has none.
+
+**At the host switch:** `sudo ostree admin config-diff | grep -E 'polkit|udev'`
+lists hand-made rules in `/etc`, which would carry old grants over to zest
+(plan, "Moving the host over").
 
 **TL;DR:** the RDP rules get tighter, not removed. No password for Wi-Fi,
 Bluetooth and app updates; one remembered password for installs, date and
@@ -257,8 +281,8 @@ narrow rule in `/etc`, then move it into the image with its reason.
 
 | Item | What it does | Bluefin adds / removes / changes | Source | Decision | Notes |
 |---|---|---|---|---|---|
-| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements), as an optional lane (2026-12-03, maintainer, option C): daily shell tools come from the image, Homebrew is for fast-moving tools (`codex`, Node versions) and trying things without a rebuild; nothing important depends on it | How it gets into zest is open for milestone 3 (copy the brew layer, or install it ourselves). Alternatives weighed: Homebrew for everything, no Homebrew, Nix, distrobox, version managers |
-| Homebrew automatic updates | `brew-update.service`, `brew-update.timer`, `brew-upgrade.service`, `brew-upgrade.timer` (off; uupd runs updates instead) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep, turned on (2026-12-03, maintainer): Homebrew's own upgrade timer replaces uupd's Homebrew step (if Homebrew stays, section 6) | Requirement: keep automatic updates; goes with the uupd decision |
+| Homebrew itself | `ghcr.io/ublue-os/brew` layer: `brew-setup.service`, `/usr/bin/brew-preinstall`, `/usr/libexec/brew-preinstall`, `brew-preinstall.service` (per user), presets `01-homebrew.preset` and `01-brew-preinstall.preset`, `/etc/profile.d/brew.sh`, `brew-bash-completion.sh`, `/etc/security/limits.d/30-brew-limits.conf`; the `15-brew-trust.sh` hook (dropped with ChairLift, section 5) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep (2026-12-01, requirements), as an optional lane (2026-12-03, maintainer, option C): daily shell tools come from the image, Homebrew is for fast-moving tools (`codex`, Node versions) and trying things without a rebuild; nothing important depends on it | How it gets into zest is open for milestone 3 (copy the brew layer, or install it ourselves). Alternatives weighed: Homebrew for everything, no Homebrew, Nix, distrobox, version managers |
+| Homebrew automatic updates | `brew-update.service`, `brew-update.timer`, `brew-upgrade.service`, `brew-upgrade.timer` (off; uupd runs updates instead) | Adds | `ublue-os/bluefin:Containerfile` (brew stage) | Keep, turned on (2026-12-03, maintainer): Homebrew's own upgrade timer replaces uupd's Homebrew step | Requirement: keep automatic updates; goes with the uupd decision |
 | Bluefin's Brewfiles | `/usr/share/ublue-os/homebrew`: `ai-tools artwork cli cncf experimental-ide fonts full-desktop ide k8s-tools swift system-dx-flatpaks system-flatpaks` | Adds | `ublue-os/bluefin:system_files/shared` | Drop Bluefin's (2026-12-03, maintainer) | greatlem0n-os's own Brewfiles (`custom/brew/`) carry over as optional lists, minus the tools that move into the image |
 
 **TL;DR (decided 2026-12-03):** Homebrew stays but becomes optional: the tools your shell depends on (`eza fzf zoxide gh shellcheck`) move into the image from Fedora's repos, and Homebrew keeps fast-moving tools and experiments, updated automatically. Bluefin's Brewfiles go; ours stay as optional lists. Still open for milestone 3: how Homebrew gets installed on zest.
@@ -292,8 +316,8 @@ narrow rule in `/etc`, then move it into the image with its reason.
 | GSConnect | `/usr/share/gnome-shell/extensions/gsconnect@andyholmes.github.io`, `nautilus-gsconnect`, `org.gnome.Shell.Extensions.GSConnect.metainfo.xml`, `/usr/libexec/installed-tests/gsconnect` | Adds | `ublue-os/bluefin:.gitmodules`, `04-packages.sh` | Drop (2026-12-04, maintainer): not turned on on the host | Phone integration (KDE Connect) |
 | Caffeine | `/usr/share/gnome-shell/extensions/caffeine@patapon.info` | Adds | `ublue-os/bluefin:.gitmodules` | Drop (2026-12-04, maintainer): not turned on on the host | Keeps the screen awake |
 | Gradia and Bazaar integration | `gradia-integration@alexandervanhee.github.io`, `bazaar-integration@kolunmi.github.io` | Adds | `ublue-os/bluefin:.gitmodules` | Drop (2026-12-04, maintainer): not turned on on the host | Screenshot tool and Bazaar hooks |
-| Extensions the host uses that Bluefin doesn't ship | Tailscale, Search Light, Alphabetical App Grid | (host) | Plan "Observed on the host" | Alphabetical App Grid: Keep per user (2026-12-02). Tailscale and Search Light: Drop (2026-12-04, maintainer): installed but not turned on on the host | The plan listed Tailscale and Search Light as in use; the host check (2026-12-03) found them off |
-| GNOME default settings | `/usr/share/glib-2.0/schemas/zz0-bluefin-modifications.gschema.override`; dconf `/etc/dconf/db/distro.d/01-bluefin-folders`, `02-bluefin-keybindings`, `03-bluefin-ptyxis-palette`, `04-bluefin-logomenu-extension`, `05-blur-my-shell-extension`, `06-bluefin-dash-to-dock-extension`, lock `01-bluefin-locked-settings`; `dconf-update.service` | Adds | `ublue-os/bluefin:system_files/shared`, `05-override-install.sh`, `17-cleanup.sh` | Replace (2026-12-04, maintainer): zest's own settings carry the Bluefin values the host uses today, so nothing changes at the switch. Desktop: weekday in the clock, minimise/maximise/close buttons, new windows centred, folders first in file pickers (GTK 3 and 4), the power button asks, no hot corner. One fixed workspace (`num-workspaces=1`, `dynamic-workspaces=false`; the maintainer uses a single workspace, Bluefin gave 4). Fonts and theme: Adwaita Sans (interface 11, documents 12, bold title bars), JetBrains Mono 11, `adw-gtk3`. Shortcuts: Super+D show desktop, Super+Tab switch apps, Alt+Tab switch windows (with Shift for backward), Super+Down restore, Super+E home folder, Ctrl+Alt+T terminal (`xdg-terminal-exec`), Ctrl+Shift+Esc Mission Center. Search: Bazaar and Calculator. Ptyxis: no bell, no session or window size restore. Dropped: GNOME Software settings and their locks, the open-any-terminal settings (not installed), the Alpaca and emoji picker shortcuts (apps not installed), the second terminal shortcut Ctrl+Alt+Return, and Bluefin's favourites, extension list, app folders, wallpaper, Logo Menu, dock, blur and Ptyxis palette defaults | Zest has its own override (`zz0-greatlem0n-os.gschema.override`) with only the extensions turned on. Of Bluefin's 76 keys, the maintainer changed 41 personally; those live in `~/.config/dconf/user` and carry over on their own. Shortcuts that run commands are dconf files, not the gschema override (relocatable schemas). Also kept (2026-12-04, maintainer): "app not responding" after 20 seconds instead of GNOME's 5 (`check-alive-timeout`, helps over laggy RDP) and subpixel font smoothing (`font-antialiasing=rgba`, today's look) |
+| Extensions the host uses that Bluefin doesn't ship | Tailscale, Search Light, Alphabetical App Grid | (host) | Plan "Observed on the host" | Alphabetical App Grid: Keep per user (2026-12-02). Tailscale and Search Light: Drop (2026-12-04, maintainer): not installed on the host; only stale entries in its enabled-extensions list | The plan listed Tailscale and Search Light as in use; the host check (2026-12-03) found them off, and the final review (2026-12-04) found they aren't installed at all |
+| GNOME default settings | `/usr/share/glib-2.0/schemas/zz0-bluefin-modifications.gschema.override`; dconf `/etc/dconf/db/distro.d/01-bluefin-folders`, `02-bluefin-keybindings`, `03-bluefin-ptyxis-palette`, `04-bluefin-logomenu-extension`, `05-blur-my-shell-extension`, `06-bluefin-dash-to-dock-extension`, lock `01-bluefin-locked-settings`; `dconf-update.service` | Adds | `ublue-os/bluefin:system_files/shared`, `05-override-install.sh`, `17-cleanup.sh` | Replace (2026-12-04, maintainer): zest's own settings carry the Bluefin values the host uses today, so nothing changes at the switch. Desktop: weekday in the clock, minimise/maximise/close buttons, new windows centred, folders first in file pickers (GTK 3 and 4), the power button asks, no hot corner. One fixed workspace (`num-workspaces=1`, `dynamic-workspaces=false`; the maintainer uses a single workspace, Bluefin gave 4). Fonts and theme: Adwaita Sans (interface 11, documents 12, bold title bars), JetBrains Mono 11, `adw-gtk3`. Shortcuts: Super+D show desktop, Super+Tab switch apps, Alt+Tab switch windows (with Shift for backward), Super+Down restore, Super+E home folder, Ctrl+Alt+T terminal (`xdg-terminal-exec`), Ctrl+Shift+Esc Mission Center. Search: Bazaar and Calculator. Ptyxis: no bell, no session or window size restore. Dropped: GNOME Software settings and their locks, the open-any-terminal settings (not installed), the Alpaca and emoji picker shortcuts (apps not installed), the second terminal shortcut Ctrl+Alt+Return, and Bluefin's favourites, extension list, app folders, wallpaper and Ptyxis palette defaults. Undecided (found by the final review, 2026-12-04; waiting for the maintainer): Bluefin's dock, blur and Logo Menu values the maintainer never set themselves (no overview at login, running-app dots, dock theme and transparency, popup blur off, Logo Menu's Terminal, System Monitor and Software buttons) | Zest has its own override (`zz0-greatlem0n-os.gschema.override`) with only the extensions turned on. Of Bluefin's 76 keys, the maintainer changed 29 personally (not 41, as first counted; corrected 2026-12-04); those live in `~/.config/dconf/user` and carry over on their own. Logo Menu's settings use the schema ID `org.gnome.shell.extensions.logo-menu` (lower case; Bluefin's override names `Logo-menu`, which doesn't match, so its values only came from dconf). Fedora's Logo Menu has no `show-power-option`, `show-gamemode` or `show-distroshelf` keys (those are Bluefin's fork). Its own defaults are `gnome-terminal`, `gnome-software` and `gnome-system-monitor`, none of which zest has. Shortcuts that run commands are dconf files, not the gschema override (relocatable schemas). Also kept (2026-12-04, maintainer): "app not responding" after 20 seconds instead of GNOME's 5 (`check-alive-timeout`, helps over laggy RDP) and subpixel font smoothing (`font-antialiasing=rgba`, today's look) |
 
 **TL;DR (decided 2026-12-04):** AppIndicator joins the three main extensions; GSConnect, Caffeine, Gradia, Bazaar integration, Tailscale and Search Light are dropped (none are on). zest carries the Bluefin settings the host lives on (desktop, fonts, shortcuts, search, Ptyxis), with one workspace instead of 4. Also kept: the 20-second "not responding" wait and subpixel font smoothing.
 
@@ -305,7 +329,7 @@ narrow rule in `/etc`, then move it into the image with its reason.
 | Wallpapers | `/usr/share/backgrounds` (Bluefin sets), `11-bluefin.xml` | Adds | `ublue-os/bluefin:Containerfile` (wallpapers stage), `05-override-install.sh` | Drop (2026-12-04, maintainer) | The host's wallpaper is the maintainer's own file in `~/.local/share/backgrounds`, so it carries over |
 | Logos and icons | `/usr/share/ublue-os/bluefin-logos`, `/usr/share/icons/hicolor` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-04, maintainer) | |
 | User pictures | `/usr/share/pixmaps/faces` replaced with Bluefin's | Changes | `ublue-os/bluefin:05-override-install.sh` | Drop (2026-12-04, maintainer) | The host's user picture is its own copy in `/var/lib/AccountsService/icons`, so it carries over |
-| fastfetch | `/usr/share/ublue-os/fastfetch.jsonc`, `/etc/ublue-os/fastfetch.json`, `/usr/bin/ublue-fastfetch`, `/etc/profile.d/ublue-fastfetch.sh`, `/usr/share/ublue-os/fastfetch-user-count` | Adds | `ublue-os/bluefin:system_files/shared` | Replace (2026-12-02, plan "Requirements") | Stock fastfetch; Fedora's logo instead of Silverblue's, built later (was the plan's taste item: ship `/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` plus the `fastfetch --gen-config` module list) |
+| fastfetch | `/usr/share/ublue-os/fastfetch.jsonc`, `/etc/ublue-os/fastfetch.json`, `/usr/bin/ublue-fastfetch`, `/etc/profile.d/ublue-fastfetch.sh`, `/usr/share/ublue-os/fastfetch-user-count` | Adds | `ublue-os/bluefin:system_files/shared` | Replace (2026-12-02, plan "Requirements") | Stock fastfetch; Fedora's logo instead of Silverblue's, built later (was the plan's taste item: ship `/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` plus the `fastfetch --gen-config` module list). A `~/.config/fastfetch/config.jsonc` from dotfiles overrides `/etc/xdg`, so check dotfiles first |
 | Welcome message (MOTD) | `/usr/share/ublue-os/motd`, `/usr/bin/ublue-motd`, `/etc/profile.d/ublue-motd.sh` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-01, requirements) | |
 
 **TL;DR (decided 2026-12-04):** all of Bluefin's artwork is dropped and zest keeps Fedora's logos. Your wallpaper and user picture are your own files and carry over. fastfetch goes stock with the Fedora logo; the welcome message is dropped.
@@ -323,7 +347,7 @@ different is listed. Decisions: maintainer, 2026-12-04.
 
 | Technique | What it does | Where in finpilot | This repo today | Recommendation | Decision |
 |---|---|---|---|---|---|
-| Build in separate steps | Packages, files and cleanup are separate `RUN` steps, so a config change doesn't redo the package layer | `Containerfile` | `Containerfile.zest` runs everything in one step: any config change rebuilds every package, and the update re-downloads that whole layer | adopt | Adopt, milestone 3 |
+| Build in separate steps | Packages, files and cleanup are separate `RUN` steps, so a config change doesn't redo the package step | `Containerfile` | `Containerfile.zest` runs everything in one step: any config change rebuilds every package | adopt | Adopt, milestone 3: faster local rebuilds. Smaller updates are not guaranteed: finpilot gets those from a CI layer cache and rechunking, so measure zest's update size before claiming it |
 | Strict image check | `bootc container lint --fatal-warnings` | `Containerfile` | `bootc container lint` (warnings scroll past) | adopt | Adopt, milestone 3 |
 | Retry the build | 3 tries, 5 minutes apart (`nick-fields/retry`) | `build-image.yml` | No retry | adopt | Adopt, CI phase (already decided 2026-12-03, plan "CI") |
 | Wait before trusting new GitHub Actions | Renovate merges third-party Actions updates only once the release is 3 days old | `renovate.json` | Merged right away | adopt | Adopt, CI phase: time for a compromised update to be spotted before it runs in the build that holds the signing key |
@@ -337,7 +361,7 @@ different is listed. Decisions: maintainer, 2026-12-04.
 | Bluefin's shared CI actions and `common` layer | `projectbluefin/actions` for every build step; `ghcr.io/projectbluefin/common` copied into the image | `build-image.yml`, `Containerfile` | Our own steps | skip | Skip: would tie the build back to Bluefin |
 | Software inventory (SBOM) and release pages | A package list bound to each image digest; GitHub releases | `build-image.yml`, `release-from-build.yml` | None | skip | Skip: built for a public image with many users; `rpm-ostree db diff` shows what changed |
 | Alert issue when the build fails | Opens or reopens an issue on a failed main build | `ci-alert.yml` | None | skip | Skip: GitHub emails failed scheduled runs, and the PC keeps the last good image |
-| Test suite | About 40 `bats` files testing the template's own Justfile, scripts and workflows | `tests/`, `unit-tests.yml` | `build/zest/99-checks.sh` checks the image itself | skip | Skip |
+| Test suite | 27 `bats` files (372 tests) testing the template's own Justfile, scripts and workflows | `tests/`, `unit-tests.yml` | `build/zest/99-checks.sh` checks the image itself | skip | Skip |
 | No optional packages anywhere | `install_weak_deps=0` for every install | `Containerfile` | Used per install where it helps (`30-gnome-extensions.sh`) | skip | Skip: could silently drop helpers, printing pieces included |
 | The rest | Containerfile linter (hadolint), AI agent skill files (`.agents/`), Artifact Hub listing, issue templates | various | None | skip | Skip |
 
@@ -358,7 +382,7 @@ are skipped.
 
 Every Keep and Replace row and every adopted finpilot technique, in the order
 to build them. Foundation first, so each step stands on finished ones; look
-and feel last but one step after RDP, so it can be judged the way the box is
+and feel come after RDP works, so they can be judged the way the box is
 really used. "Built in milestone 1" items only need a check that they still
 work after the build is split into steps. Each step: build, boot the VM,
 `99-checks.sh` passes, commit.
@@ -402,13 +426,15 @@ work after the build is split into steps. Each step: build, boot the VM,
 
 ### 3. Packages
 
-12. **Already in zest** and **Already ours** (VS Code, cloudflared, Claude
-    Desktop): check only.
+12. **Already in zest** and **Already ours** (`zsh fish tmux rclone`, plus
+    our VS Code, cloudflared and Claude Desktop scripts): check only.
 13. **Hardware and peripherals**, **Network and enterprise login**,
     **Developer and command-line tools**, **Compatibility and small tools**:
     the kept troubleshooting kit and tools, plus the "Also agreed" additions
     (`eza fzf zoxide gh ShellCheck`, `strace iotop`, `python3-devel`). Remove
-    `gnome-system-monitor` (System Monitor and Help).
+    `gnome-system-monitor` (System Monitor and Help). Turn
+    `lm_sensors.service` off (Hardware sensors, section 2): Fedora's preset
+    turns it on with the package.
 14. **Security keys and smart cards**: before the smart card rules in step 19.
 15. **Desktop helpers** and **Fonts and input methods** (pick the Nerd Font
     symbols' source): before the GNOME settings that name `adw-gtk3` and

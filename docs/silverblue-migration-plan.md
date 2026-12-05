@@ -271,8 +271,10 @@ changes. A new image name would need its own policy entry.
     `system_files/zest/usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override`
     (Fedora's own `background-logo` stays on). All three are in Fedora 45 with
     the same IDs as the host's, so settings carry over. Logo Menu is the
-    upstream project, not Bluefin's fork. AppIndicator, Tailscale and Search
-    Light are left out; Alphabetical App Grid stays a per-user install.
+    upstream project, not Bluefin's fork. AppIndicator was left out of
+    milestone 1 and is Keep since 2026-12-04 (inventory section 9);
+    Tailscale and Search Light are dropped; Alphabetical App Grid stays a
+    per-user install.
     Blur my Shell and Logo Menu recommend GNOME's Extensions app, so they're
     installed without recommended packages; the maintainer prefers Extension
     Manager, which always installs like Bazaar.
@@ -296,7 +298,8 @@ changes. A new image name would need its own policy entry.
   SSD mount, Homebrew, Flatpaks, container databases and the backup setup.
 - **Check afterwards:**
   - `/etc` keeps hand-edited files, so Bluefin leftovers can linger.
-  - Exactly one update mechanism runs (uupd vs `bootc-fetch-apply-updates`).
+  - Exactly one update mechanism runs: zest's own update services, not
+    uupd.
   - Group memberships are correct.
   - Every service is back up.
 - **Rollback:** the Bluefin deployment stays as the previous boot entry.
