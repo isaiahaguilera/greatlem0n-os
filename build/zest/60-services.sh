@@ -25,4 +25,16 @@ systemctl enable greatlem0n-update-system.timer greatlem0n-update-flatpak.timer
 # off in Fedora's presets today; this keeps it that way if a preset changes.
 systemctl disable bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
 
+###############################################################################
+# Recovery
+###############################################################################
+# After an update merges /etc, rebuild the crypto-policy files from the
+# merged config (copied from ublue-os/main until Fedora's base image ships its
+# own: system_files/zest/usr/lib/systemd/system/bootc-update-crypto-policies.service).
+# The CA trust store needs nothing here: the base image has done that itself
+# since 45.20261205 (atomic-update-ca-trust.service), and a second copy races it.
+# The emergency-shell generator needs no enabling: systemd runs everything in
+# /usr/lib/systemd/system-generators/.
+systemctl enable bootc-update-crypto-policies.service
+
 echo "Zest services complete!"

@@ -115,6 +115,18 @@ require_only_keys() {
     done < <(rpm -qa gpg-pubkey --qf '%{SUMMARY}\n')
 }
 
+# forbid_owned PATH... : no package owns the path. For files zest copies from
+# upstream until Fedora ships them: when a package starts shipping one, this
+# fails so zest's copy gets dropped instead of silently overriding Fedora's
+forbid_owned() {
+    local path owner
+    for path in "$@"; do
+        if owner="$(rpm -qf "$path" 2>/dev/null)"; then
+            fail "now shipped by $owner, drop zest's copy: $path"
+        fi
+    done
+}
+
 ###############################################################################
 # --- Task 2: skeleton ---
 ###############################################################################
@@ -284,6 +296,24 @@ grep -qx 'ExecStart=/usr/bin/bootc upgrade' /usr/lib/systemd/system/greatlem0n-u
 if grep -q -- '^ExecStart=.*--apply' /usr/lib/systemd/system/greatlem0n-update-*.service 2>/dev/null; then
     fail "an update service applies the update (reboots)"
 fi
+
+###############################################################################
+# --- Milestone 3: recovery (system_files/zest, build/zest/60-services.sh) ---
+###############################################################################
+# After an update merges /etc, rebuild the CA trust store (Fedora's own unit,
+# in the base image since 45.20261205) and the crypto-policy files (copied
+# from ublue-os/main; Fedora bootc MR 663). Never both CA units: they race
+require_file /usr/lib/systemd/system/atomic-update-ca-trust.service
+forbid_file /usr/lib/systemd/system/bootc-update-ca-trust.service
+require_enabled bootc-update-crypto-policies.service
+if compgen -G '/usr/lib/systemd/system/atomic-update-crypto*' >/dev/null; then
+    fail "Fedora now ships its own crypto-policies refresh: drop bootc-update-crypto-policies.service"
+fi
+# Emergency and rescue shells work with root locked (from fedora-coreos-config)
+[[ -x /usr/lib/systemd/system-generators/coreos-sulogin-force-generator ]] ||
+    fail "not executable: /usr/lib/systemd/system-generators/coreos-sulogin-force-generator"
+forbid_owned /usr/lib/systemd/system/bootc-update-crypto-policies.service \
+    /usr/lib/systemd/system-generators/coreos-sulogin-force-generator
 
 ###############################################################################
 # Result

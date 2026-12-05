@@ -426,6 +426,11 @@ work after the build is split into steps. Each step: build, boot the VM,
    the VM should update itself from now on, as the PC will.
 8. **bootc /etc-merge repair services** and **Emergency shell with a locked
    root**: recovery paths, before anything can need them.
+   **Built 2026-12-05:** Fedora's base image ships its own CA trust refresh
+   since 45.20261205 (`atomic-update-ca-trust.service`), which raced the
+   copied `bootc-update-ca-trust.service` at boot, so zest keeps only the
+   crypto-policies copy (the build fails once Fedora ships that one too).
+   The emergency-shell generator is a pinned copy from fedora-coreos-config.
 9. **Tailscale** and **First-boot and first-login setup** (set the user as
    Tailscale operator; the GnuPG smart card line): the package, its service,
    and the two setup jobs together.
