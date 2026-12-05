@@ -46,4 +46,15 @@ systemctl enable bootc-update-crypto-policies.service
 # enabled with its package in build/zest/35-tailscale.sh.
 systemctl enable greatlem0n-tailscale-operator.service
 
+###############################################################################
+# Podman
+###############################################################################
+# podman-auto-update.timer (Fedora's, from podman) on for every user, so
+# quadlets labelled io.containers.autoupdate get new images daily. Bluefin
+# did the same (build_files/base/17-cleanup.sh).
+systemctl --global enable podman-auto-update.timer
+
+# The fstrim and mcelog fixes are drop-ins that need no enabling:
+# system_files/zest/usr/lib/systemd/system/{fstrim,mcelog}.service.d/
+
 echo "Zest services complete!"

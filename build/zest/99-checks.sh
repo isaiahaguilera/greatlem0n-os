@@ -335,6 +335,16 @@ else
 fi
 
 ###############################################################################
+# --- Milestone 3: Podman and service fixes (system_files/zest, build/zest/60-services.sh) ---
+###############################################################################
+# Quadlets labelled for auto-update get updated, for every user
+systemctl --global is-enabled --quiet podman-auto-update.timer 2>/dev/null ||
+    fail "podman-auto-update.timer not on for users"
+# fstrim on image-based roots, and mcelog skipping CPUs it doesn't support
+require_file /usr/lib/systemd/system/fstrim.service.d/workaround-no-root-trim.conf \
+    /usr/lib/systemd/system/mcelog.service.d/skip-unsupported-cpu.conf
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
