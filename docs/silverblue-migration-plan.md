@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. The rest of the plan is still a draft.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Next: milestone 3, building the Keep and Replace items in the VM in that order (planned first, started on the maintainer's go-ahead). The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---

@@ -6,15 +6,10 @@ replaces or drops. Milestone 2 of the
 [migration plan](silverblue-migration-plan.md); design in
 [the spec](superpowers/specs/2026-12-03-bluefin-inventory-design.md).
 
-**Status (2026-12-03): Stage 2, review.** The raw list is complete (every
-item the image comparison found is listed). Rows with a decision carry
-its date and where it was made. Empty Decision cells are reviewed with the
-maintainer in five parts, foundation first: (1) repos and keys,
-(2) services and updates, (3) packages added and removed, (4) config files
-and scripts, (5) Homebrew, Flatpaks, ujust, GNOME and branding. In each,
-rows that follow from an earlier decision come as one batch, "do you use
-it?" rows are answered from the host check below, and real choices come
-one at a time.
+**Status (2026-12-04): done.** Every item the image comparison found has a
+decision signed off by the maintainer, with its date (reviewed in five parts,
+foundation first, 2026-12-03 to 2026-12-04). The finpilot review is below, and
+"Build order for milestone 3" at the end is the build list for milestone 3.
 
 ## How this list was built
 
@@ -361,4 +356,113 @@ are skipped.
 
 ## Build order for milestone 3
 
-Not started.
+Every Keep and Replace row and every adopted finpilot technique, in the order
+to build them. Foundation first, so each step stands on finished ones; look
+and feel last but one step after RDP, so it can be judged the way the box is
+really used. "Built in milestone 1" items only need a check that they still
+work after the build is split into steps. Each step: build, boot the VM,
+`99-checks.sh` passes, commit.
+
+### 0. Build structure
+
+1. **Build in separate steps** (finpilot): packages, then files, then
+   cleanup, each its own step in `Containerfile.zest`. First, because every
+   later item lands in this structure, and config changes stop re-downloading
+   the package layer.
+2. **Strict image check** (finpilot): `bootc container lint --fatal-warnings`,
+   so warnings from every later step fail the build.
+
+### 1. Foundation: repos, keys, what's removed
+
+3. **Package signing keys**: only the keys of repos zest uses. Repos come
+   before packages.
+4. **negativo17 `fedora-multimedia` repo and codec builds**, **Container
+   signature policy**, **GNOME Software** (Bazaar instead), **Fedora's
+   wallpaper logo extension**: built in milestone 1; check only.
+5. **Extra codec libraries**: add `intel-vaapi-driver` (the other three are
+   already there).
+6. **Browser defaults**: Fedora's packages stay; nothing to remove. Recorded
+   here so a later cleanup doesn't remove them.
+
+### 2. Services and updates
+
+7. **uupd (system, Flatpak, Homebrew and distrobox updates)** and **Staged
+   OS updates**: zest's own services, all automatic at 4 am, with
+   `zest update`, `zest toggle-updates` and the battery check. Early, because
+   the VM should update itself from now on, as the PC will.
+8. **bootc /etc-merge repair services** and **Emergency shell with a locked
+   root**: recovery paths, before anything can need them.
+9. **Tailscale** and **First-boot and first-login setup** (set the user as
+   Tailscale operator; the GnuPG smart card line): the package, its service,
+   and the two setup jobs together.
+10. **Podman container auto-update** (timer on for every user), **GTK3 theme
+    sync**, **Service drop-ins** (fstrim, mcelog).
+11. **smartmontools**, **Flatpak install at boot**, **Flathub instead of
+    Fedora's Flatpak remote**: built in milestone 1; check only.
+
+### 3. Packages
+
+12. **Already in zest** and **Already ours** (VS Code, cloudflared, Claude
+    Desktop): check only.
+13. **Hardware and peripherals**, **Network and enterprise login**,
+    **Developer and command-line tools**, **Compatibility and small tools**:
+    the kept troubleshooting kit and tools, plus the "Also agreed" additions
+    (`eza fzf zoxide gh ShellCheck`, `strace iotop`, `python3-devel`). Remove
+    `gnome-system-monitor` (System Monitor and Help).
+14. **Security keys and smart cards**: before the smart card rules in step 19.
+15. **Desktop helpers** and **Fonts and input methods** (pick the Nerd Font
+    symbols' source): before the GNOME settings that name `adw-gtk3` and
+    JetBrains Mono.
+16. **Shell prompt and aliases**: `starship` from its GitHub release with a
+    checksum, tracked by Renovate; `open.sh`; zest's fish files;
+    `vim-default-editor` in place of `nano-default-editor`; keep `chsh`, with
+    a build check that fails if fish or zsh goes missing. Then try
+    `chsh -s /usr/bin/fish` in the VM.
+17. **Homebrew itself** (decide first: copy `ghcr.io/ublue-os/brew` as
+    finpilot does, or install it ourselves) and **Homebrew automatic
+    updates**: last among packages, since it's the optional lane and its
+    timer joins the update services from step 7.
+
+### 4. Config files and remote access
+
+18. **greatlem0n's RDP polkit and udev rules**: the three-group polkit file
+    and the rfkill-only udev rule, then the RDP and Guacamole retest in the
+    VM. First in this group: the VM becomes reachable the way the PC is,
+    and the rest of milestone 3 is tested that way.
+19. **Smart card access** (wheel rules), after step 14's packages.
+20. **Faster GNOME animations**, **Default apps** (PDF → Papers,
+    `.flatpakref` → Bazaar), **First-login wizard**, **Hidden menu entries**
+    (`htop`, `nvtop`, fish).
+21. **ujust**: the `zest` recipes `zest bios` and `zest toggle-updates` (the
+    second ships with step 7).
+
+### 5. Apps
+
+22. **Bazaar installed at boot**, **Flathub remote**, **Full app list**:
+    built in milestone 1; check only.
+
+### 6. Look and feel
+
+23. **Dash to Dock, Blur my Shell, Logo Menu**: built in milestone 1; check
+    only. **AppIndicator**: add `gnome-shell-extension-appindicator`, on by
+    default.
+24. **GNOME default settings**: the desktop, workspace, font, shortcut,
+    search and Ptyxis values the PC uses today, the 20-second wait and
+    subpixel smoothing. **Extensions the host uses that Bluefin doesn't
+    ship**: Alphabetical App Grid stays a per-user install; nothing to build.
+25. **fastfetch**: stock, with Fedora's logo.
+26. Then new taste ideas, tried in the VM.
+
+### After milestone 3: the CI phase
+
+27. **Third-party sites blocking builds** / **Retry the build** (finpilot):
+    retries with a wait.
+28. **Wait before trusting new GitHub Actions**, **Fedora major versions
+    wait**, **Safe pre-commit Brewfile check**, **Build summary** (finpilot),
+    with the plan's CI items (`build-zest.yml`, the two validation fixes,
+    gating zest digest bumps, the `:stable` sanity check).
+
+**TL;DR:** build structure first (steps, strict check), then repos and keys,
+then the update services so the VM updates itself, then packages, then
+remote access (RDP with the new rules, retested), then the rest of the
+config, then look and feel. CI improvements follow in the CI phase.
