@@ -1,0 +1,13 @@
+# Runs greatlem0n-update-system.service at 4 am, or at the next boot if the
+# PC was off then (Persistent=true).
+# Installed as /usr/lib/systemd/system/greatlem0n-update-system.timer, enabled
+# in build/zest/60-services.sh; `zest toggle-updates` turns it off and on.
+[Unit]
+Description=Stage the next greatlem0n-os image daily at 4 am
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -245,7 +245,7 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
 require_file /usr/bin/zest
 [[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
-    for recipe in install-flatpaks tailscale-exit-node toggle-sudo; do
+    for recipe in install-flatpaks tailscale-exit-node toggle-sudo update toggle-updates; do
         # --summary lists names on one line; match whole names only
         grep -qxF -- "$recipe" < <(tr ' ' '\n' <<<"$zest_recipes") || fail "zest recipe missing: $recipe"
     done
@@ -264,6 +264,26 @@ require_pkg intel-vaapi-driver
 require_only_keys '^Fedora \(45\)' '^Simone Caronni \(negativo17\.org\)' \
     '^scottames_ghostty ' '^Microsoft \(Release signing\)' \
     '^CloudFlare Software Packaging' '^Claude Desktop Debian '
+
+###############################################################################
+# --- Milestone 3: updates (system_files/zest/usr/lib/systemd/system/greatlem0n-update-*, build/zest/60-services.sh) ---
+###############################################################################
+# zest's replacement for uupd: stage the system image and update Flatpaks at
+# 4 am, never on battery, never a reboot
+require_enabled greatlem0n-update-system.timer greatlem0n-update-flatpak.timer
+# Fedora's own updaters stay off: bootc-fetch-apply-updates reboots by itself
+require_disabled bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
+for unit in greatlem0n-update-system greatlem0n-update-flatpak; do
+    grep -qx 'ConditionACPower=true' "/usr/lib/systemd/system/$unit.service" 2>/dev/null ||
+        fail "$unit.service runs on battery (or is missing)"
+    grep -qx 'OnCalendar=\*-\*-\* 04:00:00' "/usr/lib/systemd/system/$unit.timer" 2>/dev/null ||
+        fail "$unit.timer isn't at 4 am (or is missing)"
+done
+grep -qx 'ExecStart=/usr/bin/bootc upgrade' /usr/lib/systemd/system/greatlem0n-update-system.service 2>/dev/null ||
+    fail "greatlem0n-update-system.service must stage with plain 'bootc upgrade'"
+if grep -q -- '^ExecStart=.*--apply' /usr/lib/systemd/system/greatlem0n-update-*.service 2>/dev/null; then
+    fail "an update service applies the update (reboots)"
+fi
 
 ###############################################################################
 # Result

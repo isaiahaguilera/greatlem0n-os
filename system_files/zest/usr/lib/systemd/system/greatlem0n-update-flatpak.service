@@ -1,0 +1,16 @@
+# Update the system-wide Flatpak apps and runtimes.
+#
+# zest's replacement for Bluefin's uupd (inventory section 2). Skipped on
+# battery. Installed as /usr/lib/systemd/system/greatlem0n-update-flatpak.service,
+# run by greatlem0n-update-flatpak.timer (enabled in build/zest/60-services.sh).
+# Run it now with `zest update` (custom/zest/zest-only/updates.just).
+[Unit]
+Description=Update system Flatpaks
+Documentation=man:flatpak-update(1)
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --system --noninteractive -y

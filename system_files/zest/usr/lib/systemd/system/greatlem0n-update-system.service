@@ -1,0 +1,18 @@
+# Download and stage the next system image; never reboots.
+#
+# zest's replacement for Bluefin's uupd (inventory section 2): the update is
+# applied at the next reboot, which the maintainer chooses. Plain
+# `bootc upgrade` only stages (never --apply). Skipped on battery.
+# Installed as /usr/lib/systemd/system/greatlem0n-update-system.service,
+# run by greatlem0n-update-system.timer (enabled in build/zest/60-services.sh).
+# Run it now with `zest update` (custom/zest/zest-only/updates.just).
+[Unit]
+Description=Stage the next greatlem0n-os image (no reboot)
+Documentation=man:bootc-upgrade(8)
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bootc upgrade

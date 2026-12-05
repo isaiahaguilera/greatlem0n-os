@@ -49,7 +49,7 @@
 │   ├── flatpaks/        # Flatpak preinstall (GUI apps, post-first-boot)
 │   │   ├── default.preinstall    # Default GUI apps (INI format)
 │   │   └── README.md             # Flatpak documentation
-│   └── zest/            # Recipes for the zest command (*.just), built into /usr/bin/zest by 02
+│   └── zest/            # Recipes for the zest command (*.just), built into /usr/bin/zest by 02; zest-only/ is appended on :zest only
 ├── docs/                 # Maintainer research and decision write-ups (not built into the image)
 │   ├── next-base-image.md          # Options after Bluefin Classic (Dakota, Utah, Silverblue + parts)
 │   ├── proton-apps-plan.md          # Parked plan: Proton Mail Bridge + Lumo in the image
@@ -891,6 +891,9 @@ brew install package-name
 `:zest` is our own image on vanilla Fedora Silverblue 45 (`Containerfile.zest`), built next to the Bluefin-based `:stable` until it replaces it. Milestone 3 builds the Bluefin replacements into it: design in `docs/superpowers/specs/2026-12-04-zest-fill-in-design.md`, decisions per item in `docs/bluefin-inventory.md`. This section says how things work now; history and decisions go in those docs.
 
 - **Build steps:** `Containerfile.zest` runs `build/zest/build.sh` three times, one RUN step each: `packages` (zest scripts `1x`–`3x`, then shared `04 11 12 13`, then `90-cleanup.sh`; mounts only `build/`), `config` (copy `system_files/zest/`, shared `02`, zest scripts `4x`–`8x`, compile GNOME schemas) and `check` (`99-checks.sh`). Then `bootc container lint --fatal-warnings`, so lint warnings fail the build. Number new zest scripts by phase: `1x`–`3x` install packages, `4x`–`8x` place config and enable services (their unit files exist by then). A change that leaves `build/` alone reuses the cached package step: a config-only update is a few hundred kB instead of gigabytes.
+- **Updates:** `greatlem0n-update-system.timer` stages the next image with `bootc upgrade` (never a reboot) and `greatlem0n-update-flatpak.timer` updates system Flatpaks, both at 4 am and skipped on battery (`system_files/zest/usr/lib/systemd/system/`, enabled in `build/zest/60-services.sh`). `zest update` runs both now, `zest toggle-updates` turns every `greatlem0n-update-*.timer` off or on. Fedora's `bootc-fetch-apply-updates.timer` (it reboots) stays off.
+- **Zest-only recipes** go in `custom/zest/zest-only/*.just`; `build/zest/45-zest-recipes.sh` appends them to `/usr/bin/zest`. The shared build reads only `custom/zest/*.just`, so `:stable` never gets them.
+- **Our own units and helpers are named `greatlem0n-*`.**
 - **Test a build:** `just build-zest` (fails if `build/zest/99-checks.sh` fails), then `just zest-vm-update`, which copies the image into the VM `greatlem0n-zest` over SSH, updates it with bootc, reboots it and shows `bootc status`. A round takes about 2 minutes. Undo one in the VM with `sudo bootc rollback` and a reboot.
 
 ## Project Vision & Modular Migration
