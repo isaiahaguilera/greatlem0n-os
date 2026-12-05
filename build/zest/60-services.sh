@@ -38,6 +38,14 @@ systemctl disable bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
 systemctl enable bootc-update-crypto-policies.service
 
 ###############################################################################
+# Sensors
+###############################################################################
+# Fedora's preset turns lm_sensors.service on with the lm_sensors package
+# (build/zest/20-tools.sh); zest keeps only the sensors command: the CPU
+# sensor loads by itself (inventory section 2, Hardware sensors)
+systemctl disable lm_sensors.service
+
+###############################################################################
 # Tailscale
 ###############################################################################
 # Once, after tailscaled starts: make the admin user Tailscale's operator

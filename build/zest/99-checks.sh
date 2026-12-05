@@ -356,6 +356,31 @@ require_file /usr/lib/systemd/system/fstrim.service.d/workaround-no-root-trim.co
     /usr/lib/systemd/system/mcelog.service.d/skip-unsupported-cpu.conf
 
 ###############################################################################
+# --- Milestone 3: kept packages (build/zest/20-tools.sh; inventory section 3) ---
+###############################################################################
+require_pkg lm_sensors lshw evtest powertop nvtop \
+    pam_yubico pamu2fcfg yubikey-manager openssh-askpass \
+    tcpdump traceroute net-tools \
+    gcc-c++ setools-console htop vim-enhanced \
+    zenity adw-gtk3-theme qadwaitadecorations-qt5 libappindicator-gtk3 \
+    libayatana-appindicator-gtk3 xdg-native-messaging-proxy xdg-terminal-exec \
+    flatpak-spawn \
+    jetbrains-mono-fonts-all \
+    libxcrypt-compat lsb_release dbus-tools \
+    eza fzf zoxide gh ShellCheck strace iotop-c python3-devel \
+    vim-default-editor
+forbid_pkg nano-default-editor gnome-system-monitor
+# Fedora's preset turns the sensors service on with lm_sensors; zest keeps
+# only the sensors command (inventory section 2, Hardware sensors)
+require_disabled lm_sensors.service
+# Login shells: chsh stays (Bluefin deletes it), so fish and zsh must stay too
+command -v chsh >/dev/null || fail "chsh missing"
+for shell in /usr/bin/fish /usr/bin/zsh; do
+    [[ -x "$shell" ]] || fail "login shell missing: $shell"
+    grep -qx "$shell" /etc/shells || fail "not in /etc/shells: $shell"
+done
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
