@@ -392,6 +392,17 @@ grep -q '^SymbolsNerdFont' <<<"$(fc-match 'Symbols Nerd Font' 2>/dev/null)" ||
     fail "fontconfig doesn't find Symbols Nerd Font"
 
 ###############################################################################
+# --- Milestone 3: GTK3 theme sync (system_files/zest, build/zest/60-services.sh) ---
+###############################################################################
+# GTK3 apps follow dark mode: the per-user service needs the helper and the
+# adw-gtk3 themes (build/zest/20-tools.sh)
+[[ -x /usr/libexec/greatlem0n-gtk3-theme-sync ]] ||
+    fail "not executable: /usr/libexec/greatlem0n-gtk3-theme-sync"
+require_file /usr/share/themes/adw-gtk3-dark
+systemctl --global is-enabled --quiet greatlem0n-gtk3-theme-sync.service 2>/dev/null ||
+    fail "greatlem0n-gtk3-theme-sync.service not on for users"
+
+###############################################################################
 # Result
 ###############################################################################
 set +x

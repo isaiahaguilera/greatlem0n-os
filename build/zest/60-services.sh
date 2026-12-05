@@ -46,6 +46,14 @@ systemctl enable bootc-update-crypto-policies.service
 systemctl disable lm_sensors.service
 
 ###############################################################################
+# GTK3 theme
+###############################################################################
+# GTK3 apps follow GNOME's dark mode: greatlem0n-gtk3-theme-sync.service
+# (system_files/zest/usr/lib/systemd/user/, copied from Bluefin) switches
+# adw-gtk3 and adw-gtk3-dark, for every user
+systemctl --global enable greatlem0n-gtk3-theme-sync.service
+
+###############################################################################
 # Tailscale
 ###############################################################################
 # Once, after tailscaled starts: make the admin user Tailscale's operator
