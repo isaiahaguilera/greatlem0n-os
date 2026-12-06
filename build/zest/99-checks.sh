@@ -225,15 +225,16 @@ require_tmpfiles /var/lib/flatpak/exports/share/dbus-1/services
 ###############################################################################
 # Each extension's package is installed and its folder is where GNOME looks
 require_pkg gnome-shell-extension-dash-to-dock gnome-shell-extension-blur-my-shell \
-    gnome-shell-extension-logo-menu
+    gnome-shell-extension-logo-menu gnome-shell-extension-appindicator
 require_file /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com \
     /usr/share/gnome-shell/extensions/blur-my-shell@aunetx \
-    /usr/share/gnome-shell/extensions/logomenu@aryan_k
+    /usr/share/gnome-shell/extensions/logomenu@aryan_k \
+    /usr/share/gnome-shell/extensions/appindicatorsupport@rgcjonas.gmail.com
 # The compiled defaults turn them on (zz0-greatlem0n-os.gschema.override), and
 # keep Fedora's background logo on
 default_extensions="$(GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions 2>&1)"
 for ext in background-logo@fedorahosted.org dash-to-dock@micxgx.gmail.com \
-    blur-my-shell@aunetx logomenu@aryan_k; do
+    blur-my-shell@aunetx logomenu@aryan_k appindicatorsupport@rgcjonas.gmail.com; do
     grep -qF "'$ext'" <<<"$default_extensions" || fail "extension not on by default: $ext ($default_extensions)"
 done
 

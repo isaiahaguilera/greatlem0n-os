@@ -11,5 +11,5 @@
 # Extensions turned on by default:
 #   background-logo  Fedora's own default (the Fedora logo on the wallpaper),
 #                    kept as is
-#   the other three  installed by build/zest/30-gnome-extensions.sh
-enabled-extensions=['background-logo@fedorahosted.org', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'logomenu@aryan_k']
+#   the other four   installed by build/zest/30-gnome-extensions.sh
+enabled-extensions=['background-logo@fedorahosted.org', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'logomenu@aryan_k', 'appindicatorsupport@rgcjonas.gmail.com']
