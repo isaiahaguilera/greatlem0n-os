@@ -490,17 +490,36 @@ work after the build is split into steps. Each step: build, boot the VM,
     and the rfkill-only udev rule, then the RDP and Guacamole retest in the
     VM. First in this group: the VM becomes reachable the way the PC is,
     and the rest of milestone 3 is tested that way.
+    **Built 2026-12-05,** checked action by action with `pkcheck` over SSH
+    (polkit sees SSH the same as RDP); the RDP retest is still to come.
+    Decided while building, against the table above: the rules apply only
+    to remote sessions (`!subject.local`), so nothing new asks at the
+    machine. `admin:///` was refused outright over RDP (Fedora allows the
+    gvfs helper only locally), so the helper needs no password and each file
+    operation asks once. Colour profiles are the old file's six actions.
+    Reboot and power off also cover `halt` and the `set-reboot-*` actions,
+    because logind's policy says they imply a reboot; otherwise a reboot
+    would go through without asking for a few minutes after one of them.
+    Installing a Flatpak runtime needs no password in practice: Flatpak's
+    policy says an app update implies it. A non-wheel user gets Fedora's
+    answers, apart from the catalogue refresh.
 19. **Smart card access** (wheel rules), after step 14's packages.
+    **Built 2026-12-05,** Bluefin's file unchanged.
 20. **Faster GNOME animations**, **Default apps** (PDF → Papers,
     `.flatpakref` → Bazaar), **First-login wizard**, **Hidden menu entries**
     (`htop`, `nvtop`, fish).
+    **Built 2026-12-05:** the animation setting is in `environment.d`
+    (Fedora ships `/etc/environment` itself). The wizard needed nothing:
+    Fedora's own `vendor.conf` already skips the software page, and the
+    build checks it still does. Fish has no menu entry on Fedora 45.
 21. **ujust**: the `zest` recipes `zest bios` and `zest toggle-updates` (the
     second ships with step 7).
+    **Built 2026-12-05:** `zest bios` asks with a plain y/N (no `gum`).
 
 ### 5. Apps
 
 22. **Bazaar installed at boot**, **Flathub remote**, **Full app list**:
-    built in milestone 1; check only.
+    built in milestone 1; check only. **Checked 2026-12-05:** passing.
 
 ### 6. Look and feel
 
