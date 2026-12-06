@@ -491,7 +491,18 @@ work after the build is split into steps. Each step: build, boot the VM,
     VM. First in this group: the VM becomes reachable the way the PC is,
     and the rest of milestone 3 is tested that way.
     **Built 2026-12-05,** checked action by action with `pkcheck` over SSH
-    (polkit sees SSH the same as RDP); the RDP retest is still to come.
+    (polkit sees SSH the same as RDP). **Retested over RDP 2026-12-05:**
+    every item asked, or didn't, as the table says. Two things looked wrong
+    but aren't the rules: Settings → About greys out the device name over
+    RDP although polkit answers "ask once" (the same GNOME 50 problem as the
+    Unlock button; `hostnamectl hostname NAME` in a terminal works), and
+    after the RDP login's Force Stop ends a desktop still open at the
+    machine, the keyring stays locked, so the first app that saves a secret
+    (Bazaar) asks for the password once. Guacamole wasn't retested on its
+    own: it connects through the same RDP server. In a VM without a TPM,
+    GNOME Remote Desktop reads the Remote Login credentials only when it
+    starts, so credentials set right after turning it on need
+    `sudo systemctl restart gnome-remote-desktop` or a reboot.
     Decided while building, against the table above: the rules apply only
     to remote sessions (`!subject.local`), so nothing new asks at the
     machine. `admin:///` was refused outright over RDP (Fedora allows the
