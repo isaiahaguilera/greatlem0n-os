@@ -95,13 +95,20 @@ restore-session=false
 restore-window-size=false
 
 # Dash to Dock: no overview at login, dots for running apps, the dock's own
-# theme with transparency
+# theme with transparency; then the rest as on the maintainer's machine
+# (2026-12-06): small icons, the dock shrinks to fit them, it hides when any
+# window touches it and comes back without pushing against the screen edge
 [org.gnome.shell.extensions.dash-to-dock]
 disable-overview-on-startup=true
 running-indicator-style='DOTS'
 apply-custom-theme=true
 customize-alphas=true
 min-alpha=0.5
+custom-theme-shrink=true
+dash-max-icon-size=24
+intellihide-mode='ALL_WINDOWS'
+require-pressure-to-show=false
+background-opacity=0.75
 
 # Blur my Shell: no blur behind popup menus
 [org.gnome.shell.extensions.blur-my-shell.popup]

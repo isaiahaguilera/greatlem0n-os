@@ -1,0 +1,17 @@
+# greatlem0n-os: Ghostty's starting settings for new users (zest image)
+#
+# Installed as /etc/skel/.config/ghostty/config, so every user created on a
+# zest machine gets it in ~/.config/ghostty/config (Ghostty reads only the
+# user's own config, never a system-wide one). Users that already exist keep
+# their own file. A dotfiles setup replaces it: delete this copy first if
+# stow refuses to overwrite it. Checked by build/zest/99-checks.sh, "Ghostty".
+#
+# The maintainer's settings (2026-12-06). All options:
+# `ghostty +show-config --default --docs`, or https://ghostty.org/docs/config
+theme = Catppuccin Mocha
+font-family = JetBrains Mono
+font-size = 16
+window-width = 140
+window-height = 40
+window-decoration = client
+window-theme = ghostty

@@ -611,6 +611,14 @@ work after the build is split into steps. Each step: build, boot the VM,
     before and survives the switch. fail2ban ships off on a fresh install:
     zest's build doesn't enable it, and the PC keeps its own enable link
     through the switch.
+    **Decided 2026-12-06 (maintainer, taste round 2):** Dash to Dock matches
+    the maintainer's machine (small 24 px icons, the dock shrinks to fit,
+    hides when any window touches it, shows without pushing against the
+    edge, opacity 0.75; the RDP monitor's name and the unused custom colour
+    left out). New users get the maintainer's Ghostty settings from
+    `/etc/skel/.config/ghostty/config` (Catppuccin Mocha, JetBrains Mono 16,
+    140×40, client-side decorations): Ghostty has no system-wide config, so
+    existing users, the PC included, keep their own.
 
 ### After milestone 3: the CI phase
 

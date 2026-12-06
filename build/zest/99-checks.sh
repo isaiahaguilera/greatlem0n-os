@@ -632,6 +632,11 @@ org.gnome.shell.extensions.dash-to-dock running-indicator-style 'DOTS'
 org.gnome.shell.extensions.dash-to-dock apply-custom-theme true
 org.gnome.shell.extensions.dash-to-dock customize-alphas true
 org.gnome.shell.extensions.dash-to-dock min-alpha 0.5
+org.gnome.shell.extensions.dash-to-dock custom-theme-shrink true
+org.gnome.shell.extensions.dash-to-dock dash-max-icon-size 24
+org.gnome.shell.extensions.dash-to-dock intellihide-mode 'ALL_WINDOWS'
+org.gnome.shell.extensions.dash-to-dock require-pressure-to-show false
+org.gnome.shell.extensions.dash-to-dock background-opacity 0.75
 org.gnome.shell.extensions.blur-my-shell.popup blur false
 org.gnome.shell.extensions.logo-menu menu-button-icon-image 1
 org.gnome.shell.extensions.logo-menu symbolic-icon true
@@ -700,6 +705,21 @@ grep -qiE 'error|unknown|invalid' <<<"$ff_info" && fail "fastfetch's config has 
 for label in OS Kernel Uptime CPU Memory Shell; do
     grep -qE "^.*$label 󰑃 " <<<"$ff_info" || fail "fastfetch's styled $label line is missing"
 done
+
+###############################################################################
+# --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config) ---
+###############################################################################
+# New users start with the maintainer's Ghostty settings (Ghostty reads only
+# the user's own config, so it comes from /etc/skel). Ghostty must accept
+# every line, and its theme and font must be in the image
+ghostty_config=/etc/skel/.config/ghostty/config
+require_file "$ghostty_config"
+ghostty +validate-config --config-file="$ghostty_config" >/dev/null 2>&1 ||
+    fail "Ghostty refuses $ghostty_config: $(ghostty +validate-config --config-file="$ghostty_config" 2>&1 | head -3 | tr '\n' ' ')"
+ghostty_theme="$(sed -n 's/^theme = //p' "$ghostty_config" 2>/dev/null)"
+[[ -n "$ghostty_theme" && -f "/usr/share/ghostty/themes/$ghostty_theme" ]] ||
+    fail "Ghostty's theme '${ghostty_theme:-none}' isn't in the image"
+grep -q 'JetBrains Mono' <<<"$(fc-list 2>/dev/null)" || fail "Ghostty's font, JetBrains Mono, isn't installed"
 
 ###############################################################################
 # Result
