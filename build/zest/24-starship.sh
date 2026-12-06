@@ -20,8 +20,8 @@ set -eoux pipefail
 ###############################################################################
 
 # renovate: datasource=github-release-attachments depName=starship/starship
-STARSHIP_VERSION=v1.27.0
-STARSHIP_CHECKSUM_FILE_SHA256=25d8e97bad6ccdff0239fb91f74ab2e02ab5b1faecfa1b8de475b9b5f23d8333
+STARSHIP_VERSION=v1.28.0
+STARSHIP_CHECKSUM_FILE_SHA256=08b42548cdd9689e798237d974f26de26669ed7727c9109520fda4937bf6abc1
 
 asset=starship-x86_64-unknown-linux-gnu.tar.gz
 url="https://github.com/starship/starship/releases/download/${STARSHIP_VERSION}"
