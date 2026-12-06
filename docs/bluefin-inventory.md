@@ -566,7 +566,12 @@ work after the build is split into steps. Each step: build, boot the VM,
     GNOME-only section turns `dynamic-workspaces` back on in a GNOME
     session; and `glib-compile-schemas` skips a mistyped key silently, so
     the build now compiles with `--strict`. The three command shortcuts
-    are a dconf file in `/etc/dconf/db/distro.d/`.
+    are a dconf file in `/etc/dconf/db/distro.d/`. The final review found
+    that an update keeps a compiled dconf database that was changed on the
+    machine, and the PC's is (Bluefin rebuilds it at every boot), so after
+    the switch it would keep Bluefin's values and never show zest's
+    shortcuts; `greatlem0n-dconf-update.service` rebuilds it at every
+    boot, as Bluefin's own `dconf-update.service` does.
 25. **fastfetch**: stock, with Fedora's logo. **Built 2026-12-05:** the
     config repeats fastfetch's default module list, because a config
     without one shows no info lines.

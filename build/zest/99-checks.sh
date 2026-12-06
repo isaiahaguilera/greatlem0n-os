@@ -574,6 +574,11 @@ custom1 command 'xdg-terminal-exec'
 custom2 binding '<Control><Shift>Escape'
 custom2 command 'flatpak run io.missioncenter.MissionCenter'
 SHORTCUTS
+# The dconf system databases are rebuilt at every boot: an image update keeps
+# a compiled database that was changed on the machine (the PC's Bluefin one,
+# or one rebuilt by authselect), which would hide zest's keyfiles
+require_file /usr/lib/systemd/system/greatlem0n-dconf-update.service
+require_enabled greatlem0n-dconf-update.service
 # A mistyped key in an override must fail the build: glib-compile-schemas
 # skips it and exits 0 unless --strict is given
 grep -q 'glib-compile-schemas --strict' /ctx/build/zest/build.sh 2>/dev/null ||

@@ -1,0 +1,32 @@
+# greatlem0n-os: rebuild the dconf system databases at every boot (zest image)
+#
+# Installed as /usr/lib/systemd/system/greatlem0n-dconf-update.service, enabled
+# in build/zest/60-services.sh, checked in build/zest/99-checks.sh.
+#
+# WHY: the build compiles /etc/dconf/db/distro from the keyfiles in
+# /etc/dconf/db/distro.d/ (zest's 50-greatlem0n-shortcuts and authselect's
+# file). An image update merges /etc and keeps a compiled database that was
+# changed on the machine: the PC's Bluefin one (Bluefin rebuilds it at every
+# boot), or one rebuilt by `authselect select` or a hand-run `dconf update`.
+# That stale database would then hide zest's keyfiles and keep values whose
+# keyfiles are gone. Rebuilding from the keyfiles at boot fixes it, as
+# Bluefin's dconf-update.service did (rpm-ostree issue 1944).
+#
+# `dconf update` only rebuilds a database whose keyfile folder is newer than
+# it, and after a merge the dates prove nothing, so the folder is touched
+# first. The keyfiles are the source of truth, so a rebuild loses nothing.
+# Runs before logins open (systemd-user-sessions.service).
+[Unit]
+Description=Rebuild the dconf system databases from their keyfiles
+Documentation=https://github.com/coreos/rpm-ostree/issues/1944
+ConditionPathIsDirectory=/etc/dconf/db/distro.d
+After=local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /etc/dconf/db/distro.d
+ExecStart=/usr/bin/dconf update
+
+[Install]
+WantedBy=multi-user.target

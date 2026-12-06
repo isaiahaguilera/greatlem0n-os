@@ -45,6 +45,11 @@ systemctl enable brew-setup.service
 # The emergency-shell generator needs no enabling: systemd runs everything in
 # /usr/lib/systemd/system-generators/.
 systemctl enable bootc-update-crypto-policies.service
+# The same for the dconf system databases: rebuild them from their keyfiles,
+# so zest's GNOME shortcuts (/etc/dconf/db/distro.d/50-greatlem0n-shortcuts)
+# reach machines whose compiled copy changed, such as the PC's Bluefin one
+# (system_files/zest/usr/lib/systemd/system/greatlem0n-dconf-update.service)
+systemctl enable greatlem0n-dconf-update.service
 
 ###############################################################################
 # Sensors
