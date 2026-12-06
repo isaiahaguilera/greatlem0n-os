@@ -483,6 +483,18 @@ while read -r implier; do
 done < <(awk '/<action id=/ { id = $0; sub(/.*id="/, "", id); sub(/".*/, "", id) }
     /policykit.imply/ && /login1\.(reboot|power-off|halt)[ <]/ { print id }' \
     /usr/share/polkit-1/actions/org.freedesktop.login1.policy)
+# The Settings pages with an Unlock button (Users, Remote Login, Printers)
+# need the ask-once answer over RDP: Settings ignores the click on an
+# always-ask answer. Read which answer each action's group returns.
+for id in org.gnome.controlcenter.user-accounts.administration \
+    org.gnome.controlcenter.remote-session-helper \
+    org.opensuse.cupspkhelper.mechanism.all-edit; do
+    answer=$(awk -v id="\"$id\"" 'index($0, id) { found = 1 }
+        found && /return polkit\.Result\./ && !/NOT_HANDLED/ {
+            sub(/.*polkit\.Result\./, ""); sub(/;.*/, ""); print; exit }' "$remote_rules")
+    [[ "$answer" == AUTH_ADMIN_KEEP ]] ||
+        fail "$id must ask once in $remote_rules (Settings' Unlock), got '${answer:-no rule}'"
+done
 # Smart cards for wheel over SSH and RDP (copied from Bluefin); Fedora's own
 # sssd-pcsc.rules stays: zest adds a rule and removes none
 require_file /usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules \

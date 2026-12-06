@@ -221,8 +221,8 @@ group below is an explicit rule, never "no rule".
 | Group | Actions | Why |
 |---|---|---|
 | No password | Wi-Fi and Bluetooth on/off and joining networks (NetworkManager, `bluez`), app updates and update info (Flatpak `*-update`, `metadata-update`, `appstream-update`, `update-remote`), colour profiles (`colord`), keyboard and language (`locale1`) | Daily, low risk, the same as at the machine |
-| Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`org.gnome.controlcenter.datetime.configure` for the Settings panel, `timedate1` behind it), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way) | Real system changes, done rarely |
-| Always ask (explicit `AUTH_ADMIN` rule) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding or changing app sources (Flatpak `configure-remote`, and `configure`; corrected 2026-12-05, see step 18), turning all networking off (NetworkManager `enable-disable-network`; added 2026-12-05), system-wide network changes (VPN, DNS, connections for all users: NetworkManager `settings.modify.system`), reboot and power off (`login1`) | Each changes who or what can reach the box. Without the explicit rule, remote desktop settings would be refused and the rest only asked once |
+| Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`org.gnome.controlcenter.datetime.configure` for the Settings panel, `timedate1` behind it), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way); the Unlock button on the Users, Remote Login and Printers pages in Settings (`org.gnome.controlcenter.user-accounts.administration`, `org.gnome.controlcenter.remote-session-helper`, `org.opensuse.cupspkhelper.mechanism.all-edit`; moved here 2026-12-06, see step 18) | Real system changes, done rarely |
+| Always ask (explicit `AUTH_ADMIN` rule) | The Secure Shell switch (`org.gnome.controlcenter.remote-login-helper`) and the gnome-remote-desktop daemon calls outside the Remote Login page's unlock (`org.gnome.remotedesktop.*`), adding or changing app sources (Flatpak `configure-remote`, and `configure`; corrected 2026-12-05, see step 18), turning all networking off (NetworkManager `enable-disable-network`; added 2026-12-05), system-wide network changes (VPN, DNS, connections for all users: NetworkManager `settings.modify.system`), reboot and power off (`login1`) | Each changes who or what can reach the box. Without the explicit rule, remote desktop settings would be refused and the rest only asked once |
 | Dropped | ModemManager (no modem), audio and RealtimeKit, suspend and hibernate | Added "preventively", never tied to a problem. Come back only if the retest shows one |
 
 The retest settles the exact NetworkManager actions: joining Wi-Fi must work
@@ -278,8 +278,8 @@ lists hand-made rules in `/etc`, which would carry old grants over to zest
 
 **TL;DR:** the RDP rules get tighter, not removed. No password for Wi-Fi,
 Bluetooth and app updates; one remembered password for installs, date and
-time, hostname and admin files; always ask for remote desktop settings, new
-app sources, VPN and DNS changes, and reboots. Only the radio switch device
+time, hostname, admin files and Settings' Unlock buttons; always ask for
+the Secure Shell switch, new app sources, VPN and DNS changes, and reboots. Only the radio switch device
 rule stays. If something breaks: find the action in the polkit log, add one
 narrow rule in `/etc`, then move it into the image with its reason.
 
@@ -532,6 +532,20 @@ work after the build is split into steps. Each step: build, boot the VM,
     cut off a machine with no keyboard. The gnome-remote-desktop daemon
     actions behind the remote desktop settings always ask too, so changing
     those settings over RDP may ask more than once.
+    **Decided 2026-12-06 (maintainer): Settings' Unlock asks once.** The
+    Unlock button on the Users, Remote Login and Printers pages did nothing
+    over RDP: Settings only acts on the click when polkit's answer is "ask
+    once" (`auth_admin_keep`), and ignores it on "always ask" or "refused"
+    (`.superpowers` overnight research, 2026-12-06, from GNOME's source).
+    Their three actions moved to "password once", which reverses "always
+    ask" for remote desktop settings. Cost: each action's policy covers
+    more (`org.freedesktop.policykit.imply`), so after the password, for a
+    few minutes in that session, user accounts (Users) and the
+    gnome-remote-desktop settings and starting or stopping system services
+    (Remote Login) need no further password, the same as at the machine.
+    The device name in About stays greyed: that page wants a "yes" with no
+    password, and gets none remotely (use `hostnamectl hostname NAME`).
+    `99-checks.sh` fails if one of the three stops asking once.
 19. **Smart card access** (wheel rules), after step 14's packages.
     **Built 2026-12-05,** Bluefin's file unchanged.
 20. **Faster GNOME animations**, **Default apps** (PDF → Papers,

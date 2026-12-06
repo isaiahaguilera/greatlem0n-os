@@ -85,7 +85,8 @@ polkit.addRule(function (action, subject) {
 // WHO: wheel, active remote session
 // DISCOVERED: app installs in Bazaar and Warehouse, the date and time and
 //      hostname panels asked over RDP; the date and time panel and admin:///
-//      were refused outright
+//      were refused outright; the Users, Remote Login and Printers Unlock
+//      buttons did nothing
 // - Installing and removing apps and runtimes. A runtime install needs no
 //   password in practice: Flatpak's policy says app-update (no password,
 //   above) implies runtime-install, because an app update can need a new
@@ -93,6 +94,14 @@ polkit.addRule(function (action, subject) {
 // - Date and time: the Settings panel and timedate1 behind it
 // - Hostname
 // - admin:/// in Files (gvfs)
+// - The Unlock button on the Users, Remote Desktop > Remote Login and
+//   Printers pages in Settings: Settings only acts on the click when the
+//   answer is ask once (an always-ask answer leaves the button dead). Each
+//   action's policy covers more (org.freedesktop.policykit.imply): Users
+//   covers user accounts, realmd and parental controls; Remote Login covers
+//   the gnome-remote-desktop settings and starting or stopping system
+//   services. After the password, those need none for a few minutes in that
+//   session, as at the machine (maintainer, 2026-12-06)
 polkit.addRule(function (action, subject) {
     var ids = [
         "org.freedesktop.Flatpak.app-install",
@@ -107,7 +116,10 @@ polkit.addRule(function (action, subject) {
         "org.freedesktop.hostname1.set-hostname",
         "org.freedesktop.hostname1.set-static-hostname",
         "org.freedesktop.hostname1.set-machine-info",
-        "org.gtk.vfs.file-operations"
+        "org.gtk.vfs.file-operations",
+        "org.gnome.controlcenter.user-accounts.administration",
+        "org.gnome.controlcenter.remote-session-helper",
+        "org.opensuse.cupspkhelper.mechanism.all-edit"
     ];
     if (ids.indexOf(action.id) >= 0 && subject.active && !subject.local &&
         subject.isInGroup("wheel")) {
@@ -118,10 +130,12 @@ polkit.addRule(function (action, subject) {
 
 // RULE: Always ask (each changes who or what can reach the machine)
 // WHO: wheel, active remote session
-// WHY: without this rule, remote desktop settings are refused outright and the
-//      rest ask only once, then stay unlocked for a few minutes
-// - Remote desktop settings, and the gnome-remote-desktop daemon calls behind
-//   them (each call asks: an always-ask answer is never remembered)
+// WHY: without this rule, the Secure Shell switch's helper is refused
+//      outright and most of the rest ask only once, then stay unlocked for a
+//      few minutes
+// - The Secure Shell switch's helper (remote-login-helper), and the
+//   gnome-remote-desktop daemon calls when made outside the Remote Login
+//   page's unlock (each call asks: an always-ask answer is never remembered)
 // - Adding or changing app sources (configure-remote) and Flatpak's own
 //   settings (configure)
 // - Turning all networking off (`nmcli networking off`): it survives a
@@ -135,7 +149,6 @@ polkit.addRule(function (action, subject) {
 //   asked once, a reboot would go through without asking for a few minutes
 polkit.addRule(function (action, subject) {
     var ids = [
-        "org.gnome.controlcenter.remote-session-helper",
         "org.gnome.controlcenter.remote-login-helper",
         "org.gnome.remotedesktop.configure-system-daemon",
         "org.gnome.remotedesktop.enable-system-daemon",
