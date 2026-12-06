@@ -1,0 +1,10 @@
+# greatlem0n-os: the default terminal (zest image)
+#
+# Installed as /etc/xdg/xdg-terminals.list. xdg-terminal-exec opens the first
+# terminal listed here, so Ghostty opens for Ctrl+Alt+T and Ctrl+Alt+Enter
+# (/etc/dconf/db/distro.d/50-greatlem0n-shortcuts) and Logo Menu's Terminal
+# item (zz0-greatlem0n-os.gschema.override). Ptyxis, Fedora's terminal, stays
+# installed as the fallback: Ghostty needs working OpenGL. A user's own
+# ~/.config/xdg-terminals.list wins. Checked by build/zest/99-checks.sh,
+# "Ghostty".
+com.mitchellh.ghostty.desktop

@@ -230,13 +230,16 @@ require_file /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com \
     /usr/share/gnome-shell/extensions/blur-my-shell@aunetx \
     /usr/share/gnome-shell/extensions/logomenu@aryan_k \
     /usr/share/gnome-shell/extensions/appindicatorsupport@rgcjonas.gmail.com
-# The compiled defaults turn them on (zz0-greatlem0n-os.gschema.override), and
-# keep Fedora's background logo on
+# The compiled defaults turn them on (zz0-greatlem0n-os.gschema.override).
+# Fedora's background logo stays off: it would stamp the Fedora logo on the
+# default wallpaper, which is the maintainer's own logo
 default_extensions="$(GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions 2>&1)"
-for ext in background-logo@fedorahosted.org dash-to-dock@micxgx.gmail.com \
+for ext in dash-to-dock@micxgx.gmail.com \
     blur-my-shell@aunetx logomenu@aryan_k appindicatorsupport@rgcjonas.gmail.com; do
     grep -qF "'$ext'" <<<"$default_extensions" || fail "extension not on by default: $ext ($default_extensions)"
 done
+grep -qF "'background-logo@fedorahosted.org'" <<<"$default_extensions" &&
+    fail "Fedora's background logo is on by default (it would cover the lemon wallpaper)"
 
 ###############################################################################
 # --- libvirt /var folders (tmpfiles.d) ---
@@ -597,7 +600,16 @@ while read -r schema key expected; do
     actual="$(XDG_CURRENT_DESKTOP=GNOME GSETTINGS_BACKEND=memory gsettings get "$schema" "$key" 2>&1)"
     [[ "$actual" == "$expected" ]] || fail "GNOME default $schema $key is $actual, expected $expected"
 done <<'DEFAULTS'
-org.gnome.shell favorite-apps ['org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop']
+org.gnome.shell favorite-apps ['org.gnome.Nautilus.desktop', 'com.mitchellh.ghostty.desktop']
+org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'
+org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'
+org.gnome.desktop.background picture-options 'centered'
+org.gnome.desktop.background primary-color '#2C8A22'
+org.gnome.desktop.background color-shading-type 'solid'
+org.gnome.desktop.screensaver picture-uri 'file:///usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'
+org.gnome.desktop.screensaver picture-options 'centered'
+org.gnome.desktop.screensaver primary-color '#2C8A22'
+org.gnome.desktop.screensaver color-shading-type 'solid'
 org.gnome.shell.extensions.dash-to-dock show-trash true
 org.gnome.desktop.interface clock-show-weekday true
 org.gnome.desktop.interface enable-hot-corners false
@@ -690,6 +702,18 @@ grep -q '^\[Flatpak Preinstall io\.missioncenter\.MissionCenter\]' /usr/lib/grea
     fail "Mission Center isn't in the full app list, but shortcuts open it"
 
 ###############################################################################
+# --- Milestone 3: wallpaper (system_files/zest/usr/share/backgrounds/greatlem0n-os/) ---
+###############################################################################
+# The maintainer's lemon logo, centered on solid green (the GNOME defaults
+# above point the desktop and lock screen at it); listed in Settings >
+# Appearance so it can be picked again after a change
+require_file /usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png \
+    /usr/share/gnome-background-properties/greatlem0n-os.xml
+grep -qF '/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png' \
+    /usr/share/gnome-background-properties/greatlem0n-os.xml 2>/dev/null ||
+    fail "greatlem0n-os.xml doesn't list the lemon wallpaper"
+
+###############################################################################
 # --- Milestone 3: fastfetch (system_files/zest/etc/xdg/fastfetch/config.jsonc) ---
 ###############################################################################
 # Fedora's logo instead of Silverblue's: the system-wide config's logo equals
@@ -707,8 +731,14 @@ for label in OS Kernel Uptime CPU Memory Shell; do
 done
 
 ###############################################################################
-# --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config) ---
+# --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config, system_files/zest/etc/xdg/xdg-terminals.list) ---
 ###############################################################################
+# Ghostty is the default terminal (Ctrl+Alt+T, Ctrl+Alt+Enter and Logo Menu's
+# Terminal item all run xdg-terminal-exec); Ptyxis stays as the fallback for
+# when Ghostty can't start (it needs working OpenGL)
+require_pkg ghostty ptyxis
+[[ "$(HOME=/tmp XDG_CURRENT_DESKTOP=GNOME xdg-terminal-exec --print-id 2>&1)" == com.mitchellh.ghostty.desktop ]] ||
+    fail "the default terminal isn't Ghostty"
 # New users start with the maintainer's Ghostty settings (Ghostty reads only
 # the user's own config, so it comes from /etc/skel). Ghostty must accept
 # every line, and its theme and font must be in the image
@@ -716,7 +746,7 @@ ghostty_config=/etc/skel/.config/ghostty/config
 require_file "$ghostty_config"
 ghostty +validate-config --config-file="$ghostty_config" >/dev/null 2>&1 ||
     fail "Ghostty refuses $ghostty_config: $(ghostty +validate-config --config-file="$ghostty_config" 2>&1 | head -3 | tr '\n' ' ')"
-ghostty_theme="$(sed -n 's/^theme = //p' "$ghostty_config" 2>/dev/null)"
+ghostty_theme="$(sed -n 's/^theme = //p' "$ghostty_config" 2>/dev/null || true)"
 [[ -n "$ghostty_theme" && -f "/usr/share/ghostty/themes/$ghostty_theme" ]] ||
     fail "Ghostty's theme '${ghostty_theme:-none}' isn't in the image"
 grep -q 'JetBrains Mono' <<<"$(fc-list 2>/dev/null)" || fail "Ghostty's font, JetBrains Mono, isn't installed"

@@ -154,7 +154,7 @@ Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in sec
 | Firefox RPM | `firefox`, `firefox-langpacks` (Flatpak instead) | Removes | `ublue-os/bluefin:04-packages.sh` | Drop (ours, `build/04-packages.sh`) | |
 | GNOME Software | `gnome-software`, `gnome-software-rpm-ostree` | Removes | `ublue-os/main:install.sh`, `ublue-os/bluefin:04-packages.sh` | Replace (2026-12-02, milestone 1) | Bazaar instead |
 | Fedora's Flathub and third-party repo setup | `fedora-flathub-remote`, `fedora-third-party`, `fedora-workstation-repositories` | Removes | `ublue-os/main:install.sh`, `packages.json`; `fedora-workstation-repositories` comparison only | Drop (2026-12-01, milestone 1) | Zest removes them too |
-| Fedora's wallpaper logo extension | `gnome-shell-extension-background-logo` | Removes | `ublue-os/bluefin:04-packages.sh` | Keep (2026-12-02, milestone 1) | Zest keeps Fedora's background logo on |
+| Fedora's wallpaper logo extension | `gnome-shell-extension-background-logo` | Removes | `ublue-os/bluefin:04-packages.sh` | Keep (2026-12-02, milestone 1); off by default since 2026-12-06 (maintainer's lemon wallpaper, build order step 26) | Installed, but off: it stamps the Fedora logo on the default wallpaper, now the maintainer's own logo |
 | GNOME's Extensions app | `gnome-extensions-app` | Removes | `ublue-os/bluefin:04-packages.sh` | Drop (2026-12-02, milestone 1) | Extension Manager instead |
 | System Monitor and Help | `gnome-system-monitor`, `yelp` | Removes | `ublue-os/bluefin:04-packages.sh` | Remove `gnome-system-monitor` (Mission Center replaces it); keep `yelp` so Help buttons work (2026-12-03, maintainer) | Bluefin uses Flatpaks (Mission Center) instead |
 | Browser defaults | `fedora-bookmarks`, `fedora-chromium-config`, `fedora-chromium-config-gnome` | Removes | `ublue-os/bluefin:04-packages.sh` | Keep Fedora's packages, don't remove them (2026-12-03, maintainer): no effect on Flatpak Brave | |
@@ -618,7 +618,15 @@ work after the build is split into steps. Each step: build, boot the VM,
     left out). New users get the maintainer's Ghostty settings from
     `/etc/skel/.config/ghostty/config` (Catppuccin Mocha, JetBrains Mono 16,
     140×40, client-side decorations): Ghostty has no system-wide config, so
-    existing users, the PC included, keep their own.
+    existing users, the PC included, keep their own. Ghostty is the default
+    terminal (`/etc/xdg/xdg-terminals.list`, so the shortcuts and Logo
+    Menu follow, and the dock pins it); Ptyxis stays installed as the
+    fallback, because Ghostty needs working OpenGL. The default wallpaper
+    and lock screen are the maintainer's lemon logo centered on solid
+    green `#2C8A22`, as on their machine
+    (`/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png`, listed
+    in Settings > Appearance). Fedora's background logo extension is
+    therefore off by default (it would stamp the Fedora logo on it).
 
 ### After milestone 3: the CI phase
 

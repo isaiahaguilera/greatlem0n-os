@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!--
+  greatlem0n-os wallpaper list (zest image)
+
+  Installed as /usr/share/gnome-background-properties/greatlem0n-os.xml, so
+  Settings > Appearance lists the lemon logo wallpaper and it can be picked
+  again after a change. The default itself is set in
+  /usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override. Checked by
+  build/zest/99-checks.sh, "wallpaper".
+-->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>greatlem0n-os Lemon</name>
+    <filename>/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png</filename>
+    <options>centered</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#2C8A22</pcolor>
+    <scolor>#2C8A22</scolor>
+  </wallpaper>
+</wallpapers>
