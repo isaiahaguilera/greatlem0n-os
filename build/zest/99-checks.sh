@@ -588,6 +588,21 @@ grep -q '^\[Flatpak Preinstall io\.missioncenter\.MissionCenter\]' /usr/lib/grea
     fail "Mission Center isn't in the full app list, but shortcuts open it"
 
 ###############################################################################
+# --- Milestone 3: fastfetch (system_files/zest/etc/xdg/fastfetch/config.jsonc) ---
+###############################################################################
+# Fedora's logo instead of Silverblue's: the system-wide config's logo equals
+# fastfetch's own Fedora logo
+ff_logo="$(HOME=/tmp fastfetch -s none --pipe 2>&1)"
+ff_fedora="$(HOME=/tmp fastfetch -s none --pipe -c none -l fedora 2>&1)"
+[[ "$ff_logo" == "$ff_fedora" ]] || fail "fastfetch doesn't show Fedora's logo by default"
+# ...and it shows the same info lines as fastfetch's own defaults (a config
+# without a full modules list shows none at all)
+ff_labels="$(HOME=/tmp fastfetch --pipe -l none 2>&1 | cut -d: -f1)"
+ff_default_labels="$(HOME=/tmp fastfetch --pipe -l none -c none 2>&1 | cut -d: -f1)"
+[[ -n "$ff_labels" && "$ff_labels" == "$ff_default_labels" ]] ||
+    fail "fastfetch's info lines differ from its defaults: $(diff <(echo "$ff_default_labels") <(echo "$ff_labels") | tr '\n' ' ')"
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
