@@ -1,0 +1,18 @@
+# greatlem0n-os: the login screen never suspends on mains power (zest image)
+#
+# Installed as /etc/dconf/db/gdm.d/50-greatlem0n-power and compiled into
+# /etc/dconf/db/gdm by `dconf update` in build/zest/build.sh (and again at boot
+# by greatlem0n-dconf-update.service). GDM's dconf profile
+# (/usr/share/dconf/profile/gdm) reads the gdm database first. Checked by
+# build/zest/99-checks.sh, "GNOME defaults".
+#
+# WHY: a server reached over RDP sits at the login screen while nobody is at
+# the machine (Remote Login connects from there), and Fedora suspends it
+# after 15 minutes idle, which cuts off remote access. On battery the login
+# screen keeps Fedora's default and still suspends, so a laptop on battery
+# still sleeps (maintainer, 2026-12-06). The PC's hand-made
+# /etc/dconf/db/gdm.d/01-local-power did this before zest (and also turned off
+# battery suspend); it survives the switch and can be deleted afterwards.
+# A logged-in user's own power settings are separate (Settings > Power).
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-type='nothing'

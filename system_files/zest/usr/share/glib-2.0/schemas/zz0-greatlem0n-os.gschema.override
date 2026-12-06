@@ -108,9 +108,10 @@ min-alpha=0.5
 blur=false
 
 # Logo Menu's buttons, pointed at zest's apps (its own defaults are
-# gnome-terminal, gnome-software and gnome-system-monitor, none of which zest
-# has): Ptyxis through xdg-terminal-exec, Bazaar, Mission Center (Mission
-# Center comes with the full app list, zest install-flatpaks)
+# gnome-terminal, gnome-software, gnome-system-monitor and GNOME's Extensions
+# app, none of which zest has): Ptyxis through xdg-terminal-exec, Bazaar,
+# Mission Center (Mission Center comes with the full app list, zest
+# install-flatpaks), Extension Manager (preinstalled on every zest machine)
 [org.gnome.shell.extensions.logo-menu]
 # The top bar button shows Fedora's logo, single-colour like the other top bar
 # icons (maintainer's choice in the VM, 2026-12-05). Index 1 of the
@@ -121,3 +122,4 @@ symbolic-icon=true
 menu-button-terminal='xdg-terminal-exec'
 menu-button-software-center='flatpak run io.github.kolunmi.Bazaar'
 menu-button-system-monitor='flatpak run io.missioncenter.MissionCenter'
+menu-button-extensions-app='com.mattjakeman.ExtensionManager.desktop'

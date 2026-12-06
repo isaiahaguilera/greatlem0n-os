@@ -5,7 +5,8 @@
 #
 # WHY: the build compiles /etc/dconf/db/distro from the keyfiles in
 # /etc/dconf/db/distro.d/ (zest's 50-greatlem0n-shortcuts and authselect's
-# file). An image update merges /etc and keeps a compiled database that was
+# file), and the login screen's /etc/dconf/db/gdm from /etc/dconf/db/gdm.d/
+# (zest's 50-greatlem0n-power). An image update merges /etc and keeps a compiled database that was
 # changed on the machine: the PC's Bluefin one (Bluefin rebuilds it at every
 # boot), or one rebuilt by `authselect select` or a hand-run `dconf update`.
 # That stale database would then hide zest's keyfiles and keep values whose
@@ -25,7 +26,7 @@ Before=systemd-user-sessions.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/touch /etc/dconf/db/distro.d
+ExecStart=/usr/bin/touch /etc/dconf/db/distro.d /etc/dconf/db/gdm.d
 ExecStart=/usr/bin/dconf update
 
 [Install]

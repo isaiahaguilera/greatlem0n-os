@@ -91,7 +91,8 @@ config)
     # on a mistyped key or value, which glib-compile-schemas otherwise skips.
     glib-compile-schemas --strict /usr/share/glib-2.0/schemas
     # Compile the dconf system databases, so the command shortcuts in
-    # /etc/dconf/db/distro.d/50-greatlem0n-shortcuts take effect
+    # /etc/dconf/db/distro.d/50-greatlem0n-shortcuts and the login screen's
+    # power setting in /etc/dconf/db/gdm.d/50-greatlem0n-power take effect
     dconf update
     ;;
 check)

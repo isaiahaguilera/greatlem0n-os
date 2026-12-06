@@ -483,18 +483,81 @@ while read -r implier; do
 done < <(awk '/<action id=/ { id = $0; sub(/.*id="/, "", id); sub(/".*/, "", id) }
     /policykit.imply/ && /login1\.(reboot|power-off|halt)[ <]/ { print id }' \
     /usr/share/polkit-1/actions/org.freedesktop.login1.policy)
-# The Settings pages with an Unlock button (Users, Remote Login, Printers)
-# need the ask-once answer over RDP: Settings ignores the click on an
-# always-ask answer. Read which answer each action's group returns.
-for id in org.gnome.controlcenter.user-accounts.administration \
-    org.gnome.controlcenter.remote-session-helper \
-    org.opensuse.cupspkhelper.mechanism.all-edit; do
-    answer=$(awk -v id="\"$id\"" 'index($0, id) { found = 1 }
-        found && /return polkit\.Result\./ && !/NOT_HANDLED/ {
-            sub(/.*polkit\.Result\./, ""); sub(/;.*/, ""); print; exit }' "$remote_rules")
-    [[ "$answer" == AUTH_ADMIN_KEEP ]] ||
-        fail "$id must ask once in $remote_rules (Settings' Unlock), got '${answer:-no rule}'"
-done
+# polkit silently skips a rules file with a JavaScript error, so a grep can
+# pass while the rules are gone. Load the zest rules files the way polkitd
+# does (in order, with a stand-in polkit object) and ask them about a few
+# actions and kinds of session. "-" means no rule answers, so Fedora's own
+# answer stays. gjs takes newer JavaScript than polkitd's engine (duktape),
+# so arrow functions, let, const and template strings are refused first
+# (outside comments).
+if awk '!/^[[:space:]]*\/\// && /=>|(^|[^[:alnum:]_])(let|const)[[:space:]]|`/ {
+        print FILENAME ":" FNR ": " $0; found = 1 } END { exit !found }' \
+    /usr/share/polkit-1/rules.d/40-greatlem0n-*.rules; then
+    fail "a zest polkit rules file uses JavaScript polkitd's engine doesn't know"
+fi
+cat >/tmp/polkit-ask.js <<'JS'
+// Usage: gjs polkit-ask.js TABLE RULES...; prints one line per wrong answer
+const {GLib} = imports.gi;
+const rules = [];
+const polkit = {
+    Result: {YES: 'yes', NO: 'no', AUTH_SELF: 'auth_self', AUTH_SELF_KEEP: 'auth_self_keep',
+             AUTH_ADMIN: 'auth_admin', AUTH_ADMIN_KEEP: 'auth_admin_keep', NOT_HANDLED: '-'},
+    addRule(rule) { rules.push(rule); },
+    addAdminRule() {},
+    log() {},
+    spawn() { throw new Error('polkit.spawn is not allowed in zest rules'); },
+};
+const read = path => new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+for (const path of ARGV.slice(1)) {
+    try {
+        new Function('polkit', read(path))(polkit);
+    } catch (e) {
+        print(`${path} doesn't load (polkitd would skip it): ${e}`);
+    }
+}
+const sessions = {
+    'remote-wheel': {active: true, local: false, groups: ['wheel']},
+    'remote-user': {active: true, local: false, groups: []},
+    'local-wheel': {active: true, local: true, groups: ['wheel']},
+    'inactive-wheel': {active: false, local: false, groups: ['wheel']},
+};
+for (const line of read(ARGV[0]).split('\n')) {
+    const [id, kind, expected] = line.trim().split(/\s+/);
+    if (!id) continue;
+    const s = sessions[kind];
+    const subject = {active: s.active, local: s.local, user: 'someone',
+                     isInGroup: group => s.groups.includes(group)};
+    let answer = '-';
+    for (const rule of rules) {
+        const result = rule({id, lookup: () => ''}, subject);
+        if (result && result !== '-') { answer = result; break; }
+    }
+    if (answer !== expected) print(`${id} for ${kind} answers ${answer}, expected ${expected}`);
+}
+JS
+cat >/tmp/polkit-table <<'TABLE'
+org.freedesktop.Flatpak.appstream-update remote-user yes
+org.freedesktop.NetworkManager.wifi.scan remote-wheel yes
+org.freedesktop.NetworkManager.wifi.scan remote-user -
+org.freedesktop.NetworkManager.wifi.scan local-wheel -
+org.freedesktop.NetworkManager.wifi.scan inactive-wheel -
+org.freedesktop.Flatpak.app-install remote-wheel auth_admin_keep
+org.gnome.controlcenter.user-accounts.administration remote-wheel auth_admin_keep
+org.gnome.controlcenter.remote-session-helper remote-wheel auth_admin_keep
+org.opensuse.cupspkhelper.mechanism.all-edit remote-wheel auth_admin_keep
+org.gnome.controlcenter.remote-login-helper remote-wheel auth_admin
+org.freedesktop.NetworkManager.settings.modify.system remote-wheel auth_admin
+org.freedesktop.login1.reboot remote-wheel auth_admin
+org.freedesktop.login1.reboot local-wheel -
+org.debian.pcsc-lite.access_card remote-wheel yes
+TABLE
+if ! answers="$(gjs /tmp/polkit-ask.js /tmp/polkit-table \
+    /usr/share/polkit-1/rules.d/40-greatlem0n-*.rules 2>&1)"; then
+    fail "the polkit rules check itself failed: $answers"
+elif [[ -n "$answers" ]]; then
+    while read -r wrong; do fail "polkit: $wrong"; done <<<"$answers"
+fi
+rm -f /tmp/polkit-ask.js /tmp/polkit-table
 # Smart cards for wheel over SSH and RDP (copied from Bluefin); Fedora's own
 # sssd-pcsc.rules stays: zest adds a rule and removes none
 require_file /usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules \
@@ -575,6 +638,7 @@ org.gnome.shell.extensions.logo-menu symbolic-icon true
 org.gnome.shell.extensions.logo-menu menu-button-terminal 'xdg-terminal-exec'
 org.gnome.shell.extensions.logo-menu menu-button-software-center 'flatpak run io.github.kolunmi.Bazaar'
 org.gnome.shell.extensions.logo-menu menu-button-system-monitor 'flatpak run io.missioncenter.MissionCenter'
+org.gnome.shell.extensions.logo-menu menu-button-extensions-app 'com.mattjakeman.ExtensionManager.desktop'
 DEFAULTS
 # The three command shortcuts, from the compiled dconf distro database
 # (relocatable schemas, so not in the override): path, key, expected value
@@ -595,6 +659,18 @@ SHORTCUTS
 # or one rebuilt by authselect), which would hide zest's keyfiles
 require_file /usr/lib/systemd/system/greatlem0n-dconf-update.service
 require_enabled greatlem0n-dconf-update.service
+grep -q '^ExecStart=/usr/bin/touch .*/etc/dconf/db/gdm\.d' \
+    /usr/lib/systemd/system/greatlem0n-dconf-update.service 2>/dev/null ||
+    fail "greatlem0n-dconf-update.service doesn't rebuild the login screen's database"
+# The login screen never suspends on mains power (a server reached over RDP
+# sits there), from system_files/zest/etc/dconf/db/gdm.d/50-greatlem0n-power.
+# On battery it keeps Fedora's default, so a laptop still sleeps
+gdm_profile=/usr/share/dconf/profile/gdm
+gdm_power=/org/gnome/settings-daemon/plugins/power
+[[ "$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read "$gdm_power/sleep-inactive-ac-type" 2>&1)" == "'nothing'" ]] ||
+    fail "the login screen still suspends on mains power"
+[[ -z "$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read "$gdm_power/sleep-inactive-battery-type" 2>&1)" ]] ||
+    fail "the login screen's battery suspend must stay Fedora's default"
 # A mistyped key in an override must fail the build: glib-compile-schemas
 # skips it and exits 0 unless --strict is given
 grep -q 'glib-compile-schemas --strict' /ctx/build/zest/build.sh 2>/dev/null ||
