@@ -457,6 +457,33 @@ fi
 grep -qF '"$brew" upgrade' /usr/bin/zest || fail "zest update doesn't update Homebrew"
 
 ###############################################################################
+# --- Milestone 3: Remote access (system_files/zest; inventory section 5) ---
+###############################################################################
+# The remote-session polkit rules and the Wi-Fi and Bluetooth radio switch
+remote_rules=/usr/share/polkit-1/rules.d/40-greatlem0n-remote-desktop.rules
+rfkill_rule=/usr/lib/udev/rules.d/90-greatlem0n-rfkill.rules
+require_file "$remote_rules" "$rfkill_rule"
+udevadm verify --no-style "$rfkill_rule" >/dev/null 2>&1 || fail "udev can't parse $rfkill_rule"
+# Exact action IDs only: a prefix match would catch the risky actions too
+if grep -qE 'action\.id\.(indexOf|startsWith|match)\(' "$remote_rules" 2>/dev/null; then
+    fail "$remote_rules matches action IDs by prefix"
+fi
+# Every wheel rule is for remote sessions only: at the machine, Fedora's own
+# answers stay (no new password prompts at the desk)
+[[ "$(grep -c 'isInGroup("wheel")' "$remote_rules" 2>/dev/null)" == \
+    "$(grep -c 'subject\.active && !subject\.local' "$remote_rules" 2>/dev/null)" ]] ||
+    fail "a wheel rule in $remote_rules doesn't require a remote session"
+# Reboot and power off always ask, so every logind action whose policy says it
+# implies one of them must be in the rules too: otherwise, once it's allowed,
+# a reboot goes through without asking for a few minutes
+while read -r implier; do
+    grep -qF "\"$implier\"" "$remote_rules" 2>/dev/null ||
+        fail "$implier implies reboot or power off; add it to $remote_rules"
+done < <(awk '/<action id=/ { id = $0; sub(/.*id="/, "", id); sub(/".*/, "", id) }
+    /policykit.imply/ && /login1\.(reboot|power-off|halt)[ <]/ { print id }' \
+    /usr/share/polkit-1/actions/org.freedesktop.login1.policy)
+
+###############################################################################
 # Result
 ###############################################################################
 set +x

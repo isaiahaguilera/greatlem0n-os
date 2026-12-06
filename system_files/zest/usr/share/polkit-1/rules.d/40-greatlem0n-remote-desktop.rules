@@ -1,0 +1,156 @@
+// greatlem0n-os (:zest) polkit rules for remote sessions (RDP, Guacamole, SSH)
+//
+// WHAT: Fedora asks for a password for most system actions in a remote session,
+// because it can't tell the person is at the machine. These rules decide, for
+// `wheel` users in an active remote session, which actions need no password,
+// which ask once and remember it a few minutes, and which ask every time.
+// Replaces the old 90-remote-desktop-permissions.rules (git show
+// 26804d6:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules).
+//
+// RULES (docs/bluefin-inventory.md, "RDP rules: the plan and the path back"):
+// - Every wheel rule requires an active, remote session (`subject.active`,
+//   `!subject.local`). Sessions at the machine keep Fedora's own answers.
+// - Every action ID is matched exactly: a prefix match would also catch the
+//   risky actions next to the daily ones.
+// - When one action covers something daily and something risky, security wins.
+// - Each group is an explicit rule: with no rule, Fedora refuses some of these
+//   remotely (remote desktop settings, the date and time panel) and only asks
+//   once for others (reboot, system-wide network changes).
+//
+// INSTALLED: /usr/share/polkit-1/rules.d/ from system_files/zest/ (copied by
+// build/zest/build.sh). The 40- prefix runs it before Fedora's and the
+// packages' files (named org.*, NN- above 40, or after digits), so its
+// answers win. Checked by build/zest/99-checks.sh, "Remote access".
+//
+// PATH BACK: a narrow rule in /etc/polkit-1/rules.d/ overrides one action on
+// the machine without a rebuild; see the inventory section above.
+
+// RULE: App catalogue refresh
+// WHO: anyone, in any session, also at the login screen before a session exists
+// WHY: "Authentication required to update information about software" at the
+//      login screen. Only downloads Flathub's signed catalogue; can't install.
+polkit.addRule(function (action, subject) {
+    var ids = [
+        "org.freedesktop.Flatpak.metadata-update",
+        "org.freedesktop.Flatpak.appstream-update",
+        "org.freedesktop.Flatpak.update-remote"
+    ];
+    if (ids.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
+
+// RULE: No password (daily, low risk, the same as at the machine)
+// WHO: wheel, active remote session
+// DISCOVERED: Wi-Fi settings, app updates, keyboard and language panels and
+//      colour profile prompts at login all asked over RDP.
+// - Wi-Fi and networking on/off, scanning, the user's own connections
+//   (the Wi-Fi and Bluetooth radio switch is /dev/rfkill, opened to wheel by
+//   /usr/lib/udev/rules.d/90-greatlem0n-rfkill.rules; BlueZ has no polkit actions)
+// - App and runtime updates
+// - Colour profiles (the six actions the old file needed at login)
+// - Keyboard and language
+// - Starting the admin:/// helper in Files: Fedora's own rule does this for
+//   local wheel sessions; each file operation still asks (next rule)
+polkit.addRule(function (action, subject) {
+    var ids = [
+        "org.freedesktop.NetworkManager.enable-disable-wifi",
+        "org.freedesktop.NetworkManager.enable-disable-network",
+        "org.freedesktop.NetworkManager.network-control",
+        "org.freedesktop.NetworkManager.wifi.scan",
+        "org.freedesktop.NetworkManager.settings.modify.own",
+        "org.freedesktop.Flatpak.app-update",
+        "org.freedesktop.Flatpak.runtime-update",
+        "org.freedesktop.color-manager.create-device",
+        "org.freedesktop.color-manager.create-profile",
+        "org.freedesktop.color-manager.delete-device",
+        "org.freedesktop.color-manager.delete-profile",
+        "org.freedesktop.color-manager.modify-device",
+        "org.freedesktop.color-manager.modify-profile",
+        "org.freedesktop.locale1.set-locale",
+        "org.freedesktop.locale1.set-keyboard",
+        "org.gtk.vfs.file-operations-helper"
+    ];
+    if (ids.indexOf(action.id) >= 0 && subject.active && !subject.local &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
+
+// RULE: Password once, remembered a few minutes (real system changes, done rarely)
+// WHO: wheel, active remote session
+// DISCOVERED: app installs in Bazaar and Warehouse, the date and time and
+//      hostname panels asked over RDP; the date and time panel and admin:///
+//      were refused outright
+// - Installing and removing apps and runtimes. A runtime install needs no
+//   password in practice: Flatpak's policy says app-update (no password,
+//   above) implies runtime-install, because an app update can need a new
+//   runtime. It only installs from the sources already set up.
+// - Date and time: the Settings panel and timedate1 behind it
+// - Hostname
+// - admin:/// in Files (gvfs)
+polkit.addRule(function (action, subject) {
+    var ids = [
+        "org.freedesktop.Flatpak.app-install",
+        "org.freedesktop.Flatpak.runtime-install",
+        "org.freedesktop.Flatpak.app-uninstall",
+        "org.freedesktop.Flatpak.runtime-uninstall",
+        "org.gnome.controlcenter.datetime.configure",
+        "org.freedesktop.timedate1.set-time",
+        "org.freedesktop.timedate1.set-timezone",
+        "org.freedesktop.timedate1.set-ntp",
+        "org.freedesktop.timedate1.set-local-rtc",
+        "org.freedesktop.hostname1.set-hostname",
+        "org.freedesktop.hostname1.set-static-hostname",
+        "org.freedesktop.hostname1.set-machine-info",
+        "org.gtk.vfs.file-operations"
+    ];
+    if (ids.indexOf(action.id) >= 0 && subject.active && !subject.local &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.AUTH_ADMIN_KEEP;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
+
+// RULE: Always ask (each changes who or what can reach the machine)
+// WHO: wheel, active remote session
+// WHY: without this rule, remote desktop settings are refused outright and the
+//      rest ask only once, then stay unlocked for a few minutes
+// - Remote desktop settings
+// - Adding app sources
+// - System-wide network changes: VPN, DNS, connections for all users. Joining
+//   a new Wi-Fi network in Settings saves one for all users, so it asks too
+//   (security wins); the Wi-Fi on/off switch stays free
+// - Reboot and power off, with halt and the set-reboot-* actions: logind's
+//   policy says each of those implies reboot or power off, so if they only
+//   asked once, a reboot would go through without asking for a few minutes
+polkit.addRule(function (action, subject) {
+    var ids = [
+        "org.gnome.controlcenter.remote-session-helper",
+        "org.gnome.controlcenter.remote-login-helper",
+        "org.freedesktop.Flatpak.modify-repo",
+        "org.freedesktop.NetworkManager.settings.modify.system",
+        "org.freedesktop.NetworkManager.settings.modify.global-dns",
+        "org.freedesktop.NetworkManager.settings.modify.hostname",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.reboot-multiple-sessions",
+        "org.freedesktop.login1.reboot-ignore-inhibit",
+        "org.freedesktop.login1.power-off",
+        "org.freedesktop.login1.power-off-multiple-sessions",
+        "org.freedesktop.login1.power-off-ignore-inhibit",
+        "org.freedesktop.login1.halt",
+        "org.freedesktop.login1.halt-multiple-sessions",
+        "org.freedesktop.login1.halt-ignore-inhibit",
+        "org.freedesktop.login1.set-reboot-parameter",
+        "org.freedesktop.login1.set-reboot-to-firmware-setup",
+        "org.freedesktop.login1.set-reboot-to-boot-loader-menu",
+        "org.freedesktop.login1.set-reboot-to-boot-loader-entry"
+    ];
+    if (ids.indexOf(action.id) >= 0 && subject.active && !subject.local &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.AUTH_ADMIN;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

@@ -1,0 +1,11 @@
+# greatlem0n-os (:zest): the Wi-Fi and Bluetooth radio switch for wheel
+#
+# WHAT: lets wheel users turn Wi-Fi and Bluetooth on and off through /dev/rfkill
+# WHY: GNOME's quick-settings toggles write /dev/rfkill, which only a session
+#      at the machine gets access to; over RDP and Guacamole they did nothing
+#      (recorded in the dotfiles, docs/system/archived/rfkill-remote-access-udev.md).
+#      The only line kept from the old 90-wheel-hardware-access.rules
+#      (docs/bluefin-inventory.md, "RDP rules: the plan and the path back").
+# INSTALLED: /usr/lib/udev/rules.d/ from system_files/zest/ (copied by
+# build/zest/build.sh). Checked by build/zest/99-checks.sh, "Remote access".
+KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="wheel", MODE="0664"
