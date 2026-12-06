@@ -1,0 +1,11 @@
+# greatlem0n-os (:zest): default apps for every user
+#
+# WHAT: PDFs open in Papers, .flatpakref files in Bazaar (both Flatpaks)
+# WHY: kept from Bluefin, without its AppImage line (docs/bluefin-inventory.md,
+#      section 5, "Default apps")
+# INSTALLED: /etc/xdg/mimeapps.list from system_files/zest/ (copied by
+# build/zest/build.sh); Fedora ships no file here. A user's own choice in
+# ~/.config/mimeapps.list wins. Checked by build/zest/99-checks.sh, "desktop config".
+[Default Applications]
+application/pdf=org.gnome.Papers.desktop
+application/vnd.flatpak.ref=io.github.kolunmi.Bazaar.desktop

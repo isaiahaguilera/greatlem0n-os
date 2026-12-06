@@ -488,6 +488,28 @@ require_file /usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules \
     /usr/share/polkit-1/rules.d/sssd-pcsc.rules
 
 ###############################################################################
+# --- Milestone 3: desktop config (system_files/zest, build/zest/50-hidden-entries.sh) ---
+###############################################################################
+# GNOME animations at 0.8 of their normal length, for every user's session
+grep -qx 'GNOME_SHELL_SLOWDOWN_FACTOR=0.8' /usr/lib/environment.d/60-greatlem0n-animations.conf 2>/dev/null ||
+    fail "GNOME animations aren't set to 0.8"
+# Default apps: PDFs in Papers, .flatpakref files in Bazaar (a grep: xdg-mime
+# skips apps it can't find, and Flatpak apps aren't in the image)
+grep -qx 'application/pdf=org.gnome.Papers.desktop' /etc/xdg/mimeapps.list 2>/dev/null ||
+    fail "PDFs don't open in Papers by default"
+grep -qx 'application/vnd.flatpak.ref=io.github.kolunmi.Bazaar.desktop' /etc/xdg/mimeapps.list 2>/dev/null ||
+    fail ".flatpakref files don't open in Bazaar by default"
+# The first-login wizard skips the third-party repos page: Fedora's own
+# vendor.conf does it today; if that stops, add zest's own in /etc
+grep -qx 'skip=software' /usr/share/gnome-initial-setup/vendor.conf 2>/dev/null ||
+    fail "Fedora's gnome-initial-setup vendor.conf no longer skips the software page"
+# htop and nvtop stay out of the app grid (they run in a terminal)
+for entry in htop nvtop; do
+    grep -qx 'NoDisplay=true' "/usr/share/applications/$entry.desktop" 2>/dev/null ||
+        fail "$entry.desktop isn't hidden"
+done
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
