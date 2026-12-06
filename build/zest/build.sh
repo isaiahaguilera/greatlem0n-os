@@ -87,8 +87,12 @@ config)
 
     # Compile the GNOME settings defaults last, so the overrides copied from
     # system_files/zest/usr/share/glib-2.0/schemas/ (zz0-greatlem0n-os.gschema.override:
-    # extensions on by default) take effect
-    glib-compile-schemas /usr/share/glib-2.0/schemas
+    # extensions and desktop defaults) take effect. --strict fails the build
+    # on a mistyped key or value, which glib-compile-schemas otherwise skips.
+    glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+    # Compile the dconf system databases, so the command shortcuts in
+    # /etc/dconf/db/distro.d/50-greatlem0n-shortcuts take effect
+    dconf update
     ;;
 check)
     # Self-checks (fail the build if anything promised is missing)

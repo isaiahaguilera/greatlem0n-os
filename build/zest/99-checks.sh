@@ -511,6 +511,83 @@ for entry in htop nvtop; do
 done
 
 ###############################################################################
+# --- Milestone 3: GNOME defaults (zz0-greatlem0n-os.gschema.override, system_files/zest/etc/dconf/db/distro.d/50-greatlem0n-shortcuts) ---
+###############################################################################
+# Each default as GSettings compiles it (inventory section 9): schema, key,
+# then the value exactly as `gsettings get` prints it. Read as a GNOME
+# session reads it (XDG_CURRENT_DESKTOP=GNOME): Fedora's GNOME-only sections,
+# such as [org.gnome.mutter:GNOME] dynamic-workspaces=true, beat a plain one
+while read -r schema key expected; do
+    [[ -z "$schema" || "$schema" == \#* ]] && continue
+    actual="$(XDG_CURRENT_DESKTOP=GNOME GSETTINGS_BACKEND=memory gsettings get "$schema" "$key" 2>&1)"
+    [[ "$actual" == "$expected" ]] || fail "GNOME default $schema $key is $actual, expected $expected"
+done <<'DEFAULTS'
+org.gnome.desktop.interface clock-show-weekday true
+org.gnome.desktop.interface enable-hot-corners false
+org.gnome.desktop.interface font-antialiasing 'rgba'
+org.gnome.desktop.interface font-name 'Adwaita Sans 11'
+org.gnome.desktop.interface document-font-name 'Adwaita Sans 12'
+org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 11'
+org.gnome.desktop.interface gtk-theme 'adw-gtk3'
+org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'
+org.gnome.desktop.wm.preferences num-workspaces 1
+org.gnome.desktop.wm.preferences titlebar-font 'Adwaita Sans Bold 12 @wght=700'
+org.gnome.mutter center-new-windows true
+org.gnome.mutter dynamic-workspaces false
+org.gnome.mutter check-alive-timeout uint32 20000
+org.gnome.desktop.wm.keybindings show-desktop ['<Super>d']
+org.gnome.desktop.wm.keybindings switch-applications ['<Super>Tab']
+org.gnome.desktop.wm.keybindings switch-applications-backward ['<Shift><Super>Tab']
+org.gnome.desktop.wm.keybindings switch-windows ['<Alt>Tab']
+org.gnome.desktop.wm.keybindings switch-windows-backward ['<Shift><Alt>Tab']
+org.gnome.desktop.wm.keybindings unmaximize ['<Super>Down']
+org.gnome.settings-daemon.plugins.media-keys home ['<Super>e']
+org.gnome.settings-daemon.plugins.media-keys custom-keybindings ['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/']
+org.gnome.settings-daemon.plugins.power power-button-action 'interactive'
+org.gtk.Settings.FileChooser sort-directories-first true
+org.gtk.gtk4.Settings.FileChooser sort-directories-first true
+org.gnome.desktop.search-providers enabled ['io.github.kolunmi.Bazaar.desktop', 'org.gnome.Calculator.desktop']
+org.gnome.Ptyxis audible-bell false
+org.gnome.Ptyxis restore-session false
+org.gnome.Ptyxis restore-window-size false
+org.gnome.shell.extensions.dash-to-dock disable-overview-on-startup true
+org.gnome.shell.extensions.dash-to-dock running-indicator-style 'DOTS'
+org.gnome.shell.extensions.dash-to-dock apply-custom-theme true
+org.gnome.shell.extensions.dash-to-dock customize-alphas true
+org.gnome.shell.extensions.dash-to-dock min-alpha 0.5
+org.gnome.shell.extensions.blur-my-shell.popup blur false
+org.gnome.shell.extensions.logo-menu menu-button-terminal 'xdg-terminal-exec'
+org.gnome.shell.extensions.logo-menu menu-button-software-center 'flatpak run io.github.kolunmi.Bazaar'
+org.gnome.shell.extensions.logo-menu menu-button-system-monitor 'flatpak run io.missioncenter.MissionCenter'
+DEFAULTS
+# The three command shortcuts, from the compiled dconf distro database
+# (relocatable schemas, so not in the override): path, key, expected value
+while read -r shortcut key expected; do
+    [[ -z "$shortcut" ]] && continue
+    actual="$(XDG_CACHE_HOME=/tmp dconf read "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$shortcut/$key" 2>&1)"
+    [[ "$actual" == "$expected" ]] || fail "shortcut $shortcut $key is ${actual:-unset}, expected $expected"
+done <<'SHORTCUTS'
+custom0 binding '<Control><Alt>t'
+custom0 command 'xdg-terminal-exec'
+custom1 binding '<Control><Alt>Return'
+custom1 command 'xdg-terminal-exec'
+custom2 binding '<Control><Shift>Escape'
+custom2 command 'flatpak run io.missioncenter.MissionCenter'
+SHORTCUTS
+# A mistyped key in an override must fail the build: glib-compile-schemas
+# skips it and exits 0 unless --strict is given
+grep -q 'glib-compile-schemas --strict' /ctx/build/zest/build.sh 2>/dev/null ||
+    fail "build/zest/build.sh doesn't compile the GNOME schemas with --strict"
+# Defaults only: users can change every one of them, so nothing of ours locks
+if compgen -G '/etc/dconf/db/distro.d/locks/*greatlem0n*' >/dev/null; then
+    fail "a greatlem0n dconf lock exists: zest's GNOME settings must stay defaults"
+fi
+# Ctrl+Shift+Esc and Logo Menu's System Monitor button open Mission Center,
+# which comes with the full app list (zest install-flatpaks)
+grep -q '^\[Flatpak Preinstall io\.missioncenter\.MissionCenter\]' /usr/lib/greatlem0n-os/flatpaks/default.preinstall 2>/dev/null ||
+    fail "Mission Center isn't in the full app list, but shortcuts open it"
+
+###############################################################################
 # Result
 ###############################################################################
 set +x

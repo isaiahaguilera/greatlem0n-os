@@ -1,0 +1,32 @@
+# greatlem0n-os command shortcuts (zest image)
+#
+# Installed as /etc/dconf/db/distro.d/50-greatlem0n-shortcuts and compiled into
+# /etc/dconf/db/distro by `dconf update` in build/zest/build.sh. Fedora's dconf
+# profile (/etc/dconf/profile/user) already reads the distro database.
+#
+# These shortcuts run commands, which GNOME stores under relocatable schema
+# paths, so a gschema override can't set them. The list that turns them on
+# (custom-keybindings) is in zz0-greatlem0n-os.gschema.override. Bluefin's
+# paths and names, so the Keyboard settings list looks the same after the
+# switch (inventory section 9).
+#
+# Defaults only, nothing locked: a user's own shortcut changes win.
+# Checked in build/zest/99-checks.sh, "GNOME defaults".
+
+# Ctrl+Alt+T and Ctrl+Alt+Return: the default terminal (Ptyxis)
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0]
+binding='<Control><Alt>t'
+command='xdg-terminal-exec'
+name='Terminal'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1]
+binding='<Control><Alt>Return'
+command='xdg-terminal-exec'
+name='Terminal Alt'
+
+# Ctrl+Shift+Esc: Mission Center (comes with the full app list,
+# zest install-flatpaks; until then the shortcut does nothing)
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2]
+binding='<Control><Shift>Escape'
+command='flatpak run io.missioncenter.MissionCenter'
+name='mission-center'

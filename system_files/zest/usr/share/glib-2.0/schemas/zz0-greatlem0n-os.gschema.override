@@ -1,11 +1,24 @@
 # greatlem0n-os GNOME defaults (zest image)
 #
 # Installed as /usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override
-# and compiled by build/zest/30-gnome-extensions.sh.
+# and compiled (with --strict, so a mistyped key fails the build) by
+# build/zest/build.sh at the end of the config phase.
+#
+# The values come from docs/bluefin-inventory.md, section 9 ("GNOME default
+# settings"): the Bluefin defaults the PC lives on today, so nothing changes
+# at the switch, with one workspace instead of Bluefin's four. Bluefin keys
+# the inventory leaves out stay out.
 #
 # These are defaults only: anything a user changes in Settings, Extension
-# Manager or dconf wins over them. Override files are read in name order and
-# a later file wins, so the zz0- prefix puts this one after Fedora's.
+# Manager or dconf wins over them, and nothing is locked. Override files are
+# read in name order and a later file wins, so the zz0- prefix puts this one
+# after Fedora's. A section for one desktop ([schema:GNOME]) beats a plain
+# one in that desktop's sessions, even from an earlier file.
+#
+# The three command shortcuts (Ctrl+Alt+T and so on) can't go here: their
+# schema is relocatable. They're in /etc/dconf/db/distro.d/50-greatlem0n-shortcuts;
+# custom-keybindings below lists them. Checked in build/zest/99-checks.sh,
+# "GNOME defaults".
 
 [org.gnome.shell]
 # Extensions turned on by default:
@@ -13,3 +26,88 @@
 #                    kept as is
 #   the other four   installed by build/zest/30-gnome-extensions.sh
 enabled-extensions=['background-logo@fedorahosted.org', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'logomenu@aryan_k', 'appindicatorsupport@rgcjonas.gmail.com']
+
+# Top bar clock with the weekday, no hot corner, subpixel font smoothing,
+# Adwaita Sans and JetBrains Mono, and GTK 3 apps in the Adwaita look
+[org.gnome.desktop.interface]
+clock-show-weekday=true
+enable-hot-corners=false
+font-antialiasing='rgba'
+font-name='Adwaita Sans 11'
+document-font-name='Adwaita Sans 12'
+monospace-font-name='JetBrains Mono 11'
+gtk-theme='adw-gtk3'
+
+# Minimise, maximise and close buttons, one workspace, bold title bars
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'
+num-workspaces=1
+titlebar-font='Adwaita Sans Bold 12 @wght=700'
+
+# Window manager: one fixed workspace (with num-workspaces above), new
+# windows centred, "not responding" after 20 seconds instead of 5 (helps over
+# a laggy RDP link). A GNOME-only section, because Fedora's
+# 00_org.gnome.shell.gschema.override sets dynamic-workspaces=true in one.
+[org.gnome.mutter:GNOME]
+dynamic-workspaces=false
+center-new-windows=true
+check-alive-timeout=uint32 20000
+
+# Shortcuts: Super+D show desktop, Super+Tab apps, Alt+Tab windows (Shift for
+# backward), Super+Down restore a maximised window
+[org.gnome.desktop.wm.keybindings]
+show-desktop=['<Super>d']
+switch-applications=['<Super>Tab']
+switch-applications-backward=['<Shift><Super>Tab']
+switch-windows=['<Alt>Tab']
+switch-windows-backward=['<Shift><Alt>Tab']
+unmaximize=['<Super>Down']
+
+# Super+E opens the home folder; the three command shortcuts live in dconf
+# (see the header), listed here by path
+[org.gnome.settings-daemon.plugins.media-keys]
+home=['<Super>e']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/']
+
+# The power button asks what to do instead of suspending
+[org.gnome.settings-daemon.plugins.power]
+power-button-action='interactive'
+
+# Folders first in file pickers, GTK 3 and GTK 4
+[org.gtk.Settings.FileChooser]
+sort-directories-first=true
+
+[org.gtk.gtk4.Settings.FileChooser]
+sort-directories-first=true
+
+# Search in the overview also shows Bazaar and Calculator results
+[org.gnome.desktop.search-providers]
+enabled=['io.github.kolunmi.Bazaar.desktop', 'org.gnome.Calculator.desktop']
+
+# Ptyxis: no bell, and no session or window size restored at start
+[org.gnome.Ptyxis]
+audible-bell=false
+restore-session=false
+restore-window-size=false
+
+# Dash to Dock: no overview at login, dots for running apps, the dock's own
+# theme with transparency
+[org.gnome.shell.extensions.dash-to-dock]
+disable-overview-on-startup=true
+running-indicator-style='DOTS'
+apply-custom-theme=true
+customize-alphas=true
+min-alpha=0.5
+
+# Blur my Shell: no blur behind popup menus
+[org.gnome.shell.extensions.blur-my-shell.popup]
+blur=false
+
+# Logo Menu's buttons, pointed at zest's apps (its own defaults are
+# gnome-terminal, gnome-software and gnome-system-monitor, none of which zest
+# has): Ptyxis through xdg-terminal-exec, Bazaar, Mission Center (Mission
+# Center comes with the full app list, zest install-flatpaks)
+[org.gnome.shell.extensions.logo-menu]
+menu-button-terminal='xdg-terminal-exec'
+menu-button-software-center='flatpak run io.github.kolunmi.Bazaar'
+menu-button-system-monitor='flatpak run io.missioncenter.MissionCenter'
