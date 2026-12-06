@@ -576,6 +576,11 @@ work after the build is split into steps. Each step: build, boot the VM,
     config repeats fastfetch's default module list, because a config
     without one shows no info lines.
 26. Then new taste ideas, tried in the VM.
+    **Decided 2026-12-05 (maintainer, in the VM):** the dock pins only
+    Files and the terminal (`favorite-apps`; Fedora's list pinned Firefox,
+    Calendar, Software, Text Editor and Calculator), and keeps the trash
+    (Dash to Dock's default `show-trash`). A default only: the PC's own
+    pinned list stays.
 
 ### After milestone 3: the CI phase
 

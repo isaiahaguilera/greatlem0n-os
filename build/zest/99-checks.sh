@@ -522,6 +522,8 @@ while read -r schema key expected; do
     actual="$(XDG_CURRENT_DESKTOP=GNOME GSETTINGS_BACKEND=memory gsettings get "$schema" "$key" 2>&1)"
     [[ "$actual" == "$expected" ]] || fail "GNOME default $schema $key is $actual, expected $expected"
 done <<'DEFAULTS'
+org.gnome.shell favorite-apps ['org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop']
+org.gnome.shell.extensions.dash-to-dock show-trash true
 org.gnome.desktop.interface clock-show-weekday true
 org.gnome.desktop.interface enable-hot-corners false
 org.gnome.desktop.interface font-antialiasing 'rgba'
