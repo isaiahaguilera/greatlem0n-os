@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) built the same day. Next: the maintainer's look over RDP, then the fresh install, which closes milestone 3. The rest of the plan is still a draft.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) built the same day, then the maintainer's taste ideas from the VM (inventory, build order step 26). Next: the fresh install, which closes milestone 3. The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---
@@ -301,7 +301,9 @@ changes. A new image name would need its own policy entry.
   - Exactly one update mechanism runs: zest's own update services, not
     uupd.
   - Group memberships are correct.
-  - Every service is back up.
+  - Every service is back up. fail2ban too: zest's build doesn't enable it
+    (a fresh install has it off, maintainer 2026-12-06), but the PC's own
+    enable link survives the switch (`systemctl is-active fail2ban`).
 - **Rollback:** the Bluefin deployment stays as the previous boot entry.
   `sudo bootc rollback` and a reboot. Confirm the B2 backups are fresh first.
 

@@ -335,10 +335,10 @@ narrow rule in `/etc`, then move it into the image with its reason.
 | Wallpapers | `/usr/share/backgrounds` (Bluefin sets), `11-bluefin.xml` | Adds | `ublue-os/bluefin:Containerfile` (wallpapers stage), `05-override-install.sh` | Drop (2026-12-04, maintainer) | The host's wallpaper is the maintainer's own file in `~/.local/share/backgrounds`, so it carries over |
 | Logos and icons | `/usr/share/ublue-os/bluefin-logos`, `/usr/share/icons/hicolor` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-04, maintainer) | |
 | User pictures | `/usr/share/pixmaps/faces` replaced with Bluefin's | Changes | `ublue-os/bluefin:05-override-install.sh` | Drop (2026-12-04, maintainer) | The host's user picture is its own copy in `/var/lib/AccountsService/icons`, so it carries over |
-| fastfetch | `/usr/share/ublue-os/fastfetch.jsonc`, `/etc/ublue-os/fastfetch.json`, `/usr/bin/ublue-fastfetch`, `/etc/profile.d/ublue-fastfetch.sh`, `/usr/share/ublue-os/fastfetch-user-count` | Adds | `ublue-os/bluefin:system_files/shared` | Replace (2026-12-02, plan "Requirements") | Stock fastfetch; Fedora's logo instead of Silverblue's, built later (was the plan's taste item: ship `/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` plus the `fastfetch --gen-config` module list). A `~/.config/fastfetch/config.jsonc` from dotfiles overrides `/etc/xdg`, so check dotfiles first |
+| fastfetch | `/usr/share/ublue-os/fastfetch.jsonc`, `/etc/ublue-os/fastfetch.json`, `/usr/bin/ublue-fastfetch`, `/etc/profile.d/ublue-fastfetch.sh`, `/usr/share/ublue-os/fastfetch-user-count` | Adds | `ublue-os/bluefin:system_files/shared` | Replace (2026-12-02, plan "Requirements"; styling kept 2026-12-05, build order step 26) | Superseded by step 26: Fedora's logo with the maintainer's styling, not stock. Was: stock fastfetch; Fedora's logo instead of Silverblue's, built later (was the plan's taste item: ship `/etc/xdg/fastfetch/config.jsonc` with `"logo": {"source": "fedora"}` plus the `fastfetch --gen-config` module list). A `~/.config/fastfetch/config.jsonc` from dotfiles overrides `/etc/xdg`, so check dotfiles first |
 | Welcome message (MOTD) | `/usr/share/ublue-os/motd`, `/usr/bin/ublue-motd`, `/etc/profile.d/ublue-motd.sh` | Adds | `ublue-os/bluefin:system_files/shared` | Drop (2026-12-01, requirements) | |
 
-**TL;DR (decided 2026-12-04):** all of Bluefin's artwork is dropped and zest keeps Fedora's logos. Your wallpaper and user picture are your own files and carry over. fastfetch goes stock with the Fedora logo; the welcome message is dropped.
+**TL;DR (decided 2026-12-04):** all of Bluefin's artwork is dropped and zest keeps Fedora's logos. Your wallpaper and user picture are your own files and carry over. fastfetch gets the Fedora logo with the maintainer's own styling (changed from stock 2026-12-05, build order step 26); the welcome message is dropped.
 
 ---
 
@@ -586,7 +586,7 @@ work after the build is split into steps. Each step: build, boot the VM,
     the switch it would keep Bluefin's values and never show zest's
     shortcuts; `greatlem0n-dconf-update.service` rebuilds it at every
     boot, as Bluefin's own `dconf-update.service` does.
-25. **fastfetch**: stock, with Fedora's logo. **Built 2026-12-05:** the
+25. **fastfetch**: stock, with Fedora's logo (superseded by step 26: the maintainer's styling). **Built 2026-12-05:** the
     config repeats fastfetch's default module list, because a config
     without one shows no info lines.
 26. Then new taste ideas, tried in the VM.
@@ -601,6 +601,16 @@ work after the build is split into steps. Each step: build, boot the VM,
     `system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc`: Fedora's
     logo, fastfetch's own OS line, Bluefin's counters left out; no wrapper
     or shell hook.
+    **Decided 2026-12-06 (maintainer), from the overnight reviews:** Logo
+    Menu's "Extensions" item opens Extension Manager
+    (`menu-button-extensions-app`; its default is GNOME's Extensions app,
+    which zest leaves out). The login screen never suspends on mains power
+    (`/etc/dconf/db/gdm.d/50-greatlem0n-power`): a server reached over RDP
+    sits there. On battery it keeps Fedora's default, so a laptop still
+    sleeps; the PC's hand-made `/etc/dconf/db/gdm.d/01-local-power` did this
+    before and survives the switch. fail2ban ships off on a fresh install:
+    zest's build doesn't enable it, and the PC keeps its own enable link
+    through the switch.
 
 ### After milestone 3: the CI phase
 

@@ -4,7 +4,7 @@
 
 A custom bootc operating system image based on [Universal Blue](https://universal-blue.org/) and [Bluefin](https://projectbluefin.io). Built from the [finpilot template](https://github.com/ublue-os/finpilot) with system configuration management and remote desktop optimizations.
 
-> **Experimental `:zest` image:** `Containerfile.zest` builds our own image on vanilla Fedora Silverblue 45 with codecs from negativo17, Flathub, Bazaar instead of GNOME Software and Extension Manager (both always installed; the rest of the Flatpak list installs on request with `zest install-flatpaks`, which keeps it in sync with the image from then on), the Dash to Dock, Blur my Shell and Logo Menu GNOME extensions (Fedora packages, on by default, without GNOME's Extensions app), distrobox, just, smartmontools and stock fastfetch (`just build-zest`, local only for now; `just zest-vm-disk` and `just zest-vm-create` run it as a libvirt VM). It will replace the Bluefin base once it's ready. See [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md).
+> **Experimental `:zest` image:** `Containerfile.zest` builds our own image on vanilla Fedora Silverblue 45, to replace the Bluefin base once it's ready. It has codecs from negativo17, Flathub with Bazaar instead of GNOME Software and Extension Manager (both always installed; the rest of the Flatpak list installs on request with `zest install-flatpaks` and stays in sync with the image from then on), four GNOME extensions as Fedora packages (Dash to Dock, Blur my Shell, Logo Menu, AppIndicator), our GNOME defaults and shortcuts, fastfetch with Fedora's logo and our styling, Tailscale, Homebrew as an optional extra, starship, automatic image, Flatpak and Homebrew updates (pause with `zest toggle-updates`), remote desktop rules for RDP (no password for daily things, one password for real system changes, always ask for reboots, new app sources and network-wide changes), and the login screen never suspends on mains power. fail2ban is installed but off on a fresh install (`sudo systemctl enable --now fail2ban`). Local only for now: `just build-zest`, then `just zest-vm-disk` and `just zest-vm-create` run it as a libvirt VM. See [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md).
 
 ## What Makes this Image Different?
 
@@ -57,7 +57,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 - `system_files/shared/usr/lib/bootc/kargs.d/10-sata-max-performance.toml`
 - `system_files/shared/usr/lib/tmpfiles.d/libvirt-var-lib.conf`
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-06*
 
 ## Quick Start
 
