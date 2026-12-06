@@ -1086,6 +1086,7 @@ Open since 2026-07-15, no fix applied (the maintainer chose to wait). Over an RD
 - Ensure that [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/#specification) are used and enforced for every commit and pull request title.
 - Always be surgical with the least amount of code, the project strives to be easy to maintain.
 - Mirror every agent memory into the "Maintainer Notes" section of this file (or the relevant existing section) and keep the two in sync.
+- While the maintainer tries an image and suggests changes (for example the taste step), list the suggestions and build them together when it makes sense, not one build and VM update per suggestion: each round takes minutes and reboots the VM, dropping their RDP session.
 
 ## Attribution Requirements
 
