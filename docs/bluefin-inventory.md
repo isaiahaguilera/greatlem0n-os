@@ -580,7 +580,8 @@ work after the build is split into steps. Each step: build, boot the VM,
     Files and the terminal (`favorite-apps`; Fedora's list pinned Firefox,
     Calendar, Software, Text Editor and Calculator), and keeps the trash
     (Dash to Dock's default `show-trash`). A default only: the PC's own
-    pinned list stays.
+    pinned list stays. Also: Logo Menu shows Fedora's logo, single-colour
+    (`menu-button-icon-image=1`, `symbolic-icon=true`), instead of GNOME's.
 
 ### After milestone 3: the CI phase
 

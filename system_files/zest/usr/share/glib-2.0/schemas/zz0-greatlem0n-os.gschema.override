@@ -112,6 +112,12 @@ blur=false
 # has): Ptyxis through xdg-terminal-exec, Bazaar, Mission Center (Mission
 # Center comes with the full app list, zest install-flatpaks)
 [org.gnome.shell.extensions.logo-menu]
+# The top bar button shows Fedora's logo, single-colour like the other top bar
+# icons (maintainer's choice in the VM, 2026-12-05). Index 1 of the
+# extension's SymbolicDistroIcons list (constants.js); 0 is the theme's GNOME
+# logo. symbolic-icon picks that list (its default, kept explicit).
+menu-button-icon-image=1
+symbolic-icon=true
 menu-button-terminal='xdg-terminal-exec'
 menu-button-software-center='flatpak run io.github.kolunmi.Bazaar'
 menu-button-system-monitor='flatpak run io.missioncenter.MissionCenter'

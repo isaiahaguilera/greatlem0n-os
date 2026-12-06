@@ -558,6 +558,8 @@ org.gnome.shell.extensions.dash-to-dock apply-custom-theme true
 org.gnome.shell.extensions.dash-to-dock customize-alphas true
 org.gnome.shell.extensions.dash-to-dock min-alpha 0.5
 org.gnome.shell.extensions.blur-my-shell.popup blur false
+org.gnome.shell.extensions.logo-menu menu-button-icon-image 1
+org.gnome.shell.extensions.logo-menu symbolic-icon true
 org.gnome.shell.extensions.logo-menu menu-button-terminal 'xdg-terminal-exec'
 org.gnome.shell.extensions.logo-menu menu-button-software-center 'flatpak run io.github.kolunmi.Bazaar'
 org.gnome.shell.extensions.logo-menu menu-button-system-monitor 'flatpak run io.missioncenter.MissionCenter'
