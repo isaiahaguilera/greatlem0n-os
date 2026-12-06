@@ -582,6 +582,11 @@ work after the build is split into steps. Each step: build, boot the VM,
     (Dash to Dock's default `show-trash`). A default only: the PC's own
     pinned list stays. Also: Logo Menu shows Fedora's logo, single-colour
     (`menu-button-icon-image=1`, `symbolic-icon=true`), instead of GNOME's.
+    And fastfetch keeps the maintainer's own styling (separator, colours,
+    icon and label per line) in zest's one config file, generated from
+    `system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc`: Fedora's
+    logo, fastfetch's own OS line, Bluefin's counters left out; no wrapper
+    or shell hook.
 
 ### After milestone 3: the CI phase
 

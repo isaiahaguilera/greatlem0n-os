@@ -604,12 +604,14 @@ grep -q '^\[Flatpak Preinstall io\.missioncenter\.MissionCenter\]' /usr/lib/grea
 ff_logo="$(HOME=/tmp fastfetch -s none --pipe 2>&1)"
 ff_fedora="$(HOME=/tmp fastfetch -s none --pipe -c none -l fedora 2>&1)"
 [[ "$ff_logo" == "$ff_fedora" ]] || fail "fastfetch doesn't show Fedora's logo by default"
-# ...and it shows the same info lines as fastfetch's own defaults (a config
-# without a full modules list shows none at all)
-ff_labels="$(HOME=/tmp fastfetch --pipe -l none 2>&1 | cut -d: -f1)"
-ff_default_labels="$(HOME=/tmp fastfetch --pipe -l none -c none 2>&1 | cut -d: -f1)"
-[[ -n "$ff_labels" && "$ff_labels" == "$ff_default_labels" ]] ||
-    fail "fastfetch's info lines differ from its defaults: $(diff <(echo "$ff_default_labels") <(echo "$ff_labels") | tr '\n' ' ')"
+# The config loads (a JSON mistake prints an error and falls back) and its
+# styled lines show: label, then the 󰑃 separator. Only modules that print
+# something in a build container are checked.
+ff_info="$(HOME=/tmp fastfetch --pipe -l none 2>&1)"
+grep -qiE 'error|unknown|invalid' <<<"$ff_info" && fail "fastfetch's config has an error: $(head -3 <<<"$ff_info" | tr '\n' ' ')"
+for label in OS Kernel Uptime CPU Memory Shell; do
+    grep -qE "^.*$label 󰑃 " <<<"$ff_info" || fail "fastfetch's styled $label line is missing"
+done
 
 ###############################################################################
 # Result

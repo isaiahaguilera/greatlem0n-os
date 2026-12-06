@@ -1,48 +1,131 @@
-// greatlem0n-os fastfetch defaults (zest image)
+// greatlem0n-os fastfetch config (zest image)
 //
-// Installed as /etc/xdg/fastfetch/config.jsonc: fastfetch reads it when the
-// user has no ~/.config/fastfetch/config.jsonc (a user's own config wins).
+// Installed as /etc/xdg/fastfetch/config.jsonc: plain `fastfetch` reads it
+// when the user has no ~/.config/fastfetch/config.jsonc (a user's own config
+// wins). One file: no wrapper script, settings file or shell hook.
 //
-// Stock fastfetch with Fedora's logo instead of Silverblue's (inventory
-// section 10, "fastfetch"). A config file without a "modules" list shows no
-// info lines at all, so the list below is fastfetch's own default, made with
-// `fastfetch --gen-config` (fastfetch 2.68.1). If a newer fastfetch adds a
-// default module, build/zest/99-checks.sh ("fastfetch") fails until it's
-// added here.
+// The maintainer's own styling from the Bluefin-based image
+// (system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc, generated
+// from it so the Nerd Font icons in the keys carry over): the separator,
+// yellow labels, a green separator, the coloured title, an icon and label per
+// line, and the grouping. Changed for zest (maintainer, 2026-12-05):
+// Fedora's logo instead of the shuffled lemon logos (inventory section 10),
+// fastfetch's own OS line instead of the image-info script, and Bluefin's
+// "Murder Chickens" and "Bazaar Installs" counters left out (their files
+// aren't in zest). "Forged" is the install date (the oldest entry in
+// /var/log). The icons come from the Nerd Font symbols
+// (build/zest/22-nerd-font-symbols.sh). Edit the icons in an editor that
+// shows Nerd Font glyphs: they're private-use characters that some tools
+// drop. Checked in build/zest/99-checks.sh, "fastfetch".
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
   "logo": {
     "source": "fedora"
   },
+  "display": {
+    "separator": " 󰑃 ",
+    "color": {
+      "keys": "#FFE600",
+      "separator": "#7BD600"
+    },
+    "percent": {
+      "color": {
+        "green": "#7BD600",
+        "yellow": "#FFE600",
+        "red": "#D61D1A"
+      }
+    }
+  },
   "modules": [
-    "title",
-    "separator",
-    "os",
-    "host",
-    "kernel",
-    "uptime",
-    "packages",
-    "shell",
-    "display",
-    "de",
-    "wm",
-    "wmtheme",
-    "theme",
-    "icons",
-    "font",
-    "cursor",
-    "terminal",
-    "terminalfont",
-    "cpu",
-    "gpu",
-    "memory",
-    "swap",
-    "disk",
-    "localip",
-    "battery",
-    "poweradapter",
-    "locale",
+    {
+      "type": "title",
+      "key": "",
+      "color": {
+        "user": "#7BD600",
+        "at": "#FFE600",
+        "host": "#00D9FF"
+      }
+    },
     "break",
-    "colors"
+    {
+      "type": "os",
+      "key": "  OS",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "kernel",
+      "key": "  Kernel",
+      "format": "{1} {2}"
+    },
+    {
+      "type": "uptime",
+      "key": "󰅐  Uptime"
+    },
+    {
+      "type": "command",
+      "key": "󰔠  Forged",
+      "text": "date -d$(ls -alct /var/log --time-style=full-iso|tail -1|awk '{print $6}') +'on %b %d %G'",
+      "shell": "/bin/bash"
+    },
+    "break",
+    {
+      "type": "cpu",
+      "key": "󰻠  CPU"
+    },
+    {
+      "type": "gpu",
+      "key": "󰍛  GPU"
+    },
+    {
+      "type": "memory",
+      "key": "󰧑  Memory"
+    },
+    {
+      "type": "disk",
+      "key": "  Disk",
+      "hideFS": "overlay"
+    },
+    {
+      "type": "display",
+      "key": "󰍹  Display"
+    },
+    {
+      "type": "battery",
+      "key": "  Battery"
+    },
+    {
+      "type": "gamepad",
+      "key": "󰖺  Gamepad"
+    },
+    "break",
+    {
+      "type": "de",
+      "key": "󰕮  DE"
+    },
+    {
+      "type": "wm",
+      "key": "  WM"
+    },
+    {
+      "type": "shell",
+      "key": "  Shell",
+      "format": "{1} {4}"
+    },
+    {
+      "type": "terminal",
+      "key": "  Terminal"
+    },
+    {
+      "type": "packages",
+      "key": "󰏖  Packages",
+      "disabled": [
+        "rpm"
+      ]
+    },
+    "break",
+    {
+      "type": "colors",
+      "paddingLeft": 2
+    }
   ]
 }
