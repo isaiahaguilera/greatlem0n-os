@@ -554,14 +554,22 @@ work after the build is split into steps. Each step: build, boot the VM,
 
 23. **Dash to Dock, Blur my Shell, Logo Menu**: built in milestone 1; check
     only. **AppIndicator**: add `gnome-shell-extension-appindicator`, on by
-    default.
+    default. **Built 2026-12-05.**
 24. **GNOME default settings**: the desktop, workspace, font, shortcut,
     search and Ptyxis values the PC uses today, the 20-second wait and
     subpixel smoothing, and Bluefin's dock, popup blur and overview values,
     with Logo Menu's buttons pointed at Ptyxis, Bazaar and Mission Center
     (schema ID `org.gnome.shell.extensions.logo-menu`). **Extensions the host uses that Bluefin doesn't
     ship**: Alphabetical App Grid stays a per-user install; nothing to build.
-25. **fastfetch**: stock, with Fedora's logo.
+    **Built 2026-12-05,** with two findings: the mutter keys go in a
+    GNOME-only section (`[org.gnome.mutter:GNOME]`), because Fedora's own
+    GNOME-only section turns `dynamic-workspaces` back on in a GNOME
+    session; and `glib-compile-schemas` skips a mistyped key silently, so
+    the build now compiles with `--strict`. The three command shortcuts
+    are a dconf file in `/etc/dconf/db/distro.d/`.
+25. **fastfetch**: stock, with Fedora's logo. **Built 2026-12-05:** the
+    config repeats fastfetch's default module list, because a config
+    without one shows no info lines.
 26. Then new taste ideas, tried in the VM.
 
 ### After milestone 3: the CI phase
