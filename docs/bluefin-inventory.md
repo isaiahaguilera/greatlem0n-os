@@ -503,7 +503,14 @@ work after the build is split into steps. Each step: build, boot the VM,
     can't use the TPM (its user isn't in the `tss` group, on the PC too), so
     it keeps the Remote Login credentials in a file that it reads only when
     it starts: credentials set right after turning it on need
-    `sudo systemctl restart gnome-remote-desktop` or a reboot.
+    `sudo systemctl restart gnome-remote-desktop` or a reboot. **Decided
+    2026-12-05 (maintainer): keep Fedora's behaviour.** Adding the user to
+    `tss` (a `sysusers.d` line) would fix the restart and stop keeping the
+    password in a plain file, but GNOME Remote Desktop seals it to TPM
+    measurements 0 to 3 (firmware code and settings, add-in card firmware),
+    so a BIOS update or BIOS settings change would refuse every RDP login
+    until the credentials are set again (`sudo grdctl --system rdp
+    set-credentials` over SSH), and the switch day would need that too.
     Decided while building, against the table above: the rules apply only
     to remote sessions (`!subject.local`), so nothing new asks at the
     machine. `admin:///` was refused outright over RDP (Fedora allows the
