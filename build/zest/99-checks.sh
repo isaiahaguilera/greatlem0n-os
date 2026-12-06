@@ -482,6 +482,10 @@ while read -r implier; do
 done < <(awk '/<action id=/ { id = $0; sub(/.*id="/, "", id); sub(/".*/, "", id) }
     /policykit.imply/ && /login1\.(reboot|power-off|halt)[ <]/ { print id }' \
     /usr/share/polkit-1/actions/org.freedesktop.login1.policy)
+# Smart cards for wheel over SSH and RDP (copied from Bluefin); Fedora's own
+# sssd-pcsc.rules stays: zest adds a rule and removes none
+require_file /usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules \
+    /usr/share/polkit-1/rules.d/sssd-pcsc.rules
 
 ###############################################################################
 # Result

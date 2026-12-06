@@ -1,0 +1,28 @@
+// greatlem0n-os (:zest): smart cards (YubiKey: GPG, PIV) for wheel in any session
+//
+// WHAT: lets wheel users reach smart cards through pcscd over SSH and RDP too;
+// Fedora's default only allows sessions at the machine. Adds to Fedora's own
+// sssd-pcsc.rules (from sssd-common), which stays.
+// SOURCE: copied unchanged (below this header) from ublue-os/bluefin
+// system_files/shared/usr/share/polkit-1/rules.d/org.debian.pcsc-lite.access_card.rules
+// at commit 4ce84d0, Apache-2.0. Kept as is, without an active-session check
+// (docs/bluefin-inventory.md, section 5, "Smart card access").
+// INSTALLED: /usr/share/polkit-1/rules.d/ from system_files/zest/ (copied by
+// build/zest/build.sh). Checked by build/zest/99-checks.sh, "Remote access".
+
+// allow members of the wheel group to access gpg cards via pcscd service
+// this is needed for access to yubikey devices
+// installation details from https://github.com/drduh/YubiKey-Guide/issues/376
+
+polkit.addRule(function(action, subject) {
+        if (action.id == "org.debian.pcsc-lite.access_card" &&
+                subject.isInGroup("wheel")) {
+                return polkit.Result.YES;
+        }
+});
+polkit.addRule(function(action, subject) {
+        if (action.id == "org.debian.pcsc-lite.access_pcsc" &&
+                subject.isInGroup("wheel")) {
+                return polkit.Result.YES;
+        }
+});
