@@ -499,9 +499,10 @@ work after the build is split into steps. Each step: build, boot the VM,
     after the RDP login's Force Stop ends a desktop still open at the
     machine, the keyring stays locked, so the first app that saves a secret
     (Bazaar) asks for the password once. Guacamole wasn't retested on its
-    own: it connects through the same RDP server. In a VM without a TPM,
-    GNOME Remote Desktop reads the Remote Login credentials only when it
-    starts, so credentials set right after turning it on need
+    own: it connects through the same RDP server. GNOME Remote Desktop
+    can't use the TPM (its user isn't in the `tss` group, on the PC too), so
+    it keeps the Remote Login credentials in a file that it reads only when
+    it starts: credentials set right after turning it on need
     `sudo systemctl restart gnome-remote-desktop` or a reboot.
     Decided while building, against the table above: the rules apply only
     to remote sessions (`!subject.local`), so nothing new asks at the
