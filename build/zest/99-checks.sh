@@ -257,7 +257,7 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
 require_file /usr/bin/zest
 [[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
-    for recipe in install-flatpaks tailscale-exit-node toggle-sudo update toggle-updates; do
+    for recipe in install-flatpaks tailscale-exit-node toggle-sudo update toggle-updates bios; do
         # --summary lists names on one line; match whole names only
         grep -qxF -- "$recipe" < <(tr ' ' '\n' <<<"$zest_recipes") || fail "zest recipe missing: $recipe"
     done
