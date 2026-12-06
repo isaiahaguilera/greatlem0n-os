@@ -101,9 +101,20 @@ build $target_image=image_name $tag=default_tag:
         .
 
 # Build the experimental :zest image (vanilla Silverblue 45) from Containerfile.zest
+# After a successful build, the image :zest pointed to before is removed: each
+# build otherwise leaves a ~10 GB untagged copy behind (134 GB by chunk 4).
+# Layers the new build reuses stay, so the build cache keeps working.
 [group('Zest')]
 build-zest:
-    podman build --pull=newer -f Containerfile.zest -t localhost/greatlem0n-os:zest .
+    #!/usr/bin/env bash
+    set -euo pipefail
+    image=localhost/greatlem0n-os:zest
+    old="$(podman image inspect "$image" 2>/dev/null | jq -r '.[0].Id // empty' || true)"
+    podman build --pull=newer -f Containerfile.zest -t "$image" .
+    new="$(podman image inspect "$image" | jq -r '.[0].Id')"
+    if [[ -n "$old" && "$old" != "$new" ]]; then
+        podman rmi "$old" >/dev/null 2>&1 && echo "Removed the previous build (${old:0:12})." || true
+    fi
 
 # Build the zest VM disk (output/qcow2/disk.qcow2) from localhost/greatlem0n-os:zest
 [group('Zest')]
@@ -143,11 +154,13 @@ zest-vm-create:
     sudo mv output/qcow2/disk.qcow2 "$disk"
     sudo chown root:root "$disk"
     sudo restorecon "$disk"
+    # discard=unmap: space freed inside the VM (fstrim, run by zest-vm-update
+    # and weekly by fstrim.timer) shrinks the disk file instead of staying used
     sudo virt-install --connect qemu:///system \
         --name greatlem0n-zest \
         --memory 8192 --vcpus 4 --cpu host-passthrough \
         --osinfo fedora-unknown \
-        --import --disk "$disk",bus=virtio \
+        --import --disk "$disk",bus=virtio,discard=unmap \
         --network network=default,model=virtio,mac=52:54:00:6e:78:45 \
         --boot firmware=efi,firmware.feature0.name=secure-boot,firmware.feature0.enabled=yes,firmware.feature1.name=enrolled-keys,firmware.feature1.enabled=yes \
         --tpm backend.type=emulator,model=tpm-crb \
@@ -197,6 +210,10 @@ zest-vm-update:
         ssh_vm "sudo bootc switch --transport containers-storage $image"
     fi
     ssh_vm 'sudo podman image prune -f'
+    # Hand the space the old copy used back to the host: with discard=unmap on
+    # the VM's disk (zest-vm-create) the qcow2 file shrinks instead of growing
+    # every round. Without it (a VM made before 2026-12-05) this changes nothing.
+    ssh_vm 'sudo fstrim --listed-in /proc/self/mountinfo --quiet-unsupported' || true
     echo "Rebooting the VM..."
     ssh_vm 'sudo systemctl reboot' || true
     sleep 10
