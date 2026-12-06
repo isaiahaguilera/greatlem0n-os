@@ -222,7 +222,7 @@ group below is an explicit rule, never "no rule".
 |---|---|---|
 | No password | Wi-Fi and Bluetooth on/off and joining networks (NetworkManager, `bluez`), app updates and update info (Flatpak `*-update`, `metadata-update`, `appstream-update`, `update-remote`), colour profiles (`colord`), keyboard and language (`locale1`) | Daily, low risk, the same as at the machine |
 | Password once, remembered a few minutes (`AUTH_ADMIN_KEEP`) | Installing and removing apps (Flatpak `app-install`, `runtime-install`, `app-uninstall`, `runtime-uninstall`), date and time (`org.gnome.controlcenter.datetime.configure` for the Settings panel, `timedate1` behind it), hostname (`hostname1`), `admin:///` in Files (gvfs; already works this way) | Real system changes, done rarely |
-| Always ask (explicit `AUTH_ADMIN` rule) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding app sources (Flatpak `modify-repo`), system-wide network changes (VPN, DNS, connections for all users: NetworkManager `settings.modify.system`), reboot and power off (`login1`) | Each changes who or what can reach the box. Without the explicit rule, remote desktop settings would be refused and the rest only asked once |
+| Always ask (explicit `AUTH_ADMIN` rule) | Remote desktop settings (`org.gnome.controlcenter.remote-session-helper`, `remote-login-helper`), adding or changing app sources (Flatpak `configure-remote`, and `configure`; corrected 2026-12-05, see step 18), turning all networking off (NetworkManager `enable-disable-network`; added 2026-12-05), system-wide network changes (VPN, DNS, connections for all users: NetworkManager `settings.modify.system`), reboot and power off (`login1`) | Each changes who or what can reach the box. Without the explicit rule, remote desktop settings would be refused and the rest only asked once |
 | Dropped | ModemManager (no modem), audio and RealtimeKit, suspend and hibernate | Added "preventively", never tied to a problem. Come back only if the retest shows one |
 
 The retest settles the exact NetworkManager actions: joining Wi-Fi must work
@@ -503,6 +503,16 @@ work after the build is split into steps. Each step: build, boot the VM,
     Installing a Flatpak runtime needs no password in practice: Flatpak's
     policy says an app update implies it. A non-wheel user gets Fedora's
     answers, apart from the catalogue refresh.
+    **Decided 2026-12-05 (maintainer), after the final review:** Flatpak
+    `modify-repo` isn't "adding app sources": it is the system repository
+    work every update and install needs ("Update system repository"; an app
+    update over SSH was refused until it was allowed). It joins "no
+    password"; adding or changing sources is `configure-remote`, which
+    always asks, with Flatpak's `configure`. Turning all networking off
+    (`enable-disable-network`) always asks: it survives a reboot and would
+    cut off a machine with no keyboard. The gnome-remote-desktop daemon
+    actions behind the remote desktop settings always ask too, so changing
+    those settings over RDP may ask more than once.
 19. **Smart card access** (wheel rules), after step 14's packages.
     **Built 2026-12-05,** Bluefin's file unchanged.
 20. **Faster GNOME animations**, **Default apps** (PDF → Papers,

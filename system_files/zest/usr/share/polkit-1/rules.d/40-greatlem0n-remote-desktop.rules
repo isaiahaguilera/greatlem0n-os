@@ -45,10 +45,12 @@ polkit.addRule(function (action, subject) {
 // WHO: wheel, active remote session
 // DISCOVERED: Wi-Fi settings, app updates, keyboard and language panels and
 //      colour profile prompts at login all asked over RDP.
-// - Wi-Fi and networking on/off, scanning, the user's own connections
+// - Wi-Fi on/off, connecting, scanning, the user's own connections
 //   (the Wi-Fi and Bluetooth radio switch is /dev/rfkill, opened to wheel by
 //   /usr/lib/udev/rules.d/90-greatlem0n-rfkill.rules; BlueZ has no polkit actions)
-// - App and runtime updates
+// - App and runtime updates, and the system repository work every update and
+//   install needs (modify-repo: "Update system repository"; Flatpak allows it
+//   at the machine with no password)
 // - Colour profiles (the six actions the old file needed at login)
 // - Keyboard and language
 // - Starting the admin:/// helper in Files: Fedora's own rule does this for
@@ -56,12 +58,12 @@ polkit.addRule(function (action, subject) {
 polkit.addRule(function (action, subject) {
     var ids = [
         "org.freedesktop.NetworkManager.enable-disable-wifi",
-        "org.freedesktop.NetworkManager.enable-disable-network",
         "org.freedesktop.NetworkManager.network-control",
         "org.freedesktop.NetworkManager.wifi.scan",
         "org.freedesktop.NetworkManager.settings.modify.own",
         "org.freedesktop.Flatpak.app-update",
         "org.freedesktop.Flatpak.runtime-update",
+        "org.freedesktop.Flatpak.modify-repo",
         "org.freedesktop.color-manager.create-device",
         "org.freedesktop.color-manager.create-profile",
         "org.freedesktop.color-manager.delete-device",
@@ -118,8 +120,13 @@ polkit.addRule(function (action, subject) {
 // WHO: wheel, active remote session
 // WHY: without this rule, remote desktop settings are refused outright and the
 //      rest ask only once, then stay unlocked for a few minutes
-// - Remote desktop settings
-// - Adding app sources
+// - Remote desktop settings, and the gnome-remote-desktop daemon calls behind
+//   them (each call asks: an always-ask answer is never remembered)
+// - Adding or changing app sources (configure-remote) and Flatpak's own
+//   settings (configure)
+// - Turning all networking off (`nmcli networking off`): it survives a
+//   reboot, and on a machine without a keyboard only the machine brings it
+//   back. GNOME's Wi-Fi and wired switches don't use it.
 // - System-wide network changes: VPN, DNS, connections for all users. Joining
 //   a new Wi-Fi network in Settings saves one for all users, so it asks too
 //   (security wins); the Wi-Fi on/off switch stays free
@@ -130,7 +137,11 @@ polkit.addRule(function (action, subject) {
     var ids = [
         "org.gnome.controlcenter.remote-session-helper",
         "org.gnome.controlcenter.remote-login-helper",
-        "org.freedesktop.Flatpak.modify-repo",
+        "org.gnome.remotedesktop.configure-system-daemon",
+        "org.gnome.remotedesktop.enable-system-daemon",
+        "org.freedesktop.Flatpak.configure-remote",
+        "org.freedesktop.Flatpak.configure",
+        "org.freedesktop.NetworkManager.enable-disable-network",
         "org.freedesktop.NetworkManager.settings.modify.system",
         "org.freedesktop.NetworkManager.settings.modify.global-dns",
         "org.freedesktop.NetworkManager.settings.modify.hostname",
