@@ -826,6 +826,14 @@ done
 # No Gamepad line (maintainer, 2026-12-06): not needed, and in the VM it
 # lists QEMU's virtual pointer devices as gamepads
 grep -q '"type": "gamepad"' /etc/xdg/fastfetch/config.jsonc && fail "fastfetch still has the Gamepad line"
+# Every labelled line reads "icon, space,  (U+E0B5), space, label",
+# like the rest (the added lines once had a plain space instead).
+# Raw UTF-8 bytes: the build's C locale doesn't expand $'\u...'
+ff_no_divider="$(grep '"key": ".*[[:alpha:]]' /etc/xdg/fastfetch/config.jsonc | grep -v $'. \xee\x82\xb5 [[:alpha:]]' || true)"
+[[ -z "$ff_no_divider" ]] || fail "fastfetch lines without the  divider: $(tr -s ' \n' ' ' <<<"$ff_no_divider")"
+# Green labels and yellow separators (maintainer, 2026-12-07: swapped)
+grep -q '"keys": "#7BD600"' /etc/xdg/fastfetch/config.jsonc || fail "fastfetch's labels aren't green"
+grep -q '"separator": "#FFE600"' /etc/xdg/fastfetch/config.jsonc || fail "fastfetch's separators aren't yellow"
 # Theme, Icons, Font and Local IP lines from fastfetch's own default
 # (maintainer, 2026-12-06). Looked for in the file: the first three print
 # nothing without a desktop session

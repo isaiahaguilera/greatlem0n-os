@@ -10,7 +10,8 @@
 // yellow labels, a green separator, the coloured title, an icon and label per
 // line, and the grouping. Changed for zest (maintainer, 2026-12-05):
 // Fedora's logo instead of the shuffled lemon logos (inventory section 10),
-// recoloured green and yellow (2026-12-06),
+// recoloured green and yellow (2026-12-06), green labels and yellow
+// separators (swapped, 2026-12-07),
 // fastfetch's own OS line instead of the image-info script, and Bluefin's
 // "Murder Chickens" and "Bazaar Installs" counters left out (their files
 // aren't in zest), and the Gamepad line left out (maintainer, 2026-12-06: not
@@ -34,8 +35,8 @@
   "display": {
     "separator": " 󰑃 ",
     "color": {
-      "keys": "#FFE600",
-      "separator": "#7BD600"
+      "keys": "#7BD600",
+      "separator": "#FFE600"
     },
     "percent": {
       "color": {
@@ -78,7 +79,7 @@
     },
     {
       "type": "localip",
-      "key": "󰌗  Local IP"
+      "key": "󰌗  Local IP"
     },
     "break",
     {
@@ -117,15 +118,15 @@
     },
     {
       "type": "theme",
-      "key": "󰏘  Theme"
+      "key": "󰏘  Theme"
     },
     {
       "type": "icons",
-      "key": "󰀻  Icons"
+      "key": "󰀻  Icons"
     },
     {
       "type": "font",
-      "key": "  Font"
+      "key": "  Font"
     },
     {
       "type": "shell",
