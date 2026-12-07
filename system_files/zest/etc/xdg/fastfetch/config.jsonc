@@ -10,6 +10,7 @@
 // yellow labels, a green separator, the coloured title, an icon and label per
 // line, and the grouping. Changed for zest (maintainer, 2026-12-05):
 // Fedora's logo instead of the shuffled lemon logos (inventory section 10),
+// recoloured green and yellow (2026-12-06),
 // fastfetch's own OS line instead of the image-info script, and Bluefin's
 // "Murder Chickens" and "Bazaar Installs" counters left out (their files
 // aren't in zest). "Forged" is the install date (the oldest entry in
@@ -19,8 +20,14 @@
 // drop. Checked in build/zest/99-checks.sh, "fastfetch".
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  // Fedora's logo in the maintainer's colours (2026-12-06): colour slot 1 is
+  // the outline (Fedora's blue), slot 2 the "f" (white)
   "logo": {
-    "source": "fedora"
+    "source": "fedora",
+    "color": {
+      "1": "#7BD600",
+      "2": "#FFE600"
+    }
   },
   "display": {
     "separator": " 󰑃 ",

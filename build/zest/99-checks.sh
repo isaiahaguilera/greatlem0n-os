@@ -721,6 +721,10 @@ grep -qF '/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png' \
 ff_logo="$(HOME=/tmp fastfetch -s none --pipe 2>&1)"
 ff_fedora="$(HOME=/tmp fastfetch -s none --pipe -c none -l fedora 2>&1)"
 [[ "$ff_logo" == "$ff_fedora" ]] || fail "fastfetch doesn't show Fedora's logo by default"
+# ...in the maintainer's colours: green outline (slot 1), yellow "f" (slot 2)
+ff_logo_colours="$(HOME=/tmp fastfetch -s none --pipe false 2>&1)"
+ff_fedora_colours="$(HOME=/tmp fastfetch -s none --pipe false -c none -l fedora --logo-color-1 '#7BD600' --logo-color-2 '#FFE600' 2>&1)"
+[[ "$ff_logo_colours" == "$ff_fedora_colours" ]] || fail "fastfetch's Fedora logo isn't green and yellow"
 # The config loads (a JSON mistake prints an error and falls back) and its
 # styled lines show: label, then the 󰑃 separator. Only modules that print
 # something in a build container are checked.
