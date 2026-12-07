@@ -646,6 +646,20 @@ work after the build is split into steps. Each step: build, boot the VM,
     personal settings (weather, the other dock pins, the Alpaca and emoji
     shortcuts), which the PC keeps in its own home folder.
 
+**Fresh install, 2026-12-06 (closes milestone 3):** the VM was rebuilt from
+scratch on that day's image and the maintainer logged in at its window. A
+new account got every default (wallpaper and lock screen, dock, pins, Logo
+Menu, one workspace, fonts, Ghostty as the terminal with its config copied
+in); no failed units; only Bazaar and Extension Manager installed (Mission
+Center joined the short list on 2026-12-07); the three update timers set;
+the login screen awake on mains power; fail2ban and Remote Desktop off,
+sshd and tailscaled on; Fedora's presets didn't turn `lm_sensors` back on
+or add Fedora's Flatpak repo, so the presets fix proposed overnight isn't
+needed. Extensions show INACTIVE only while the screen is locked (GNOME
+pauses extensions without the `unlock-dialog` mode). The taste rounds of
+2026-12-06 and 2026-12-07 above came after it. **Milestone 3 done
+2026-12-07.**
+
 ### After milestone 3: the CI phase
 
 27. **Third-party sites blocking builds** / **Retry the build** (finpilot):

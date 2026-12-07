@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) built the same day, then the maintainer's taste ideas from the VM (inventory, build order step 26). Next: the fresh install, which closes milestone 3. The rest of the plan is still a draft.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) the same day, then the maintainer's taste ideas from the VM (inventory, build order step 26). The fresh install passed on 2026-12-06, and after the last taste rounds milestone 3 was done on 2026-12-07. Next: the CI phase (inventory steps 27 and 28). The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---
@@ -474,6 +474,18 @@ because nothing in it is urgent. It applies to both images
 | Tailscale, distrobox, other extras | dnf, only if actually used |
 
 ---
+
+### Left over from milestone 3 (small; for the CI phase or sooner)
+
+- `build/zest/99-checks.sh` reads GSettings with the memory backend, so a
+  value from a dconf system database that beats a default isn't seen
+  (`GSETTINGS_BACKEND=dconf` with temporary XDG folders works in the image).
+- `build/zest/build.sh`'s `--strict` comment doesn't say it also fails on
+  other packages' stale override keys (the right trade-off, worth saying).
+- AGENTS.md: the GNOME defaults have their own bullet in "The :zest Image"
+  instead of joining "Desktop config".
+- A fresh install has no web browser (Firefox RPM dropped, none on the
+  short Flatpak list): the maintainer's call, still open.
 
 ## Facts Checked (2026-12-01)
 
