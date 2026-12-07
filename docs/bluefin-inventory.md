@@ -636,8 +636,9 @@ work after the build is split into steps. Each step: build, boot the VM,
     From the PC: green accent colour, 12-hour clock, Files in list view
     with "Delete Permanently" in its menu, hidden files shown in GTK 4 file
     pickers, Shift+Super+S opens the screenshot tool (Print still does).
-    The login screen shows the lemon logo under the user list
-    (`/etc/dconf/db/gdm.d/50-greatlem0n-logo`). Left as they are: screen
+    The lemon logo on the login screen was tried and reverted the same
+    day: GDM showed it at full size and it covered the password prompt,
+    so Fedora's logo stays. Left as they are: screen
     blanking after 5 minutes (it also locks), edge tiling and attached
     dialogs (Fedora's), no browser on a fresh install (still open), and
     personal settings (weather, the other dock pins, the Alpaca and emoji

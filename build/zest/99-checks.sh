@@ -791,11 +791,12 @@ gdm_power=/org/gnome/settings-daemon/plugins/power
     fail "the login screen still suspends on mains power"
 [[ -z "$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read "$gdm_power/sleep-inactive-battery-type" 2>&1)" ]] ||
     fail "the login screen's battery suspend must stay Fedora's default"
-# The login screen shows the lemon logo under the user list instead of
-# Fedora's, from system_files/zest/etc/dconf/db/gdm.d/50-greatlem0n-logo
+# The login screen keeps Fedora's logo: the lemon picture there (tried
+# 2026-12-07) showed at full size and covered the password prompt, so
+# nothing of ours may set it
 gdm_logo="$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read /org/gnome/login-screen/logo 2>&1)"
-[[ "$gdm_logo" == "'/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'" ]] ||
-    fail "the login screen's logo is ${gdm_logo:-unset}, expected the lemon logo"
+[[ -z "$gdm_logo" ]] ||
+    fail "the login screen's logo is set to $gdm_logo: it covered the password prompt (2026-12-07)"
 # A mistyped key in an override must fail the build: glib-compile-schemas
 # skips it and exits 0 unless --strict is given
 grep -q 'glib-compile-schemas --strict' /ctx/build/zest/build.sh 2>/dev/null ||
