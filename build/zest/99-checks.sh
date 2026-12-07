@@ -416,8 +416,20 @@ systemctl --global is-enabled --quiet greatlem0n-gtk3-theme-sync.service 2>/dev/
 ###############################################################################
 # --- Milestone 3: shell (build/zest/24-starship.sh, system_files/zest) ---
 ###############################################################################
-# starship is in the image; the maintainer's dotfiles run `starship init`
+# starship is in the image and on by default (maintainer, 2026-12-06), with
+# its stock look, in interactive bash and fish; a user's own `starship init`
+# (the maintainer's dotfiles) runs after and takes over
 starship --version >/dev/null 2>&1 || fail "starship doesn't run"
+require_file /etc/profile.d/greatlem0n-starship.sh /usr/share/fish/vendor_conf.d/greatlem0n-starship.fish
+# A new user's bash (/etc/skel/.bashrc reads /etc/bashrc, which reads
+# /etc/profile.d) and an interactive fish both get starship's prompt
+grep -q starship_precmd <<<"$(HOME=/etc/skel TERM=xterm-256color bash -ic 'declare -F starship_precmd' </dev/null 2>/dev/null)" ||
+    fail "interactive bash doesn't start starship"
+grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -ic 'functions fish_prompt' </dev/null 2>/dev/null)" ||
+    fail "interactive fish doesn't start starship"
+# ...and a script (non-interactive fish) never runs it
+grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -c 'functions fish_prompt' </dev/null 2>/dev/null)" &&
+    fail "non-interactive fish starts starship"
 require_file /etc/profile.d/greatlem0n-open.sh
 
 ###############################################################################
