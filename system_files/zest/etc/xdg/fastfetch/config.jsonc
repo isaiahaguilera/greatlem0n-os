@@ -14,11 +14,12 @@
 // fastfetch's own OS line instead of the image-info script, and Bluefin's
 // "Murder Chickens" and "Bazaar Installs" counters left out (their files
 // aren't in zest), and the Gamepad line left out (maintainer, 2026-12-06: not
-// needed; in the VM it lists QEMU's virtual pointer devices). "Forged" is
-// the install date (the oldest entry in /var/log). The icons come from the
-// Nerd Font symbols (build/zest/22-nerd-font-symbols.sh). Edit the icons in
-// an editor that shows Nerd Font glyphs: they're private-use characters that
-// some tools drop. Checked in build/zest/99-checks.sh, "fastfetch".
+// needed; in the VM it lists QEMU's virtual pointer devices). Added from
+// fastfetch's own default (maintainer, 2026-12-06): Local IP, Theme, Icons
+// and Font. "Forged" is the install date (the oldest entry in /var/log). The
+// icons come from the Nerd Font symbols (build/zest/22-nerd-font-symbols.sh).
+// Edit the icons in an editor that shows Nerd Font glyphs: they're
+// private-use characters that some tools drop. Checked in build/zest/99-checks.sh, "fastfetch".
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
   // Fedora's logo in the maintainer's colours (2026-12-06): colour slot 1 is
@@ -75,6 +76,10 @@
       "text": "date -d$(ls -alct /var/log --time-style=full-iso|tail -1|awk '{print $6}') +'on %b %d %G'",
       "shell": "/bin/bash"
     },
+    {
+      "type": "localip",
+      "key": "󰌗  Local IP"
+    },
     "break",
     {
       "type": "cpu",
@@ -109,6 +114,18 @@
     {
       "type": "wm",
       "key": "  WM"
+    },
+    {
+      "type": "theme",
+      "key": "󰏘  Theme"
+    },
+    {
+      "type": "icons",
+      "key": "󰀻  Icons"
+    },
+    {
+      "type": "font",
+      "key": "  Font"
     },
     {
       "type": "shell",

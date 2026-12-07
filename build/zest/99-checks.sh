@@ -736,6 +736,12 @@ done
 # No Gamepad line (maintainer, 2026-12-06): not needed, and in the VM it
 # lists QEMU's virtual pointer devices as gamepads
 grep -q '"type": "gamepad"' /etc/xdg/fastfetch/config.jsonc && fail "fastfetch still has the Gamepad line"
+# Theme, Icons, Font and Local IP lines from fastfetch's own default
+# (maintainer, 2026-12-06). Looked for in the file: the first three print
+# nothing without a desktop session
+for module in theme icons font localip; do
+    grep -q "\"type\": \"$module\"" /etc/xdg/fastfetch/config.jsonc || fail "fastfetch has no $module line"
+done
 
 ###############################################################################
 # --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config, system_files/zest/etc/xdg/xdg-terminals.list) ---
