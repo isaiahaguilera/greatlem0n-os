@@ -435,6 +435,20 @@ grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -ic 'functions fish_pr
 # ...and a script (non-interactive fish) never runs it
 grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -c 'functions fish_prompt' </dev/null 2>/dev/null)" &&
     fail "non-interactive fish starts starship"
+# No "Welcome to fish" greeting (maintainer, 2026-12-07), from
+# /usr/share/fish/vendor_conf.d/greatlem0n-greeting.fish: fish only prints
+# its greeting when fish_greeting is unset, so a fresh account gets it empty,
+# while a greeting the user set themselves stays theirs
+require_file /usr/share/fish/vendor_conf.d/greatlem0n-greeting.fish
+greet_home="$(mktemp -d)"
+# shellcheck disable=SC2016 # fish code: fish expands it
+HOME="$greet_home" fish -c 'set -q fish_greeting; and test -z "$fish_greeting"' </dev/null 2>/dev/null ||
+    fail "a fresh fish account still gets fish's greeting"
+HOME="$greet_home" fish -c 'set -U fish_greeting hello' </dev/null 2>/dev/null
+# shellcheck disable=SC2016 # fish code: fish expands it
+[[ "$(HOME="$greet_home" fish -c 'echo $fish_greeting' </dev/null 2>/dev/null)" == hello ]] ||
+    fail "zest's fish setting replaces a greeting the user set themselves"
+rm -rf "$greet_home"
 
 # fish for people, bash for everything else (maintainer, 2026-12-06): an
 # interactive bash on a real terminal hands over to fish

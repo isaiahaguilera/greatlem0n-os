@@ -638,7 +638,9 @@ work after the build is split into steps. Each step: build, boot the VM,
     pickers, Shift+Super+S opens the screenshot tool (Print still does).
     The lemon logo on the login screen was tried and reverted the same
     day: GDM showed it at full size and it covered the password prompt,
-    so Fedora's logo stays. Left as they are: screen
+    so Fedora's logo stays. fish starts without its "Welcome to fish"
+    greeting (`greatlem0n-greeting.fish`; a greeting the user set stays).
+    Left as they are: screen
     blanking after 5 minutes (it also locks), edge tiling and attached
     dialogs (Fedora's), no browser on a fresh install (still open), and
     personal settings (weather, the other dock pins, the Alpaca and emoji
