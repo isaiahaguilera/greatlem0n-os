@@ -261,7 +261,7 @@ require_tmpfiles /var/lib/libvirt /var/lib/libvirt/boot /var/lib/libvirt/dnsmasq
 require_file /usr/bin/zest
 [[ -x /usr/bin/zest ]] || fail "not executable: /usr/bin/zest"
 if zest_recipes="$(just --justfile /usr/bin/zest --summary 2>&1)"; then
-    for recipe in install-flatpaks tailscale-exit-node toggle-sudo update toggle-updates bios; do
+    for recipe in install-flatpaks tailscale-exit-node toggle-sudo update toggle-updates bios toggle-fish; do
         # --summary lists names on one line; match whole names only
         grep -qxF -- "$recipe" < <(tr ' ' '\n' <<<"$zest_recipes") || fail "zest recipe missing: $recipe"
     done
@@ -430,6 +430,84 @@ grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -ic 'functions fish_pr
 # ...and a script (non-interactive fish) never runs it
 grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -c 'functions fish_prompt' </dev/null 2>/dev/null)" &&
     fail "non-interactive fish starts starship"
+
+# fish for people, bash for everything else (maintainer, 2026-12-06): an
+# interactive bash on a real terminal hands over to fish
+# (/etc/profile.d/zz-greatlem0n-fish.sh), except for root, a bash started from
+# fish, `bash -c`, AUTO_FISH=0 and users who ran `zest toggle-fish`. A build
+# has no terminal, so a small Python program fakes one, types
+# `echo RESULT-"$FISH_VERSION"-END` and reports which shell answered.
+require_file /etc/profile.d/zz-greatlem0n-fish.sh
+cat >/tmp/pty-shell.py <<'EOF'
+import os, pty, re, select, sys, time
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(sys.argv[1], sys.argv[1:])
+out = b""
+def pump(secs):
+    global out
+    end = time.time() + secs
+    while time.time() < end:
+        if not select.select([fd], [], [], 0.1)[0]:
+            continue
+        try:
+            data = os.read(fd, 4096)
+        except OSError:
+            return
+        if not data:
+            return
+        out += data
+        # fish asks the terminal what it is; answer so it doesn't wait
+        if b"\x1b[c" in data or b"\x1b[0c" in data:
+            os.write(fd, b"\x1b[?62;22c")
+for line in (b"", b'echo RESULT-"$FISH_VERSION"-END\n', b"exit\n"):
+    if line:
+        os.write(fd, line)
+    pump(3 if not line else 2)
+try:
+    os.kill(pid, 9)
+except ProcessLookupError:
+    pass
+m = re.search(rb"RESULT-([0-9.]*)-END", out)
+print("none" if not m else ("fish" if m.group(1) else "bash"))
+EOF
+fish_home="$(mktemp -d)"
+cp /etc/skel/.bashrc "$fish_home/"
+chown -R 1000:1000 "$fish_home"
+# shell_in_terminal USER(root|user) COMMAND...: which shell a person would end up typing in
+shell_in_terminal() {
+    local who="$1"
+    shift
+    if [[ "$who" == root ]]; then
+        # the same home (a build has no /root/.bashrc), so root's bash reads /etc/bashrc too
+        HOME="$fish_home" TERM=xterm-256color timeout 30 python3 /tmp/pty-shell.py "$@" 2>/dev/null
+    else
+        HOME="$fish_home" TERM=xterm-256color timeout 30 setpriv --reuid 1000 --regid 1000 --clear-groups \
+            python3 /tmp/pty-shell.py "$@" 2>/dev/null
+    fi
+}
+while read -r who expected cmd; do
+    got="$(shell_in_terminal "$who" bash -c "$cmd")"
+    [[ "$got" == "$expected" ]] || fail "terminal shell: '$cmd' as $who gives $got, expected $expected"
+done <<'EOF'
+user fish exec bash -i
+user fish exec bash -il
+user bash AUTO_FISH=0 exec bash -i
+user bash exec fish -c 'bash -i'
+root bash exec bash -i
+EOF
+# `bash -c` on a terminal runs its command in bash, never fish
+got="$(shell_in_terminal user bash -ic 'echo RESULT-"$FISH_VERSION"-END')"
+[[ "$got" == bash ]] || fail "terminal shell: 'bash -ic' gives $got, expected bash"
+# `zest toggle-fish` turns the hand-off off for that user, and on again
+if [[ -x /usr/bin/zest ]]; then
+    zest_as_user() { HOME="$fish_home" setpriv --reuid 1000 --regid 1000 --clear-groups just --justfile /usr/bin/zest toggle-fish >/dev/null 2>&1; }
+    zest_as_user || fail "zest toggle-fish failed"
+    [[ "$(shell_in_terminal user bash -c 'exec bash -i')" == bash ]] || fail "zest toggle-fish doesn't keep new terminals in bash"
+    zest_as_user || fail "zest toggle-fish failed the second time"
+    [[ "$(shell_in_terminal user bash -c 'exec bash -i')" == fish ]] || fail "zest toggle-fish doesn't switch fish back on"
+fi
+rm -rf "$fish_home" /tmp/pty-shell.py
 require_file /etc/profile.d/greatlem0n-open.sh
 
 ###############################################################################

@@ -21,3 +21,22 @@ bios:
     if [[ "$answer" == [yY] ]]; then
         systemctl reboot --firmware-setup
     fi
+
+# toggle-fish: the switch for /etc/profile.d/zz-greatlem0n-fish.sh, which
+# swaps an interactive bash for fish. The file it reads is per user, so no
+# sudo. Takes effect in the next terminal.
+#
+# Turn the automatic switch to fish in new terminals off or on (for your user)
+[group('System')]
+toggle-fish:
+    #!/usr/bin/bash
+    set -euo pipefail
+    marker="${XDG_CONFIG_HOME:-$HOME/.config}/greatlem0n-os/no-auto-fish"
+    if [[ -e "$marker" ]]; then
+        rm -f "$marker"
+        echo "New terminals start fish again."
+    else
+        mkdir -p "$(dirname "$marker")"
+        touch "$marker"
+        echo "New terminals stay in bash. Run 'zest toggle-fish' again to switch back."
+    fi
