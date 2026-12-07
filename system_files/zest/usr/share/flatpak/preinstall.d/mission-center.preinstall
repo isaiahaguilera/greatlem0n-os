@@ -1,0 +1,16 @@
+# Mission Center, the system monitor, installs on every zest machine,
+# bare-bones ones too (maintainer, 2026-12-07): Ctrl+Shift+Esc
+# (/etc/dconf/db/distro.d/50-greatlem0n-shortcuts) and Logo Menu's System
+# Monitor button (zz0-greatlem0n-os.gschema.override) open it, and zest
+# leaves out GNOME's own System Monitor. flatpak-preinstall.service installs
+# it at boot, like Bazaar (bazaar.preinstall next to this file); the rest of
+# the apps wait for `zest install-flatpaks` (see build/zest/40-flatpaks.sh).
+#
+# It's also in custom/flatpaks/default.preinstall (the full list). Listing an
+# app twice is harmless: flatpak merges the lists. Removing this file
+# uninstalls Mission Center from zest machines that haven't run
+# `zest install-flatpaks`. Checked in build/zest/99-checks.sh, "Apps".
+
+[Flatpak Preinstall io.missioncenter.MissionCenter]
+Branch=stable
+IsRuntime=false

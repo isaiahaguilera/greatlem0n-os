@@ -199,6 +199,11 @@ grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
 grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
     /usr/share/flatpak/preinstall.d/extension-manager.preinstall ||
     fail "Extension Manager missing from /usr/share/flatpak/preinstall.d/extension-manager.preinstall"
+# Mission Center also always installs: Ctrl+Shift+Esc and Logo Menu's System
+# Monitor button open it (maintainer, 2026-12-07)
+grep -q '^\[Flatpak Preinstall io.missioncenter.MissionCenter\]' \
+    /usr/share/flatpak/preinstall.d/mission-center.preinstall ||
+    fail "Mission Center missing from /usr/share/flatpak/preinstall.d/mission-center.preinstall"
 forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
 # it on, so a fresh install stays bare until `zest install-flatpaks` creates
@@ -708,6 +713,8 @@ org.gnome.desktop.interface font-name 'Adwaita Sans 11'
 org.gnome.desktop.interface document-font-name 'Adwaita Sans 12'
 org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 11'
 org.gnome.desktop.interface gtk-theme 'adw-gtk3'
+org.gnome.desktop.interface accent-color 'green'
+org.gnome.desktop.interface clock-format '12h'
 org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'
 org.gnome.desktop.wm.preferences num-workspaces 1
 org.gnome.desktop.wm.preferences titlebar-font 'Adwaita Sans Bold 12 @wght=700'
@@ -723,8 +730,14 @@ org.gnome.desktop.wm.keybindings unmaximize ['<Super>Down']
 org.gnome.settings-daemon.plugins.media-keys home ['<Super>e']
 org.gnome.settings-daemon.plugins.media-keys custom-keybindings ['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/']
 org.gnome.settings-daemon.plugins.power power-button-action 'interactive'
+org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
+org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type 'suspend'
 org.gtk.Settings.FileChooser sort-directories-first true
 org.gtk.gtk4.Settings.FileChooser sort-directories-first true
+org.gtk.gtk4.Settings.FileChooser show-hidden true
+org.gnome.nautilus.preferences default-folder-viewer 'list-view'
+org.gnome.nautilus.preferences show-delete-permanently true
+org.gnome.shell.keybindings show-screenshot-ui ['Print', '<Shift><Super>s']
 org.gnome.desktop.search-providers enabled ['io.github.kolunmi.Bazaar.desktop', 'org.gnome.Calculator.desktop']
 org.gnome.Ptyxis audible-bell false
 org.gnome.Ptyxis restore-session false
@@ -778,6 +791,11 @@ gdm_power=/org/gnome/settings-daemon/plugins/power
     fail "the login screen still suspends on mains power"
 [[ -z "$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read "$gdm_power/sleep-inactive-battery-type" 2>&1)" ]] ||
     fail "the login screen's battery suspend must stay Fedora's default"
+# The login screen shows the lemon logo under the user list instead of
+# Fedora's, from system_files/zest/etc/dconf/db/gdm.d/50-greatlem0n-logo
+gdm_logo="$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read /org/gnome/login-screen/logo 2>&1)"
+[[ "$gdm_logo" == "'/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'" ]] ||
+    fail "the login screen's logo is ${gdm_logo:-unset}, expected the lemon logo"
 # A mistyped key in an override must fail the build: glib-compile-schemas
 # skips it and exits 0 unless --strict is given
 grep -q 'glib-compile-schemas --strict' /ctx/build/zest/build.sh 2>/dev/null ||
@@ -787,7 +805,7 @@ if compgen -G '/etc/dconf/db/distro.d/locks/*greatlem0n*' >/dev/null; then
     fail "a greatlem0n dconf lock exists: zest's GNOME settings must stay defaults"
 fi
 # Ctrl+Shift+Esc and Logo Menu's System Monitor button open Mission Center,
-# which comes with the full app list (zest install-flatpaks)
+# which installs on every machine (above) and stays in the full app list
 grep -q '^\[Flatpak Preinstall io\.missioncenter\.MissionCenter\]' /usr/lib/greatlem0n-os/flatpaks/default.preinstall 2>/dev/null ||
     fail "Mission Center isn't in the full app list, but shortcuts open it"
 

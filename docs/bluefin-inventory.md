@@ -627,6 +627,21 @@ work after the build is split into steps. Each step: build, boot the VM,
     (`/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png`, listed
     in Settings > Appearance). Fedora's background logo extension is
     therefore off by default (it would stamp the Fedora logo on it).
+    **Decided 2026-12-07 (maintainer, taste round 3, from comparing the
+    PC's settings with a fresh zest account):** Mission Center installs on
+    every machine (`mission-center.preinstall`), so Ctrl+Shift+Esc and Logo
+    Menu's System Monitor button work before `zest install-flatpaks`. A
+    logged-in session never suspends on mains power either
+    (`sleep-inactive-ac-type='nothing'`; battery keeps Fedora's default).
+    From the PC: green accent colour, 12-hour clock, Files in list view
+    with "Delete Permanently" in its menu, hidden files shown in GTK 4 file
+    pickers, Shift+Super+S opens the screenshot tool (Print still does).
+    The login screen shows the lemon logo under the user list
+    (`/etc/dconf/db/gdm.d/50-greatlem0n-logo`). Left as they are: screen
+    blanking after 5 minutes (it also locks), edge tiling and attached
+    dialogs (Fedora's), no browser on a fresh install (still open), and
+    personal settings (weather, the other dock pins, the Alpaca and emoji
+    shortcuts), which the PC keeps in its own home folder.
 
 ### After milestone 3: the CI phase
 

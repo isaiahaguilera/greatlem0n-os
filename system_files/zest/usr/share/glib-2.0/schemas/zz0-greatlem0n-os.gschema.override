@@ -51,9 +51,13 @@ primary-color='#2C8A22'
 color-shading-type='solid'
 
 # Top bar clock with the weekday, no hot corner, subpixel font smoothing,
-# Adwaita Sans and JetBrains Mono, and GTK 3 apps in the Adwaita look
+# Adwaita Sans and JetBrains Mono, and GTK 3 apps in the Adwaita look. Then,
+# as on the maintainer's machine (2026-12-07): the green accent colour and a
+# 12-hour clock
 [org.gnome.desktop.interface]
 clock-show-weekday=true
+accent-color='green'
+clock-format='12h'
 enable-hot-corners=false
 font-antialiasing='rgba'
 font-name='Adwaita Sans 11'
@@ -92,16 +96,35 @@ unmaximize=['<Super>Down']
 home=['<Super>e']
 custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/']
 
-# The power button asks what to do instead of suspending
+# The power button asks what to do instead of suspending. A logged-in
+# session never suspends on mains power either (maintainer, 2026-12-07; the
+# login screen's own setting is /etc/dconf/db/gdm.d/50-greatlem0n-power): a
+# server reached over RDP must stay up. On battery it keeps Fedora's default
+# (suspend after 15 minutes), so a laptop still sleeps
 [org.gnome.settings-daemon.plugins.power]
 power-button-action='interactive'
+sleep-inactive-ac-type='nothing'
 
-# Folders first in file pickers, GTK 3 and GTK 4
+# Folders first in file pickers, GTK 3 and GTK 4. GTK 4 pickers (the ones
+# Flatpak apps open, too) also show hidden files, as on the maintainer's
+# machine (2026-12-07)
 [org.gtk.Settings.FileChooser]
 sort-directories-first=true
 
 [org.gtk.gtk4.Settings.FileChooser]
 sort-directories-first=true
+show-hidden=true
+
+# Files: list view, and "Delete Permanently" in the right-click menu next to
+# "Move to Trash", as on the maintainer's machine (2026-12-07)
+[org.gnome.nautilus.preferences]
+default-folder-viewer='list-view'
+show-delete-permanently=true
+
+# Screenshots: Shift+Super+S opens the screenshot tool, as on the
+# maintainer's machine, and Print still does (2026-12-07)
+[org.gnome.shell.keybindings]
+show-screenshot-ui=['Print', '<Shift><Super>s']
 
 # Search in the overview also shows Bazaar and Calculator results
 [org.gnome.desktop.search-providers]
@@ -135,9 +158,9 @@ blur=false
 
 # Logo Menu's buttons, pointed at zest's apps (its own defaults are
 # gnome-terminal, gnome-software, gnome-system-monitor and GNOME's Extensions
-# app, none of which zest has): Ptyxis through xdg-terminal-exec, Bazaar,
-# Mission Center (Mission Center comes with the full app list, zest
-# install-flatpaks), Extension Manager (preinstalled on every zest machine)
+# app, none of which zest has): the terminal through xdg-terminal-exec,
+# Bazaar, Mission Center and Extension Manager (all three preinstalled on
+# every zest machine)
 [org.gnome.shell.extensions.logo-menu]
 # The top bar button shows Fedora's logo, single-colour like the other top bar
 # icons (maintainer's choice in the VM, 2026-12-05). Index 1 of the

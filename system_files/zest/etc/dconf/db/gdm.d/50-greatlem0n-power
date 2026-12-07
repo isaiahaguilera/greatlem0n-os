@@ -13,6 +13,7 @@
 # still sleeps (maintainer, 2026-12-06). The PC's hand-made
 # /etc/dconf/db/gdm.d/01-local-power did this before zest (and also turned off
 # battery suspend); it survives the switch and can be deleted afterwards.
-# A logged-in user's own power settings are separate (Settings > Power).
+# A logged-in session gets the same default from zz0-greatlem0n-os.gschema.override
+# (2026-12-07); a user's own choice in Settings > Power wins there.
 [org/gnome/settings-daemon/plugins/power]
 sleep-inactive-ac-type='nothing'
