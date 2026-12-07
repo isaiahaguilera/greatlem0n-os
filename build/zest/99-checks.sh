@@ -733,6 +733,9 @@ grep -qiE 'error|unknown|invalid' <<<"$ff_info" && fail "fastfetch's config has 
 for label in OS Kernel Uptime CPU Memory Shell; do
     grep -qE "^.*$label 󰑃 " <<<"$ff_info" || fail "fastfetch's styled $label line is missing"
 done
+# No Gamepad line (maintainer, 2026-12-06): not needed, and in the VM it
+# lists QEMU's virtual pointer devices as gamepads
+grep -q '"type": "gamepad"' /etc/xdg/fastfetch/config.jsonc && fail "fastfetch still has the Gamepad line"
 
 ###############################################################################
 # --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config, system_files/zest/etc/xdg/xdg-terminals.list) ---

@@ -13,11 +13,12 @@
 // recoloured green and yellow (2026-12-06),
 // fastfetch's own OS line instead of the image-info script, and Bluefin's
 // "Murder Chickens" and "Bazaar Installs" counters left out (their files
-// aren't in zest). "Forged" is the install date (the oldest entry in
-// /var/log). The icons come from the Nerd Font symbols
-// (build/zest/22-nerd-font-symbols.sh). Edit the icons in an editor that
-// shows Nerd Font glyphs: they're private-use characters that some tools
-// drop. Checked in build/zest/99-checks.sh, "fastfetch".
+// aren't in zest), and the Gamepad line left out (maintainer, 2026-12-06: not
+// needed; in the VM it lists QEMU's virtual pointer devices). "Forged" is
+// the install date (the oldest entry in /var/log). The icons come from the
+// Nerd Font symbols (build/zest/22-nerd-font-symbols.sh). Edit the icons in
+// an editor that shows Nerd Font glyphs: they're private-use characters that
+// some tools drop. Checked in build/zest/99-checks.sh, "fastfetch".
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
   // Fedora's logo in the maintainer's colours (2026-12-06): colour slot 1 is
@@ -99,10 +100,6 @@
     {
       "type": "battery",
       "key": "  Battery"
-    },
-    {
-      "type": "gamepad",
-      "key": "󰖺  Gamepad"
     },
     "break",
     {
