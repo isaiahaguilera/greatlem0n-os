@@ -212,6 +212,11 @@ grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
 grep -q '^\[Flatpak Preinstall io.missioncenter.MissionCenter\]' \
     /usr/share/flatpak/preinstall.d/mission-center.preinstall ||
     fail "Mission Center missing from /usr/share/flatpak/preinstall.d/mission-center.preinstall"
+# Brave, the web browser, also always installs, so a fresh install has one
+# (maintainer, 2026-12-07)
+grep -q '^\[Flatpak Preinstall com.brave.Browser\]' \
+    /usr/share/flatpak/preinstall.d/brave.preinstall ||
+    fail "Brave missing from /usr/share/flatpak/preinstall.d/brave.preinstall"
 forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
 # it on, so a fresh install stays bare until `zest install-flatpaks` creates

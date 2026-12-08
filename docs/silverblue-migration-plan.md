@@ -495,6 +495,8 @@ because nothing in it is urgent. It applies to both images
 - A fresh install has no web browser (Firefox RPM dropped, none on the
   short Flatpak list). **Decided 2026-12-07:** Brave (`com.brave.Browser`)
   joins the always-installed Flatpaks, in the next image build round.
+  **Done 2026-12-08** (`brave.preinstall`, with the policy fix found in CI
+  chunk 3).
 
 ## Facts Checked (2026-12-01)
 
