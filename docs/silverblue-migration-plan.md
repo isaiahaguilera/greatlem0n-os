@@ -145,7 +145,12 @@ changes. A new image name would need its own policy entry.
 
 - A separate `build-zest.yml` that runs only when `Containerfile.zest` or
   `build/zest/**` changes (plus a manual trigger). It publishes **only
-  `:zest`**.
+  `:zest`**. **Done 2026-12-08 (CI chunk 2):** it also runs daily at 10:35
+  UTC, and its triggers cover all of zest's inputs (`build/`,
+  `system_files/`, `custom/` too). Found while planning: `build.yml`'s
+  BTRFS storage step mounts root's `/var/lib/containers`, but the builds
+  run rootless, so it has never helped; if zest runs out of disk on
+  GitHub, drop `target-dir` in `build-zest.yml` first.
 - Same signing step, and the same "Verify signature with containers policy"
   check.
 - **Gotcha:** pushing a *new* workflow file needs `workflow` scope on the
@@ -166,14 +171,15 @@ changes. A new image name would need its own policy entry.
 - **Sanity check for `:stable` (same review): Done 2026-12-07 (CI chunk 1).** the zest build runs
   `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
   `/etc/flatpak/preinstall.d/default.preinstall` exists.
-- **From the finpilot review (decided 2026-12-04): done 2026-12-07 (CI chunk 1) except the build summary (chunk 2).** a 3-day wait before
+- **From the finpilot review (decided 2026-12-04): done 2026-12-07 (CI chunk 1); the build summary 2026-12-08 (chunk 2).** a 3-day wait before
   Renovate merges third-party GitHub Actions updates; Fedora major versions
   wait for approval in Renovate's dependency dashboard; fix the pre-commit
   Brewfile hook (it looks in `brew/`, which doesn't exist) and let Renovate
   update it; an image size summary per build. Details in
   [the inventory](bluefin-inventory.md#finpilot).
 - **Retry when an outside site is down (decided 2026-12-03, Bluefin
-  inventory section 1):** builds download from negativo17, Tailscale, COPR,
+  inventory section 1): Done 2026-12-08 (CI chunk 2) for `:zest`: the build
+  gets 3 tries, 5 minutes apart.** builds download from negativo17, Tailscale, COPR,
   Microsoft, Cloudflare and the Claude Desktop repo. When one is down the build
   fails (nothing breaks on the PC; there's just no new image that day). Retry
   the failed step or build a few times with a wait between. Keep our own copies
