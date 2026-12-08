@@ -1,0 +1,296 @@
+---
+# Builds, signs and publishes :zest (Containerfile.zest, our own image on
+# Fedora Silverblue) as ghcr.io/isaiahaguilera/greatlem0n-os:zest, under the
+# same image name as :stable so policy.json already trusts it.
+#
+# A near-copy of build.yml, kept close on purpose so the two can be folded
+# back into one file at "Making it official". Every difference from
+# build.yml carries a "zest:" comment; every other step is the same,
+# byte for byte. Design: docs/superpowers/specs/2026-12-07-zest-ci-design.md
+#
+# A red run publishes nothing: :zest stays on the last good build.
+name: Build Zest Image
+on:
+  # zest: only changes to zest's inputs build it (a few Bluefin-only
+  # changes too; a shorter list risks missing a real input)
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'Containerfile.zest'
+      - 'build/**'
+      - 'system_files/**'
+      - 'custom/**'
+      - '.github/workflows/build-zest.yml'
+  # zest: 30 minutes after :stable, ahead of the 4 am (12:00 UTC) updates
+  schedule:
+    - cron: '35 10 * * *'  # 10:35am UTC everyday
+  push:
+    branches:
+      - main
+    paths:
+      - 'Containerfile.zest'
+      - 'build/**'
+      - 'system_files/**'
+      - 'custom/**'
+      - '.github/workflows/build-zest.yml'
+  workflow_dispatch:
+
+env:
+  IMAGE_DESC: "greatlem0n-os on Fedora Silverblue"  # zest: own description
+  IMAGE_KEYWORDS: "bootc,ublue,universal-blue"
+  IMAGE_LOGO_URL: "https://avatars.githubusercontent.com/u/120078124?s=200&v=4"  # Put your own image here for a fancy profile on https://artifacthub.io/!
+  IMAGE_NAME: "${{ github.event.repository.name }}"  # output image name, usually same as repo name
+  IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
+  DEFAULT_TAG: "zest"  # zest: tags zest and zest.YYYYMMDD
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
+  cancel-in-progress: true
+
+jobs:
+  build_push:
+    name: Build and push zest image  # zest: :stable's job is the required check
+    runs-on: ubuntu-26.04
+
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Prepare environment
+        run: |
+          # Lowercase the image uri
+          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
+          echo "IMAGE_NAME=${IMAGE_NAME,,}" >> ${GITHUB_ENV}
+
+      # These stage versions are pinned by https://github.com/renovatebot/renovate
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
+      # - name: Maximize build space
+      #   uses: ublue-os/remove-unwanted-software@517622d6452028f266b7ba4cc9a123b5f58a6b53 # v7
+      #   with:
+      #     remove-codeql: true
+
+      - name: Mount BTRFS for podman storage
+        id: container-storage-action
+        uses: ublue-os/container-storage-action@dc1f4c8f17b672069e921f001132f7cf98a423a6 # main
+
+        # Fallback to the remove-unwanted-software-action if github doesn't allocate enough space
+        # See: https://github.com/ublue-os/container-storage-action/pull/11
+        continue-on-error: true 
+        with:
+          target-dir: /var/lib/containers
+          mount-opts: compress-force=zstd:2
+
+      - name: Get current date
+        id: date
+        run: |
+          # This generates a timestamp like what is defined on the ArtifactHub documentation
+          # E.G: 2022-02-08T15:38:15Z'
+          # https://artifacthub.io/docs/topics/repositories/container-images/
+          # https://linux.die.net/man/1/date
+          echo "date=$(date -u +%Y\-%m\-%d\T%H\:%M\:%S\Z)" >> $GITHUB_OUTPUT
+
+      # Image metadata for https://artifacthub.io/ - This is optional but is highly recommended so we all can get a index of all the custom images
+      # The metadata by itself is not going to do anything, you choose if you want your image to be on ArtifactHub or not.
+      - name: Image Metadata
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        id: metadata
+        with:
+          # This generates all the tags for your image, you can add custom tags here too!
+          # Default tags are "$DEFAULT_TAG" and "$DEFAULT_TAG.$date".
+          tags: |
+            type=raw,value=${{ env.DEFAULT_TAG }}
+            type=raw,value=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
+            # zest: no bare {{date 'YYYYMMDD'}} tag, it belongs to :stable
+            type=sha,enable=${{ github.event_name == 'pull_request' }}
+            type=ref,event=pr
+          labels: |
+            io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
+            org.opencontainers.image.created=${{ steps.date.outputs.date }}
+            org.opencontainers.image.description=${{ env.IMAGE_DESC }}
+            org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
+            org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile.zest
+            org.opencontainers.image.title=${{ env.IMAGE_NAME }}
+            org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
+            io.artifacthub.package.deprecated=false
+            io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
+            io.artifacthub.package.license=Apache-2.0
+            io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
+            io.artifacthub.package.prerelease=false
+            containers.bootc=1
+          sep-tags: " "
+          sep-annotations: " "
+
+      # zest: buildah in a shell loop instead of redhat-actions/buildah-build,
+      # so a build that fails because an outside package site is down
+      # (negativo17, vendor repos) gets 3 tries, 5 minutes apart. An action
+      # can't be wrapped in a retry, and this adds no action to the job that
+      # holds the signing key. Same flags as the action gives :stable,
+      # including no --layers: everything after FROM is one layer.
+      - name: Build Image
+        id: build_image
+        env:
+          LABELS: ${{ steps.metadata.outputs.labels }}
+        run: |
+          label_args=()
+          while IFS= read -r label; do
+            [[ -n "$label" ]] && label_args+=(--label "$label")
+          done <<< "$LABELS"
+          for try in 1 2 3; do
+            buildah bud -f ./Containerfile.zest "${label_args[@]}" --format docker \
+              --tls-verify=true -t "${IMAGE_NAME}:${DEFAULT_TAG}" . && exit 0 || rc=$?
+            echo "::warning::Build try ${try} of 3 failed (exit ${rc})"
+            if (( try < 3 )); then sleep 300; fi
+          done
+          exit "$rc"
+
+      # zest: no "Sanity check" step; zest checks itself while building
+      # (build/zest/99-checks.sh)
+
+      # Rechunk (OPTIONAL): Rechunker optimizes container image layers for better resumability and fixes some distribution errors.
+      # It doesn't make downloads faster but provides more reliable image distribution.
+      # To enable rechunking:
+      #   1. Uncomment the "Run Rechunker" step below
+      #   2. Uncomment the "Load in podman and tag" step below
+      #   3. Comment out or remove the "Tag for registry" step that follows this section
+      # Documentation: https://github.com/hhd-dev/rechunk
+      
+      # - name: Run Rechunker
+      #   id: rechunk
+      #   uses: hhd-dev/rechunk@5fbe1d3a639615d2548d83bc888360de6267b1a2 # v1.2.4
+      #   with:
+      #     rechunk: 'ghcr.io/hhd-dev/rechunk:v1.2.4'
+      #     ref: "${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
+      #     prev-ref: "${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
+      #     version: "${{ env.DEFAULT_TAG }}"
+      #     labels: |
+      #       io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
+      #       org.opencontainers.image.created=${{ steps.date.outputs.date }}
+      #       org.opencontainers.image.description=${{ env.IMAGE_DESC }}
+      #       org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
+      #       org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile
+      #       org.opencontainers.image.title=${{ env.IMAGE_NAME }}
+      #       org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
+      #       org.opencontainers.image.vendor=${{ github.repository_owner }}
+      #       org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
+      #       io.artifacthub.package.deprecated=false
+      #       io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
+      #       io.artifacthub.package.license=Apache-2.0
+      #       io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
+      #       io.artifacthub.package.prerelease=false
+      #       containers.bootc=1
+
+      # - name: Load in podman and tag
+      #   run: |
+      #     IMAGE=$(podman pull ${{ steps.rechunk.outputs.ref }})
+      #     sudo rm -rf ${{ steps.rechunk.outputs.output }}
+      #     for tag in ${{ steps.metadata.outputs.tags }}; do
+      #       podman tag $IMAGE ${{ env.IMAGE_NAME }}:$tag
+      #     done
+
+      # Tag for registry (remove this step if using rechunker above)
+      - name: Tag for registry
+        run: |
+          for tag in ${{ steps.metadata.outputs.tags }}; do
+            podman tag ${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }} ${{ env.IMAGE_NAME }}:$tag
+          done
+
+      # SBOM (OPTIONAL): Software Bill of Materials generation using Syft
+      # Creates a detailed inventory of all software components in the image for supply chain security.
+      # To enable:
+      #   1. Uncomment the "Setup Syft" step below
+      #   2. Uncomment the "Generate SBOM" step below
+      #   3. If using image signing, also uncomment the "Add SBOM Attestation" step further down
+      # Documentation: https://github.com/anchore/syft
+      
+      # - name: Setup Syft
+      #   id: setup-syft
+      #   uses: anchore/sbom-action/download-syft@8e94d75ddd33f69f691467e42275782e4bfefe84 # v0.20.9
+      #   with:
+      #     syft-version: v1.20.0
+      #
+      # - name: Generate SBOM
+      #   id: generate-sbom
+      #   env:
+      #     IMAGE: ${{ env.IMAGE_NAME }}
+      #     DEFAULT_TAG: ${{ env.DEFAULT_TAG }}
+      #     SYFT_CMD: ${{ steps.setup-syft.outputs.cmd }}
+      #   run: |
+      #     OUTPUT_PATH="$(mktemp -d)/sbom.json"
+      #     export SYFT_PARALLELISM=$(($(nproc)*2))
+      #     $SYFT_CMD ${IMAGE}:${DEFAULT_TAG} -o spdx-json=${OUTPUT_PATH}
+      #     echo "OUTPUT_PATH=${OUTPUT_PATH}" >> $GITHUB_OUTPUT
+
+      # These `if` statements are so that pull requests for your custom images do not make it publish any packages under your name without you knowing
+      # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push To GHCR
+        uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        id: push
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ github.token }}
+        with:
+          registry: ${{ env.IMAGE_REGISTRY }}
+          image: ${{ env.IMAGE_NAME }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          username: ${{ env.REGISTRY_USER }}
+          password: ${{ env.REGISTRY_PASSWORD }}
+
+      # Image Signing with Cosign
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          cosign-release: 'v2.6.6'
+
+      - name: Sign container image
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
+          for tag in ${{ steps.metadata.outputs.tags }}; do
+            cosign sign -y --key env://COSIGN_PRIVATE_KEY $IMAGE_FULL:$tag
+          done
+        env:
+          TAGS: ${{ steps.push.outputs.digest }}
+          COSIGN_EXPERIMENTAL: false
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+
+      # Verify the pushed image the way bootc on installed machines does (policy.json
+      # sigstoreSigned + keyPath). `cosign verify` is not enough: it accepts cosign v3
+      # bundles that containers-image cannot read. Streams to /dev/null to save disk;
+      # --remove-signatures only skips writing signatures there, verification still runs.
+      - name: Verify signature with containers policy
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
+          POLICY="$(mktemp)"
+          jq -n --arg image "$IMAGE_FULL" \
+             --arg keypath "$PWD/system_files/shared/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
+             '{default: [{type: "reject"}], transports: {docker: {($image): [{
+               type: "sigstoreSigned",
+               keyPath: $keypath,
+               signedIdentity: {type: "matchRepository"}
+             }]}}}' > "$POLICY"
+          skopeo --version
+          skopeo copy --quiet --remove-signatures --policy "$POLICY" \
+            --registries.d system_files/shared/etc/containers/registries.d \
+            "docker://${IMAGE_FULL}@${DIGEST}" docker-archive:/dev/null
+          echo "Signature accepted by containers policy for ${IMAGE_FULL}@${DIGEST}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
