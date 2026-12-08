@@ -150,7 +150,7 @@ changes. A new image name would need its own policy entry.
   check.
 - **Gotcha:** pushing a *new* workflow file needs `workflow` scope on the
   GitHub token. Run `gh auth refresh -s workflow` first.
-- **Fix two validation workflows (noted 2026-12-02, do in this phase):**
+- **Fix two validation workflows (noted 2026-12-02, do in this phase): Done 2026-12-07 (CI chunk 1).**
   - `validate-justfiles.yml` still watches and checks `custom/ujust/`, which
     was deleted. Point it at `custom/zest/*.just` (format check per file).
   - `validate-flatpaks.yml` watches `custom/flatpak/**` and looks for `*.list*`
@@ -163,10 +163,10 @@ changes. A new image name would need its own policy entry.
   no gate.** A bad bump fails the nightly zest build, which then publishes
   nothing, and the gap closes when zest becomes `:stable`
   ([CI design](superpowers/specs/2026-12-07-zest-ci-design.md)).
-- **Sanity check for `:stable` (same review):** the zest build runs
+- **Sanity check for `:stable` (same review): Done 2026-12-07 (CI chunk 1).** the zest build runs
   `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
   `/etc/flatpak/preinstall.d/default.preinstall` exists.
-- **From the finpilot review (decided 2026-12-04):** a 3-day wait before
+- **From the finpilot review (decided 2026-12-04): done 2026-12-07 (CI chunk 1) except the build summary (chunk 2).** a 3-day wait before
   Renovate merges third-party GitHub Actions updates; Fedora major versions
   wait for approval in Renovate's dependency dashboard; fix the pre-commit
   Brewfile hook (it looks in `brew/`, which doesn't exist) and let Renovate
