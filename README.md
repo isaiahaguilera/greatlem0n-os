@@ -35,7 +35,7 @@ This image is based on [Bluefin](https://projectbluefin.io) and includes these c
 - Ghostty terminal from the `scottames/ghostty` COPR
 
 ### Added Applications (Runtime)
-- **CLI Tools (Homebrew)**: Brewfiles for development tools, fonts, and utilities (see `custom/brew/`). Includes shell enhancements (eza, starship, fzf, zoxide), development tools (shellcheck, cosign), and package management (bbrew).
+- **CLI Tools (Homebrew)**: Brewfiles for development tools, fonts, and utilities (see `custom/brew/`). Includes shell enhancements (eza, starship, fzf, zoxide) and development tools (shellcheck, cosign).
 - **VS Code Extensions (Homebrew)**: Managed via `custom/brew/vscode.Brewfile` (install with `brew bundle --file /usr/share/ublue-os/homebrew/vscode.Brewfile`). Includes themes (Catppuccin), AI assistants (Claude Code, GitHub Copilot), and utilities (color-highlight).
 - **GUI Apps (Flatpak)**: Flatpak preinstall configuration (see `custom/flatpaks/`). Includes productivity apps (Foliate ebook reader) and GNOME utilities.
 
