@@ -1,3 +1,9 @@
+# Checks the formatting of the root Justfile and of every just file under
+# custom/zest/ (zest-only/ included). build/02-system-config.sh joins the
+# custom/zest/*.just files into /usr/bin/zest, so a badly formatted one would
+# break the `zest` command. Fails if it finds no zest just files, so a moved
+# folder can't make it pass by checking nothing (it watched the deleted
+# custom/ujust/ until 2026-12-07).
 name: Validate Justfiles
 permissions:
   contents: read
@@ -5,7 +11,7 @@ permissions:
 on:
   pull_request:
     paths:
-      - "custom/ujust/**"
+      - "custom/zest/**"
       - "Justfile"
 jobs:
   validate:
@@ -20,21 +26,23 @@ jobs:
       - name: Validate Justfiles
         shell: bash
         run: |
-          echo "Validating justfiles in custom/ujust/ directory..."
-
-          set -xeuo pipefail
+          set -euo pipefail
 
           # Validate root Justfile
           echo "::group:: Validating Justfile"
           just --unstable --fmt --check -f Justfile
           echo "::endgroup::"
 
-          # Validate custom ujust files
-          find "custom/ujust" -iname '*.just' -print0 | \
-            while IFS= read -r -d '' justfile ; do \
-              echo "::group:: ===$(basename "$justfile")==="
-              just --unstable --fmt --check -f "$justfile"
-              echo "::endgroup::"
-            done
+          # Validate the zest just files (subfolders included)
+          mapfile -d '' justfiles < <(find custom/zest -type f -name '*.just' -print0 | sort -z)
+          if (( ${#justfiles[@]} == 0 )); then
+            echo "No just files found under custom/zest/" >&2
+            exit 1
+          fi
+          for justfile in "${justfiles[@]}"; do
+            echo "::group:: ===${justfile}==="
+            just --unstable --fmt --check -f "$justfile"
+            echo "::endgroup::"
+          done
 
-          echo "All justfiles are valid"
+          echo "All ${#justfiles[@]} zest just files and the Justfile are valid"
