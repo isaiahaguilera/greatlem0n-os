@@ -1,3 +1,15 @@
+# Checks that every Flatpak on the preinstall lists exists on Flathub: the
+# full list (custom/flatpaks/*.preinstall, installed after `zest
+# install-flatpaks`) and the always-installed ones
+# (system_files/zest/usr/share/flatpak/preinstall.d/*.preinstall).
+#
+# The lists are INI files, one [Flatpak Preinstall <id>] group per app or
+# runtime, with Branch= and IsRuntime= lines. Each group is checked by its
+# full ref (app|runtime/<id>/x86_64/<branch>): a runtime such as
+# org.freedesktop.Platform.ffmpeg-full has several branches on Flathub, and
+# a bare ID fails with "Multiple branches available". Fails if the lists
+# give no refs, so a moved folder can't make it pass by checking nothing
+# (it looked for custom/flatpak/*.list until 2026-12-07 and never ran).
 name: Validate Flatpaks
 permissions:
   contents: read
@@ -5,7 +17,8 @@ permissions:
 on:
   pull_request:
     paths:
-      - "custom/flatpak/**"
+      - "custom/flatpaks/**"
+      - "system_files/zest/usr/share/flatpak/preinstall.d/**"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -22,16 +35,32 @@ jobs:
       - name: Validate Flatpaks
         shell: bash
         run: |
-          echo "Validating flatpak files in custom/flatpak/ directory..."
+          set -euo pipefail
 
-          set -xeuo pipefail
+          # One full ref per [Flatpak Preinstall <id>] group; Branch defaults
+          # to stable, as it does for flatpak itself
+          mapfile -t refs < <(awk '
+            function emit() { if (id != "") printf "%s/%s/x86_64/%s\n", (rt == "true" ? "runtime" : "app"), id, (br == "" ? "stable" : br) }
+            /^\[Flatpak Preinstall .+\]$/ { emit(); id = substr($0, 21, length($0) - 21); br = ""; rt = "false"; next }
+            /^Branch=/ { br = substr($0, 8) }
+            /^IsRuntime=/ { rt = substr($0, 11) }
+            END { emit() }
+          ' custom/flatpaks/*.preinstall system_files/zest/usr/share/flatpak/preinstall.d/*.preinstall)
+          if (( ${#refs[@]} == 0 )); then
+            echo "No Flatpaks found in the preinstall lists" >&2
+            exit 1
+          fi
 
-          find "custom/flatpak" -iname '*\.list*' -print0 | \
-            while IFS= read -r -d '' flatpaks_file ; do \
-              echo "::group:: ===$(basename "$flatpaks_file")==="
-              grep -v "#.*" "$flatpaks_file" | grep -v "^$" | \
-                while read -r flatpak ; do \
-                  flatpak remote-info --user flathub "${flatpak}"
-                done
-              echo "::endgroup::"
-            done
+          missing=()
+          for ref in "${refs[@]}"; do
+            if flatpak remote-info --user flathub "$ref" >/dev/null; then
+              echo "ok: $ref"
+            else
+              missing+=("$ref")
+            fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Not on Flathub: %s\n' "${missing[@]}" >&2
+            exit 1
+          fi
+          echo "All ${#refs[@]} Flatpaks exist on Flathub"
