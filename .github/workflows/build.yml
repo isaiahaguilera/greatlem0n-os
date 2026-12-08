@@ -124,6 +124,16 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           oci: false
 
+      # Sanity check: the image's `zest` command (an executable justfile, see
+      # build/02-system-config.sh) parses, and the Flatpak list is in /etc.
+      # :stable's small counterpart to zest's build/zest/99-checks.sh. Runs on
+      # PRs too, so it is part of the required "Build and push image" check.
+      - name: Sanity check
+        env:
+          IMAGE: ${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
+        run: |
+          podman run --rm "$IMAGE" bash -c 'just --justfile /usr/bin/zest --summary >/dev/null && test -f /etc/flatpak/preinstall.d/default.preinstall'
+
       # Rechunk (OPTIONAL): Rechunker optimizes container image layers for better resumability and fixes some distribution errors.
       # It doesn't make downloads faster but provides more reliable image distribution.
       # To enable rechunking:
