@@ -238,6 +238,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # zest: saves the manifest of the :zest about to be replaced, for the
+      # build summary below. Runs before the push, which moves the tag.
+      - name: Read previous zest manifest
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          if ! skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}" \
+              > "${RUNNER_TEMP}/previous-manifest.json"; then
+            echo '{"first": true, "layers": []}' > "${RUNNER_TEMP}/previous-manifest.json"
+            echo "No previous ${IMAGE_NAME}:${DEFAULT_TAG} to compare with (first build)"
+          fi
+
       - name: Push To GHCR
         uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -294,3 +305,27 @@ jobs:
           echo "Signature accepted by containers policy for ${IMAGE_FULL}@${DIGEST}"
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
+
+      # zest: a summary on the run's page. "New since the previous :zest" is
+      # what a machine downloads for this update: the compressed size of the
+      # layers whose digest wasn't in the previous :zest (bootc fetches only
+      # layers it doesn't have). Main branch only: a PR build has no pushed
+      # manifest. MB and GB are 10^6 and 10^9 bytes, rounded down.
+      - name: Build summary
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" > "${RUNNER_TEMP}/manifest.json"
+          unpacked="$(podman image inspect "${IMAGE_NAME}:${DEFAULT_TAG}" --format '{{.Size}}')"
+          jq -r --slurpfile prev "${RUNNER_TEMP}/previous-manifest.json" --argjson unpacked "$unpacked" '
+            def gb: . / 1e8 | floor / 10 | tostring | if test("[.]") then . else . + ".0" end;
+            ($prev[0].layers | map(.digest)) as $old
+            | [.layers[] | select(.digest as $d | $old | index($d) | not)] as $new
+            | "## :zest build", "", "| | |", "|---|---|",
+              "| Unpacked size | \($unpacked | gb) GB |",
+              "| Layers | \(.layers | length) |",
+              "| Compressed size | \([.layers[].size] | add | gb) GB |",
+              "| New since the previous :zest | \(if $prev[0].first then "no previous :zest (first build)"
+                 else "\([$new[].size] | add // 0 | . / 1e6 | floor) MB (\($new | length) of \(.layers | length) layers)" end) |"
+          ' "${RUNNER_TEMP}/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
