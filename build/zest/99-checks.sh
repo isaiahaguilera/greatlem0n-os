@@ -154,13 +154,21 @@ forbid_file /etc/yum.repos.d/vscode.repo \
     /etc/yum.repos.d/cloudflared.repo \
     /etc/yum.repos.d/claude-desktop.repo
 
-# Signature policy: our image must be signed, everything else stays allowed
+# Signature policy: our image must be signed, everything else stays allowed.
+# Same shape as :stable's policy: the default is reject, and each transport
+# has an open "" entry. `bootc switch --enforce-container-sigpolicy` refuses
+# a default of insecureAcceptAnything (found 2026-12-08, switching the VM).
 jq -e '.transports.docker["ghcr.io/isaiahaguilera/greatlem0n-os"][0].type == "sigstoreSigned"' \
     /etc/containers/policy.json >/dev/null 2>&1 \
     || fail "policy.json: ghcr.io/isaiahaguilera/greatlem0n-os is not sigstoreSigned"
-jq -e '.default[0].type == "insecureAcceptAnything"' \
+jq -e '.default[0].type == "reject"' \
     /etc/containers/policy.json >/dev/null 2>&1 \
-    || fail "policy.json: default is not insecureAcceptAnything"
+    || fail "policy.json: default is not reject (bootc can't enforce signatures otherwise)"
+for transport in docker docker-daemon atomic containers-storage dir oci oci-archive docker-archive tarball; do
+    jq -e --arg t "$transport" '.transports[$t][""][0].type == "insecureAcceptAnything"' \
+        /etc/containers/policy.json >/dev/null 2>&1 \
+        || fail "policy.json: $transport images are no longer allowed"
+done
 
 ###############################################################################
 # --- Task 3: foundation (negativo17 codecs, Flathub; copied from ublue-os/main) ---
