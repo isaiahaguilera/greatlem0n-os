@@ -2,6 +2,9 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
     'config:best-practices',
+    // Keep .pre-commit-config.yaml's hook versions current (finpilot review,
+    // 2026-12-04)
+    ':enablePreCommit',
   ],
   prConcurrentLimit: 20,
   platformAutomerge: true,
@@ -140,6 +143,28 @@
       matchFileNames: [
         'Justfile',
       ],
+    },
+    {
+      description: 'Wait 3 days before taking a new third-party GitHub Action (or cosign) release: time for a bad or compromised release to be spotted before it runs in the build that holds the signing key. actions owned by GitHub are exempt (finpilot review, 2026-12-04)',
+      matchManagers: [
+        'github-actions',
+      ],
+      // Only exclusions: Renovate reads that as everything except these
+      matchPackageNames: [
+        '!actions/**',
+        '!github/**',
+      ],
+      minimumReleaseAge: '3 days',
+    },
+    {
+      description: 'New Fedora versions (majors) wait for approval in the dependency dashboard, never a PR on their own: a few weeks after release, tick it there, let CI build, pause the PC with `zest toggle-updates`, merge, let the VM update first, resume the PC after a few days (inventory, finpilot table)',
+      matchPackageNames: [
+        'quay.io/fedora/fedora-silverblue',
+      ],
+      matchUpdateTypes: [
+        'major',
+      ],
+      dependencyDashboardApproval: true,
     },
     {
       description: 'Hold cosign on v2: v3 signatures fail the policy.json check bootc uses (containers/container-libs#388)',
