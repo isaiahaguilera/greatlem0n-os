@@ -1,3 +1,8 @@
+# Checks that every brew and cask entry in custom/brew/*.Brewfile exists in
+# Homebrew, using build/validate-brewfiles.sh (from finpilot), the same
+# script the pre-commit hook runs. The script reads the Brewfiles as text and
+# never runs them: Brewfiles are Ruby, so `brew bundle` on a PR's Brewfile
+# would run the PR's code in CI (this workflow did that until 2026-12-07).
 name: Validate Brewfiles
 permissions:
   contents: read
@@ -6,6 +11,7 @@ on:
   pull_request:
     paths:
       - "custom/brew/**"
+      - "build/validate-brewfiles.sh"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -18,21 +24,4 @@ jobs:
 
       - name: Validate Brewfiles
         shell: bash
-        run: |
-          echo "Validating Brewfiles in custom/brew/ directory..."
-
-          find "custom/brew" -iname '*\.Brewfile*' -print0 | \
-            while IFS= read -r -d '' brewfile ; do \
-              echo "::group:: ===$(basename $brewfile)==="
-              grep -E -e "^tap" $brewfile > taps.Brewfile || echo "# No taps" > taps.Brewfile
-              set -xeuo pipefail
-              brew bundle --file=./taps.Brewfile
-              if brew bundle exec whoami --file="$brewfile" | grep -F -e "${USER}" ; then
-                echo "✓ $brewfile is valid"
-              else
-                echo "✗ $brewfile validation failed"
-                exit 1
-              fi
-              set +xeuo pipefail
-              echo "::endgroup::"
-            done
+        run: bash build/validate-brewfiles.sh custom/brew
