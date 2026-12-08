@@ -159,8 +159,10 @@ changes. A new image name would need its own policy entry.
 - **Gate Renovate's zest digest bumps (noted 2026-12-03, from the milestone 1
   review):** Renovate auto-merges base-image digest bumps once "Build and push
   image" passes, but that check builds `:stable` only. A broken Silverblue
-  update to `Containerfile.zest` would merge as passing. Make the zest build a
-  required check for those PRs, or stop auto-merging them.
+  update to `Containerfile.zest` would merge as passing. **Decided 2026-12-07:
+  no gate.** A bad bump fails the nightly zest build, which then publishes
+  nothing, and the gap closes when zest becomes `:stable`
+  ([CI design](superpowers/specs/2026-12-07-zest-ci-design.md)).
 - **Sanity check for `:stable` (same review):** the zest build runs
   `99-checks.sh`, `:stable` has none. Add a small one: `/usr/bin/zest` parses,
   `/etc/flatpak/preinstall.d/default.preinstall` exists.
@@ -485,7 +487,8 @@ because nothing in it is urgent. It applies to both images
 - AGENTS.md: the GNOME defaults have their own bullet in "The :zest Image"
   instead of joining "Desktop config".
 - A fresh install has no web browser (Firefox RPM dropped, none on the
-  short Flatpak list): the maintainer's call, still open.
+  short Flatpak list). **Decided 2026-12-07:** Brave (`com.brave.Browser`)
+  joins the always-installed Flatpaks, in the next image build round.
 
 ## Facts Checked (2026-12-01)
 
