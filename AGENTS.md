@@ -118,7 +118,7 @@ The repository includes automated validation on pull requests:
 
 **When adding files**: These validations run automatically on PRs. Fix any errors before merge. Each fails if it finds no files, so a moved folder can't make it pass silently (fixed 2026-12-07). `build.yml` also runs a "Sanity check" step on `:stable`: `/usr/bin/zest` parses and `/etc/flatpak/preinstall.d/default.preinstall` exists.
 
-**Renovate rules (2026-12-07):** third-party GitHub Actions and cosign releases wait 3 days; new Fedora versions wait for approval in the dependency dashboard (no PR on their own); `:enablePreCommit` keeps the pre-commit hooks current. Zest's own digest bumps auto-merge without a zest build on purpose (CI design, decision 2).
+**Renovate rules (2026-12-07, auto-merge by default since 2026-12-09):** third-party GitHub Actions and cosign releases wait 3 days; new Fedora versions wait for approval in the dependency dashboard (no PR on their own); `:enablePreCommit` keeps the pre-commit hooks current. Zest's own digest bumps auto-merge without a zest build on purpose (CI design, decision 2).
 
 ---
 
@@ -1064,7 +1064,8 @@ Project knowledge that agents need. Keep this in sync with any agent memory: whe
 
 ### Renovate & Merging
 
-- `.github/renovate.json5` auto-merges Bluefin base-image digests, **non-major** workflow updates (action pins, cosign patch/minor), and the `bootc-image-builder` digest in the `Justfile`, once the required "Build and push image" check passes. **Major** updates (e.g. runner `ubuntu` version, cosign v3) stay manual.
+- **Auto-merge by default (maintainer, 2026-12-09):** they check PRs rarely, sometimes a month apart, so `.github/renovate.json5` auto-merges every update once the required "Build and push image" check passes: base-image digests (`Containerfile`, `Containerfile.zest`, no wait: Fedora deletes old Silverblue digests within a day), workflow updates **majors included**, the `bootc-image-builder` digest, the GitHub release downloads in `build/zest/` and the pre-commit hooks. Everything except base-image digests waits 3 days after its release (GitHub's own `actions/*` are exempt). Only two stay manual: a new Fedora major (dashboard approval, then the pause-the-PC steps) and cosign v3 (held at `<3`).
+- **Known gap:** PR builds skip the publish half (login, push, `cosign-installer`, signing), so a major update to one of those can merge and then fail every build on `main`. The PC then keeps its last image quietly; the planned staleness warning on the PC covers this and any other silent stop (agreed 2026-12-09).
 - The maintainer's `gh` token has no `workflow` scope. `gh pr merge` fails on a PR that edits `.github/workflows/*` if main changed that file after the PR branch was created. Workaround: tick the PR's rebase checkbox on the Dependency Dashboard issue, run `gh workflow run Renovate`, wait for the rebased build, then merge. The Renovate GitHub App has workflow permission. Alternatively, the maintainer runs `gh auth refresh -s workflow`.
 - Direct pushes to `main` work for the maintainer: the branch ruleset requires the build check, but the admin role bypasses it.
 

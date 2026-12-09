@@ -36,7 +36,7 @@
     },
     {
       customType: 'regex',
-      description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (no automerge)',
+      description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (auto-merge after 3 days, see packageRules)',
       managerFilePatterns: [
         '/^build/zest/.+\\.sh$/',
       ],
@@ -117,12 +117,13 @@
       ],
     },
     {
-      description: 'Auto-merge non-major workflow updates (actions, cosign) once the build check passes; majors stay manual',
+      description: 'Auto-merge workflow updates (actions, cosign, runners), majors too, once the build check passes: the maintainer checks PRs rarely, so updates merge by default (2026-12-09). Third-party releases still wait 3 days (rule below)',
       automerge: true,
       matchUpdateTypes: [
         'digest',
         'pinDigest',
         'pin',
+        'major',
         'minor',
         'patch',
       ],
@@ -130,6 +131,22 @@
         '.github/workflows/**.yaml',
         '.github/workflows/**.yml',
       ],
+    },
+    {
+      description: 'Auto-merge the GitHub release downloads in zest build scripts (Nerd Fonts, starship) once the build check passes, 3 days after the release (2026-12-09)',
+      matchDatasources: [
+        'github-release-attachments',
+      ],
+      automerge: true,
+      minimumReleaseAge: '3 days',
+    },
+    {
+      description: 'Auto-merge pre-commit hook updates, majors too, 3 days after the release: they only run the local commit checks (2026-12-09)',
+      matchManagers: [
+        'pre-commit',
+      ],
+      automerge: true,
+      minimumReleaseAge: '3 days',
     },
     {
       description: 'Auto-merge bootc-image-builder digest updates in Justfile',
