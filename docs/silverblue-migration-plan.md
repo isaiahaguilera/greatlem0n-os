@@ -184,6 +184,61 @@ changes. A new image name would need its own policy entry.
   fails (nothing breaks on the PC; there's just no new image that day). Retry
   the failed step or build a few times with a wait between. Keep our own copies
   of those packages only if outages keep happening.
+- **VM on the registry tag (CI chunk 3, done 2026-12-09):** the VM runs the
+  signed `:zest` from GitHub (`ostree-image-signed`, `bootc status` shows
+  `signature: containerPolicy`), and its update service downloaded, staged
+  and booted a newer `:zest` with the signature check on. The switch found
+  a policy bug that would have broken the PC's switch too (fixed 2026-12-08,
+  see AGENTS.md). Readings from the VM come from Renovate's Fedora update
+  (run by hand) and the update service started by hand, with the
+  maintainer's OK, instead of waiting for three nights.
+
+  **Measured update sizes (VM, chunk 3):**
+
+  | When | Image | Download |
+  |---|---|---|
+  | 2026-12-08, first pull after the switch | `zest.20261208` | 1 of 66 layers, 1.6 GB (Fedora's 65 already present) |
+  | 2026-12-09, Fedora's daily update + our layer | `zest.20261209` | 29 of 66 layers, 3.1 GB (CI summary: 3139 MB) |
+
+  `:stable` downloads about 1.1 GB a night. Our own layer (about 1.6 GB) is
+  new on every build, so every update downloads all of it. The build
+  summary's "New since the previous :zest" row matched the VM exactly, so
+  later sizes can be read from GitHub.
+- **Found in chunk 3 (2026-12-09):**
+  - Fedora deletes an old `fedora-silverblue:45` digest from quay.io within
+    about a day of a newer one, so a `:zest` build works only after Renovate
+    has moved the pin. Renovate has done that within minutes of each run.
+  - GitHub runs scheduled workflows late or skips them: `build.yml`'s 10:05
+    UTC build ran between 07:36 and 23:38, and skipped a day. Renovate gets
+    about 3 of its 4 runs a day.
+- **Renovate merges by default (maintainer, 2026-12-09):** they check PRs
+  rarely, so every update auto-merges once the build check passes, 3 days
+  after its release (base-image digests have no wait). Only a new Fedora
+  major and cosign v3 stay manual. Details in AGENTS.md, "Renovate &
+  Merging".
+- **Chunk 4 (decided 2026-12-09): rechunk `:zest` with
+  [chunkah](https://github.com/coreos/chunkah).** First the maintainer
+  weighed leaving it out (no data cap), then chose to do it now: the
+  industry does it (Bluefin, Aurora and Bazzite rechunk, Aurora and Bazzite
+  with chunkah; ublue's image-template has it on, Bluefin's finpilot has
+  it off by default), and now the VM takes the risk instead of the PC
+  later. Conditions:
+  - Use CoreOS's pinned chunkah image directly, not a wrapper action.
+  - If chunkah fails, the build publishes the plain image and says so in
+    the summary. Its known open bug, chunkah#189, is RPM 6 format packages;
+    all 1,888 of ours are v4 today.
+  - A before-and-after VM reading.
+  - Turn it off if it needs fixing by us more than about twice in the
+    first month.
+
+  The same round:
+  - drops `build-zest.yml`'s schedule (builds come from Renovate's daily
+    Fedora update and repo changes, so there's no race with deleted
+    digests and no meaningless failed runs);
+  - adds a staleness warning on the PC: a login notification and a
+    terminal line when the newest downloaded image is over 7 days old, a
+    softer note when updates are off, and a nudge when a staged update has
+    waited over 14 days for a reboot.
 
 ### VM
 
