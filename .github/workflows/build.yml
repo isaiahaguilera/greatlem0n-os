@@ -27,9 +27,12 @@ env:
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "stable"
 
+# Only PR runs are cancelled by a newer push. On main, a cancelled run could
+# stop between "Push" and "Sign" and leave :stable unsigned, so main runs
+# queue instead (the newest waiting one runs next). Same rule as build-zest.yml.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_push:
