@@ -25,8 +25,7 @@ SECURITY_KEYS=(pam_yubico pamu2fcfg yubikey-manager openssh-askpass)
 # Network troubleshooting
 NETWORK=(tcpdump traceroute net-tools)
 
-# Developer and command-line tools (gcc-c++ with python3-devel below builds
-# Python packages that have no prebuilt wheels inside venvs)
+# Developer and command-line tools
 DEVELOPER=(gcc-c++ setools-console htop vim-enhanced)
 
 # Desktop helpers: dialogs, the adw-gtk3 theme for GTK3 apps, Qt window
@@ -48,10 +47,10 @@ FONTS=(jetbrains-mono-fonts-all)
 # Compatibility and small tools
 COMPAT=(libxcrypt-compat lsb_release dbus-tools)
 
-# greatlem0n-os's own: daily shell tools from Fedora instead of Homebrew, and
-# a troubleshooting and Python build kit (iotop-c is Fedora's iotop: the C
-# rewrite, same iotop command)
-OURS=(eza fzf zoxide gh ShellCheck strace iotop-c python3-devel)
+# greatlem0n-os's own: daily shell tools from Fedora instead of Homebrew.
+# No strace: it pulls in yama-ptrace-enable, which lets any process debug
+# any other process of the same user (build/zest/99-checks.sh refuses it)
+OURS=(eza fzf zoxide gh ShellCheck)
 
 dnf5 -y install "${TOOLS[@]}" "${HARDWARE[@]}" "${SECURITY_KEYS[@]}" \
     "${NETWORK[@]}" "${DEVELOPER[@]}" "${DESKTOP[@]}" "${FONTS[@]}" \

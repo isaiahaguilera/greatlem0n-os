@@ -143,9 +143,9 @@ Decision values: **Keep** (bring over as is), **Replace** (keep the job, do it d
 
 Codec packages are in section 1, `tailscale`, `uupd` and `input-remapper` in section 2, GSConnect (`nautilus-gsconnect`) in section 9, ZFS (`python3-pyzfs`, `pv`) and the kernel in section 1, `generic-logos` in section 10.
 
-**Also agreed (greatlem0n-os's own additions, not from Bluefin, 2026-12-03):** `eza fzf zoxide gh ShellCheck` from Fedora's repos instead of Homebrew (section 6, option C); `strace` and `iotop` for troubleshooting, `python3-devel` so Python packages without prebuilt wheels build inside venvs (with `gcc-c++`). `python3 -m venv` already works on Fedora's base (checked in the VM).
+**Also agreed (greatlem0n-os's own additions, not from Bluefin, 2026-12-03):** `eza fzf zoxide gh ShellCheck` from Fedora's repos instead of Homebrew (section 6, option C). `python3 -m venv` already works on Fedora's base (checked in the VM). **Dropped 2026-12-10:** `strace`, `iotop` (`iotop-c`) and `python3-devel`, also agreed here, were never on the PC, and `strace` pulled in `yama-ptrace-enable`, which turns off the kernel's ptrace protection (`kernel.yama.ptrace_scope` 0). `build/zest/99-checks.sh` now fails the build if `yama-ptrace-enable` is installed. A toolbox or distrobox container covers them when needed.
 
-**TL;DR (decided 2026-12-03):** keep what's used (`vim`, `htop`, `sensors`, Nerd Font icons, JetBrains Mono), YubiKey tools, a troubleshooting kit (`tcpdump traceroute net-tools lshw evtest powertop nvtop setools-console`, plus our own `strace iotop`), Python build support (compiler and headers; `pip` comes inside every venv, so the system one is dropped) and small background pieces. Drop the rest: gear-specific add-ons, enterprise login, other backup tools, iPhone CLI, extra fonts and typing, printer driver. Any of them is a one-line add later.
+**TL;DR (decided 2026-12-03):** keep what's used (`vim`, `htop`, `sensors`, Nerd Font icons, JetBrains Mono), YubiKey tools, a troubleshooting kit (`tcpdump traceroute net-tools lshw evtest powertop nvtop setools-console`; our own `strace iotop` were dropped 2026-12-10), the C++ compiler (the Python headers were dropped 2026-12-10; `pip` comes inside every venv, so the system one is dropped) and small background pieces. Drop the rest: gear-specific add-ons, enterprise login, other backup tools, iPhone CLI, extra fonts and typing, printer driver. Any of them is a one-line add later.
 
 ## 4. Packages removed
 
@@ -451,7 +451,8 @@ work after the build is split into steps. Each step: build, boot the VM,
 13. **Hardware and peripherals**, **Network and enterprise login**,
     **Developer and command-line tools**, **Compatibility and small tools**:
     the kept troubleshooting kit and tools, plus the "Also agreed" additions
-    (`eza fzf zoxide gh ShellCheck`, `strace iotop`, `python3-devel`). Remove
+    (`eza fzf zoxide gh ShellCheck`; `strace iotop`, `python3-devel` were
+    dropped 2026-12-10). Remove
     `gnome-system-monitor` (System Monitor and Help). Turn
     `lm_sensors.service` off (Hardware sensors, section 2): Fedora's preset
     turns it on with the package.

@@ -381,9 +381,14 @@ require_pkg lm_sensors lshw evtest powertop nvtop \
     flatpak-spawn \
     jetbrains-mono-fonts-all \
     libxcrypt-compat lsb_release dbus-tools \
-    eza fzf zoxide gh ShellCheck strace iotop-c python3-devel \
+    eza fzf zoxide gh ShellCheck \
     vim-default-editor
 forbid_pkg nano-default-editor gnome-system-monitor
+# yama-ptrace-enable (a weak dependency of strace) sets
+# kernel.yama.ptrace_scope to 0, so any process could read the memory of any
+# other process of the same user. If strace comes back, install it with
+# --setopt=install_weak_deps=False
+forbid_pkg yama-ptrace-enable
 # Fedora's preset turns the sensors service on with lm_sensors; zest keeps
 # only the sensors command (inventory section 2, Hardware sensors)
 require_disabled lm_sensors.service
