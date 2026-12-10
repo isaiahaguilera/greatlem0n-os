@@ -9,6 +9,13 @@
 # byte for byte. Design: docs/superpowers/specs/2026-12-07-zest-ci-design.md
 #
 # A red run publishes nothing: :zest stays on the last good build.
+#
+# zest: rechunked with chunkah before it's tagged, so updates download only
+# what changed; if chunkah fails, the plain image is published instead.
+# zest: no schedule. GitHub runs schedules hours late, which races Fedora
+# deleting old base digests; builds come from Renovate's daily Fedora update
+# to Containerfile.zest, other repo changes, or by hand.
+# Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
 name: Build Zest Image
 on:
   # zest: only changes to zest's inputs build it (a few Bluefin-only
@@ -22,9 +29,8 @@ on:
       - 'system_files/**'
       - 'custom/**'
       - '.github/workflows/build-zest.yml'
-  # zest: 30 minutes after :stable, ahead of the 4 am (12:00 UTC) updates
-  schedule:
-    - cron: '35 10 * * *'  # 10:35am UTC everyday
+      - '.github/scripts/rechunk-zest.sh'
+  # zest: no schedule (see the header)
   push:
     branches:
       - main
@@ -34,6 +40,7 @@ on:
       - 'system_files/**'
       - 'custom/**'
       - '.github/workflows/build-zest.yml'
+      - '.github/scripts/rechunk-zest.sh'
   workflow_dispatch:
 
 env:
@@ -43,6 +50,10 @@ env:
   IMAGE_NAME: "${{ github.event.repository.name }}"  # output image name, usually same as repo name
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "zest"  # zest: tags zest and zest.YYYYMMDD
+  # zest: chunkah, called directly by .github/scripts/rechunk-zest.sh;
+  # Renovate keeps the digest current (customManagers in renovate.json5)
+  # renovate: datasource=docker
+  CHUNKAH_IMAGE: "quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
@@ -154,48 +165,25 @@ jobs:
       # zest: no "Sanity check" step; zest checks itself while building
       # (build/zest/99-checks.sh)
 
-      # Rechunk (OPTIONAL): Rechunker optimizes container image layers for better resumability and fixes some distribution errors.
-      # It doesn't make downloads faster but provides more reliable image distribution.
-      # To enable rechunking:
-      #   1. Uncomment the "Run Rechunker" step below
-      #   2. Uncomment the "Load in podman and tag" step below
-      #   3. Comment out or remove the "Tag for registry" step that follows this section
-      # Documentation: https://github.com/hhd-dev/rechunk
-      
-      # - name: Run Rechunker
-      #   id: rechunk
-      #   uses: hhd-dev/rechunk@5fbe1d3a639615d2548d83bc888360de6267b1a2 # v1.2.4
-      #   with:
-      #     rechunk: 'ghcr.io/hhd-dev/rechunk:v1.2.4'
-      #     ref: "${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     prev-ref: "${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     version: "${{ env.DEFAULT_TAG }}"
-      #     labels: |
-      #       io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
-      #       org.opencontainers.image.created=${{ steps.date.outputs.date }}
-      #       org.opencontainers.image.description=${{ env.IMAGE_DESC }}
-      #       org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
-      #       org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile
-      #       org.opencontainers.image.title=${{ env.IMAGE_NAME }}
-      #       org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
-      #       org.opencontainers.image.vendor=${{ github.repository_owner }}
-      #       org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
-      #       io.artifacthub.package.deprecated=false
-      #       io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
-      #       io.artifacthub.package.license=Apache-2.0
-      #       io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
-      #       io.artifacthub.package.prerelease=false
-      #       containers.bootc=1
+      # zest: rechunks the built image with chunkah (content-based layers,
+      # one group per package), so a nightly update downloads only what
+      # changed. The script keeps the plain image and prints a ::warning::
+      # if anything fails, so this step never stops the build. Runs on PRs
+      # too, so a PR shows whether chunkah still works. The OCI output goes
+      # to /mnt (the runner's big scratch disk) when it can be made
+      # writable. Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
+      - name: Rechunk with chunkah
+        id: rechunk
+        run: |
+          if sudo install -d -o "$USER" /mnt/chunkah; then
+            workdir=/mnt/chunkah
+          else
+            workdir="${RUNNER_TEMP}/chunkah"
+          fi
+          bash .github/scripts/rechunk-zest.sh "${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "${CHUNKAH_IMAGE}" "$workdir" | tee "${RUNNER_TEMP}/rechunk.log"
+          tail -1 "${RUNNER_TEMP}/rechunk.log" >> "$GITHUB_OUTPUT"
 
-      # - name: Load in podman and tag
-      #   run: |
-      #     IMAGE=$(podman pull ${{ steps.rechunk.outputs.ref }})
-      #     sudo rm -rf ${{ steps.rechunk.outputs.output }}
-      #     for tag in ${{ steps.metadata.outputs.tags }}; do
-      #       podman tag $IMAGE ${{ env.IMAGE_NAME }}:$tag
-      #     done
-
-      # Tag for registry (remove this step if using rechunker above)
       - name: Tag for registry
         run: |
           for tag in ${{ steps.metadata.outputs.tags }}; do
@@ -315,14 +303,17 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
+          RECHUNKED: ${{ steps.rechunk.outputs.rechunked }}
         run: |
           skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" > "${RUNNER_TEMP}/manifest.json"
           unpacked="$(podman image inspect "${IMAGE_NAME}:${DEFAULT_TAG}" --format '{{.Size}}')"
-          jq -r --slurpfile prev "${RUNNER_TEMP}/previous-manifest.json" --argjson unpacked "$unpacked" '
+          jq -r --slurpfile prev "${RUNNER_TEMP}/previous-manifest.json" --argjson unpacked "$unpacked" \
+             --arg rechunked "$RECHUNKED" '
             def gb: . / 1e8 | floor / 10 | tostring | if test("[.]") then . else . + ".0" end;
             ($prev[0].layers | map(.digest)) as $old
             | [.layers[] | select(.digest as $d | $old | index($d) | not)] as $new
             | "## :zest build", "", "| | |", "|---|---|",
+              "| Rechunked | \(if $rechunked == "yes" then "yes" else "no (chunkah failed: plain image published)" end) |",
               "| Unpacked size | \($unpacked | gb) GB |",
               "| Layers | \(.layers | length) |",
               "| Compressed size | \([.layers[].size] | add | gb) GB |",

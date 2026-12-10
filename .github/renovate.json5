@@ -45,6 +45,17 @@
       ],
       datasourceTemplate: 'github-release-attachments',
     },
+    {
+      customType: 'regex',
+      description: 'chunkah image pin in build-zest.yml (tag and digest), used by .github/scripts/rechunk-zest.sh (CI chunk 4, 2026-12-09)',
+      managerFilePatterns: [
+        '/^\\.github/workflows/build-zest\\.yml$/',
+      ],
+      matchStrings: [
+        'CHUNKAH_IMAGE: "(?<depName>[^:"]+):(?<currentValue>[^@"]+)@(?<currentDigest>sha256:[a-f0-9]+)"',
+      ],
+      datasourceTemplate: 'docker',
+    },
   ],
 
   packageRules: [
@@ -182,6 +193,14 @@
         'major',
       ],
       dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Wait 3 days before taking a new chunkah release, like third-party Actions: it runs in the build that holds the signing key. If the registry gives no release date, update without waiting rather than leave the PR stuck. Auto-merge comes from the workflow-files rule (CI chunk 4, 2026-12-09)',
+      matchPackageNames: [
+        'quay.io/coreos/chunkah',
+      ],
+      minimumReleaseAge: '3 days',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
       description: 'Hold cosign on v2: v3 signatures fail the policy.json check bootc uses (containers/container-libs#388)',
