@@ -56,6 +56,22 @@ expect() {
     fi
 }
 
+# A stand-in systemctl for every run, so the tests don't depend on the
+# machine's own units: STUB_UPDATE=running says the system update is
+# running, STUB_UPDATE=queued that its start is waiting (as at boot, before
+# the network is up); anything else, that it's idle
+mkdir "$TMP/stub"
+cat > "$TMP/stub/systemctl" <<'EOF'
+#!/usr/bin/bash
+case "$*:${STUB_UPDATE-}" in
+    show*:running) echo activating ;;
+    show*) echo inactive ;;
+    list-jobs*:queued) echo "42 greatlem0n-update-system.service start waiting" ;;
+esac
+EOF
+chmod +x "$TMP/stub/systemctl"
+PATH="$TMP/stub:$PATH"
+
 # check NAME EXPECTED DEPLOYMENT... : runs the script on a status file
 check() {
     local name=$1 want=$2 out rc
@@ -75,6 +91,10 @@ check reboot_waiting "$(msg_reboot 15)" booted:15 staged:1
 check reboot_not_yet "" booted:10 staged:1
 check rollback_ignored "$(msg_stopped 8)" booted:8 rollback:1
 check future_timestamp "" booted:-2
+# The system update is running or about to (a PC switched on after a week
+# off catches up at boot): no "stopped" line while it does its job
+STUB_UPDATE=running check stale_while_updating "" booted:8
+STUB_UPDATE=queued check stale_update_queued "" booted:8
 
 # updates switched off with `zest toggle-updates` (the marker file exists)
 status "$TMP/off.json" booted:8
@@ -120,27 +140,54 @@ if [ -n "$HOOK" ]; then
     # Each run gets the stale status, a session folder, this SCRIPT and an
     # ordinary user's ID (the image build runs as root, which the hook skips
     # on purpose; hook_root sets 0 itself). --norc/--noprofile keep the
-    # tester's own shell setup out of it; stderr is dropped because a bash -i
-    # without a terminal warns about job control.
+    # tester's own shell setup out of it.
     mkdir "$TMP/run"
     hook_env=(env GREATLEM0N_UID=1000 GREATLEM0N_UPDATE_CHECK="$SCRIPT" XDG_RUNTIME_DIR="$TMP/run"
         GREATLEM0N_STATUS_JSON="$TMP/stale.json" "GREATLEM0N_NOW=$NOW"
         GREATLEM0N_UPDATES_OFF_MARKER="$TMP/no-marker")
+    # in_terminal: an interactive bash on a pseudo-terminal (like a terminal
+    # window) sources HOOK and exits; prints everything the terminal showed
+    cat > "$TMP/in-terminal.py" <<'EOF'
+import os, pty, select, sys
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", "--norc", "--noprofile", "-i"])
+os.write(fd, ("PS1=; . '%s'; exit\n" % sys.argv[1]).encode())
+out = b""
+while select.select([fd], [], [], 20)[0]:
+    try:
+        data = os.read(fd, 4096)
+    except OSError:
+        break
+    if not data:
+        break
+    out += data
+os.waitpid(pid, 0)
+sys.stdout.write(out.decode(errors="replace"))
+EOF
+    # shows NAME WANT ENV... : WANT is "line" if the stopped message must show
+    shows() {
+        local name=$1 want=$2 out got=none
+        shift 2
+        out=$("${hook_env[@]}" "$@" python3 -I "$TMP/in-terminal.py" "$HOOK" 2>/dev/null)
+        grep -qF "$(msg_stopped 8)" <<<"$out" && got=line
+        expect "$name" "$want" "$got" 0
+    }
 
     out=$("${hook_env[@]}" bash --norc --noprofile -c ". '$HOOK'" 2>&1)
     expect hook_silent_noninteractive "" "$out" $?
 
-    out=$("${hook_env[@]}" GREATLEM0N_UID=0 bash --norc --noprofile -i -c ". '$HOOK'" 2>/dev/null)
-    expect hook_root "" "$out" $?
-
+    # `bash -ic 'cmd'` (editors reading the environment) runs a command: no line
     out=$("${hook_env[@]}" bash --norc --noprofile -i -c ". '$HOOK'" 2>/dev/null)
-    expect hook_interactive "$(msg_stopped 8)" "$out" $?
+    expect hook_bash_ic_silent "" "$out" $?
+
+    shows hook_root none GREATLEM0N_UID=0
+    shows hook_interactive line
 
     # The second terminal reuses the first one's result: with the status
     # file gone, only the cache can still give the line
     rm -f "$TMP/stale.json"
-    out=$("${hook_env[@]}" bash --norc --noprofile -i -c ". '$HOOK'" 2>/dev/null)
-    expect hook_cached "$(msg_stopped 8)" "$out" $?
+    shows hook_cached line
 fi
 
 # --- Result ------------------------------------------------------------------

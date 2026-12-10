@@ -18,6 +18,10 @@
 # Tested by build/zest/tests/update-check.sh, run in every build by
 # build/zest/99-checks.sh. Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
 #
+# Says nothing while greatlem0n-update-system.service is running or waiting
+# to start: a PC switched on after a week off catches up at boot, and the
+# warning would otherwise fire at login while that download runs.
+#
 # Never prints an error and always exits 0: a broken check must not break a
 # login or a terminal.
 #
@@ -44,6 +48,13 @@ else
 fi
 off=false
 [ -e "$marker" ] && off=true
+
+# --- Not while the system update is running or queued -----------------------
+unit=greatlem0n-update-system.service
+if [ "$(systemctl show -P ActiveState "$unit" 2>/dev/null)" = activating ] ||
+    [ -n "$(systemctl list-jobs --no-legend "$unit" 2>/dev/null)" ]; then
+    exit 0
+fi
 
 # --- Decide; jq does the arithmetic ------------------------------------------
 # Ages are whole days, rounded down. An image dated in the future (a wrong
