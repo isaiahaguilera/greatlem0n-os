@@ -19,7 +19,7 @@ set -eoux pipefail
 
 echo "Installing Claude Desktop..."
 
-curl -fsSL https://pkg.claude-desktop-debian.dev/rpm/claude-desktop.repo \
+curl -fsSL --retry 3 https://pkg.claude-desktop-debian.dev/rpm/claude-desktop.repo \
     -o /etc/yum.repos.d/claude-desktop.repo
 
 dnf5 install -y claude-desktop

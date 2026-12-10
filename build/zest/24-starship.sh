@@ -7,8 +7,10 @@ set -eoux pipefail
 ###############################################################################
 # The shell prompt. Not in Fedora's repos, so zest downloads the upstream
 # release and installs /usr/bin/starship (inventory section 5, Shell prompt
-# and aliases). Nothing turns it on: the maintainer's dotfiles run
-# `starship init` for zsh and fish.
+# and aliases). On by default since 2026-12-06, with its stock look, in
+# interactive bash and fish (/etc/profile.d/greatlem0n-starship.sh and
+# /usr/share/fish/vendor_conf.d/greatlem0n-starship.fish); a user's own
+# `starship init` (the maintainer's dotfiles) runs after and wins.
 #
 # The pin is the sha256 of the release's .sha256 file, not of the tarball:
 # starship's .sha256 files hold only the hash (no filename), so that is the

@@ -25,7 +25,7 @@ set -eoux pipefail
 echo "Installing cloudflared..."
 
 # Add Cloudflare cloudflared RPM repository
-curl -fsSL https://pkg.cloudflare.com/cloudflared.repo -o /etc/yum.repos.d/cloudflared.repo
+curl -fsSL --retry 3 https://pkg.cloudflare.com/cloudflared.repo -o /etc/yum.repos.d/cloudflared.repo
 
 # Install cloudflared, skipping post-install scriptlet.
 # The %post script attempts to symlink into /usr/local/bin which does not

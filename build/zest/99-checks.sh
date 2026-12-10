@@ -144,7 +144,7 @@ forbid_file /etc/profile.d/ublue-fastfetch.sh \
 # ships none in /etc/yum.repos.d, so the folder must be empty: this also
 # catches the next third-party or COPR repo a script forgets
 if compgen -G '/etc/yum.repos.d/*' >/dev/null; then
-    fail "repo files left in /etc/yum.repos.d: $(ls /etc/yum.repos.d | tr '\n' ' ')"
+    fail "repo files left in /etc/yum.repos.d: $(printf '%s ' /etc/yum.repos.d/*)"
 fi
 
 # Signature policy: our image must be signed, everything else stays allowed.
@@ -895,6 +895,7 @@ editor_home="$(mktemp -d)"
 [[ "$(EDITOR=nano HOME="$editor_home" bash -lc 'echo "$EDITOR"' 2>/dev/null || true)" == nano ]] ||
     fail "bash overrides the user's EDITOR"
 HOME="$editor_home" fish -c 'set -Ux EDITOR nano' >/dev/null 2>&1 || true
+# shellcheck disable=SC2016 # $EDITOR is fish's, expanded by fish
 [[ "$(env -u EDITOR HOME="$editor_home" fish -c 'echo $EDITOR' 2>/dev/null || true)" == nano ]] ||
     fail "fish hides the user's universal EDITOR"
 rm -rf "$editor_home"

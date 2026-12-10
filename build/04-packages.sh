@@ -60,20 +60,9 @@ echo "::group:: Remove Packages"
 # Remove packages that come with the base image
 # Example: dnf5 remove -y firefox
 
-EXCLUDED_PACKAGES=(
-    firefox
-    firefox-langpacks
-)
-
-# Remove excluded packages if they are installed
-if [[ "${#EXCLUDED_PACKAGES[@]}" -gt 0 ]]; then
-    readarray -t INSTALLED_EXCLUDED < <(rpm -qa --queryformat='%{NAME}\n' "${EXCLUDED_PACKAGES[@]}" 2>/dev/null || true)
-    if [[ "${#INSTALLED_EXCLUDED[@]}" -gt 0 ]]; then
-        dnf5 -y remove "${INSTALLED_EXCLUDED[@]}"
-    else
-        echo "No excluded packages found to remove."
-    fi
-fi
+# Firefox (the Flatpak replaces it). dnf5 says "Nothing to do" and exits 0
+# when they aren't installed, so this works on any base image
+dnf5 -y remove firefox firefox-langpacks
 
 echo "::endgroup::"
 echo "Packages Install Script complete!"

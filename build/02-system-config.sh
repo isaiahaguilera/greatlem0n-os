@@ -9,10 +9,6 @@ set -eoux pipefail
 # It uses set -eoux pipefail for strict error handling and debugging.
 ###############################################################################
 
-# Source helper functions
-# shellcheck source=/dev/null
-source /ctx/build/copr-helpers.sh
-
 ###############################################################################
 # Copy System Files
 ###############################################################################
@@ -20,7 +16,7 @@ echo "::group:: Copy System Files"
 
 # Copy system files structure to root (polkit, udev, etc.)
 if [ -d /ctx/system_files/shared ]; then
-    cp -r /ctx/system_files/shared/* /
+    cp -R /ctx/system_files/shared/* /
 fi
 
 echo "::endgroup::"

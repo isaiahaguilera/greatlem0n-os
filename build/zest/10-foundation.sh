@@ -83,8 +83,7 @@ echo "::endgroup::"
 ###############################################################################
 echo "::group:: Flathub"
 
-dnf5 -y remove fedora-flathub-remote fedora-third-party gnome-software-rpm-ostree
-dnf5 -y remove gnome-software
+dnf5 -y remove fedora-flathub-remote fedora-third-party gnome-software-rpm-ostree gnome-software
 
 mkdir -p /etc/flatpak/remotes.d/
 curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \

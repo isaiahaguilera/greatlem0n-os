@@ -5,9 +5,9 @@ set -eoux pipefail
 ###############################################################################
 # Tailscale from Tailscale's Repository
 ###############################################################################
-# Kept from Bluefin (inventory section 2; requirement 2026-12-01). Tailscale
-# isn't in Fedora's repos, so the package comes from Tailscale's own stable
-# repo, whose file is removed after install (repos don't work at runtime in
+# Kept from Bluefin (inventory section 2; requirement 2026-12-01). Fedora's
+# own tailscale package lags well behind (1.102 against 1.106 here on
+# 2026-12-10), so the package comes from Tailscale's own stable repo, whose file is removed after install (repos don't work at runtime in
 # bootc images). Its signing key stays in the RPM database (allowed in
 # build/zest/99-checks.sh, require_only_keys).
 #
