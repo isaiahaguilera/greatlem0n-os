@@ -177,6 +177,9 @@ Settled 2026-12-07 (maintainer took Claude's picks):
    well above today's ~1.1 GB, add it as chunk 4, trying Fedora's own
    `rpm-ostree compose build-chunked-oci` first and chunkah only if that
    doesn't fit.
+   **Replaced 2026-12-09:** chunk 3 measured 3.1 GB, and chunk 4 uses
+   chunkah directly (the projects we follow have moved off rpm-ostree's
+   rechunker): [chunk 4 design](2026-12-09-zest-ci-chunk-4-design.md).
 4. **Registry test:** the VM switches to
    `ghcr.io/isaiahaguilera/greatlem0n-os:zest` with
    `--enforce-container-sigpolicy` and updates itself for a few days. The
