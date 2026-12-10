@@ -26,7 +26,8 @@ Before=systemd-user-sessions.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/touch /etc/dconf/db/distro.d /etc/dconf/db/gdm.d
+# -c: never create either folder as an empty file if it's missing
+ExecStart=/usr/bin/touch -c /etc/dconf/db/distro.d /etc/dconf/db/gdm.d
 ExecStart=/usr/bin/dconf update
 
 [Install]

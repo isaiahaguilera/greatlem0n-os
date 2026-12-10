@@ -304,9 +304,14 @@ grep -q '^    sudo flatpak update --system ' /usr/bin/zest ||
     fail "zest update must update system Flatpaks with sudo (polkit refuses remote sessions)"
 # Updates turned off with `zest toggle-updates` stay off, even for an update
 # timer a later image adds: every update service skips while the marker exists
+# Each also has a start timeout: a oneshot has none by default, so an update
+# stuck on the network would stay "activating" and every later 4 am run would
+# find it still running, until a reboot (review, 2026-12-10)
 for service in /usr/lib/systemd/system/greatlem0n-update-*.service; do
     grep -qx 'ConditionPathExists=!/etc/greatlem0n-os/updates-off' "$service" ||
         fail "$(basename "$service") ignores the updates-off marker"
+    grep -q '^TimeoutStartSec=' "$service" ||
+        fail "$(basename "$service") has no TimeoutStartSec (a stuck update would block the later ones)"
 done
 if grep -q -- '^ExecStart=.*--apply' /usr/lib/systemd/system/greatlem0n-update-*.service 2>/dev/null; then
     fail "an update service applies the update (reboots)"
@@ -586,14 +591,16 @@ fi
 [[ "$(grep -c 'isInGroup("wheel")' "$remote_rules" 2>/dev/null)" == \
     "$(grep -c 'subject\.active && !subject\.local' "$remote_rules" 2>/dev/null)" ]] ||
     fail "a wheel rule in $remote_rules doesn't require a remote session"
-# Reboot and power off always ask, so every logind action whose policy says it
-# implies one of them must be in the rules too: otherwise, once it's allowed,
-# a reboot goes through without asking for a few minutes
+# Reboot, power off, suspend and hibernate always ask (suspend and hibernate
+# since 2026-12-10: a sleeping headless PC can only be woken at the machine),
+# so every logind action whose policy says it implies one of them must be in
+# the rules too: otherwise, once it's allowed, it goes through without
+# asking for a few minutes
 while read -r implier; do
     grep -qF "\"$implier\"" "$remote_rules" 2>/dev/null ||
-        fail "$implier implies reboot or power off; add it to $remote_rules"
+        fail "$implier implies reboot, power off, suspend or hibernate; add it to $remote_rules"
 done < <(awk '/<action id=/ { id = $0; sub(/.*id="/, "", id); sub(/".*/, "", id) }
-    /policykit.imply/ && /login1\.(reboot|power-off|halt)[ <]/ { print id }' \
+    /policykit.imply/ && /login1\.(reboot|power-off|halt|suspend|hibernate)[ <]/ { print id }' \
     /usr/share/polkit-1/actions/org.freedesktop.login1.policy)
 # polkit silently skips a rules file with a JavaScript error, so a grep can
 # pass while the rules are gone. Load the zest rules files the way polkitd
@@ -661,6 +668,9 @@ org.gnome.controlcenter.remote-login-helper remote-wheel auth_admin
 org.freedesktop.NetworkManager.settings.modify.system remote-wheel auth_admin
 org.freedesktop.login1.reboot remote-wheel auth_admin
 org.freedesktop.login1.reboot local-wheel -
+org.freedesktop.login1.suspend remote-wheel auth_admin
+org.freedesktop.login1.hibernate remote-wheel auth_admin
+org.freedesktop.login1.suspend local-wheel -
 org.debian.pcsc-lite.access_card remote-wheel yes
 TABLE
 if ! answers="$(gjs /tmp/polkit-ask.js /tmp/polkit-table \
@@ -793,7 +803,7 @@ SHORTCUTS
 # a compiled database that was changed on the machine (the PC's Bluefin one,
 # or one rebuilt by authselect), which would hide zest's keyfiles
 require_enabled greatlem0n-dconf-update.service
-grep -q '^ExecStart=/usr/bin/touch .*/etc/dconf/db/gdm\.d' \
+grep -q '^ExecStart=/usr/bin/touch -c .*/etc/dconf/db/gdm\.d' \
     /usr/lib/systemd/system/greatlem0n-dconf-update.service 2>/dev/null ||
     fail "greatlem0n-dconf-update.service doesn't rebuild the login screen's database"
 # The login screen never suspends on mains power (a server reached over RDP
@@ -873,6 +883,21 @@ grep -q '"separator": "#FFE600"' /etc/xdg/fastfetch/config.jsonc || fail "fastfe
 for module in theme icons font localip; do
     grep -q "\"type\": \"$module\"" /etc/xdg/fastfetch/config.jsonc || fail "fastfetch has no $module line"
 done
+
+###############################################################################
+# --- Default editor (system_files/shared default-editor.sh and .fish) ---
+###############################################################################
+# vim is the default, but an editor the user chose (environment, ~/.bashrc
+# before profile.d, environment.d, a fish universal variable) wins
+editor_home="$(mktemp -d)"
+[[ "$(env -u EDITOR HOME="$editor_home" bash -lc 'echo "$EDITOR"' 2>/dev/null || true)" == *vim ]] ||
+    fail "bash's default EDITOR isn't vim"
+[[ "$(EDITOR=nano HOME="$editor_home" bash -lc 'echo "$EDITOR"' 2>/dev/null || true)" == nano ]] ||
+    fail "bash overrides the user's EDITOR"
+HOME="$editor_home" fish -c 'set -Ux EDITOR nano' >/dev/null 2>&1 || true
+[[ "$(env -u EDITOR HOME="$editor_home" fish -c 'echo $EDITOR' 2>/dev/null || true)" == nano ]] ||
+    fail "fish hides the user's universal EDITOR"
+rm -rf "$editor_home"
 
 ###############################################################################
 # --- Milestone 3: Ghostty (system_files/zest/etc/skel/.config/ghostty/config, system_files/zest/etc/xdg/xdg-terminals.list) ---

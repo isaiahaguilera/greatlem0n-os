@@ -16,4 +16,8 @@ ConditionPathExists=!/etc/greatlem0n-os/updates-off
 
 [Service]
 Type=oneshot
+# A oneshot has no start timeout by default: without one, an update stuck on
+# the network would stay "activating", and every later run would find it
+# still running until a reboot (review, 2026-12-10)
+TimeoutStartSec=2h
 ExecStart=/usr/bin/flatpak update --system --noninteractive -y

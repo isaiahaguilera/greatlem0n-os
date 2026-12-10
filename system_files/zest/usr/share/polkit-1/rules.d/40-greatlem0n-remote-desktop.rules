@@ -147,6 +147,10 @@ polkit.addRule(function (action, subject) {
 // - Reboot and power off, with halt and the set-reboot-* actions: logind's
 //   policy says each of those implies reboot or power off, so if they only
 //   asked once, a reboot would go through without asking for a few minutes
+// - Suspend and hibernate, with their -multiple-sessions and -ignore-inhibit
+//   versions (maintainer, 2026-12-10): a sleeping headless PC can only be
+//   woken at the machine, like a powered-off one. Hybrid sleep and
+//   suspend-then-hibernate use the hibernate action
 polkit.addRule(function (action, subject) {
     var ids = [
         "org.gnome.controlcenter.remote-login-helper",
@@ -167,6 +171,12 @@ polkit.addRule(function (action, subject) {
         "org.freedesktop.login1.halt",
         "org.freedesktop.login1.halt-multiple-sessions",
         "org.freedesktop.login1.halt-ignore-inhibit",
+        "org.freedesktop.login1.suspend",
+        "org.freedesktop.login1.suspend-multiple-sessions",
+        "org.freedesktop.login1.suspend-ignore-inhibit",
+        "org.freedesktop.login1.hibernate",
+        "org.freedesktop.login1.hibernate-multiple-sessions",
+        "org.freedesktop.login1.hibernate-ignore-inhibit",
         "org.freedesktop.login1.set-reboot-parameter",
         "org.freedesktop.login1.set-reboot-to-firmware-setup",
         "org.freedesktop.login1.set-reboot-to-boot-loader-menu",
