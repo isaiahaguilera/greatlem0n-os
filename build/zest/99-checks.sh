@@ -909,6 +909,23 @@ ghostty_theme="$(sed -n 's/^theme = //p' "$ghostty_config" 2>/dev/null || true)"
 grep -q 'JetBrains Mono' <<<"$(fc-list 2>/dev/null)" || fail "Ghostty's font, JetBrains Mono, isn't installed"
 
 ###############################################################################
+# --- Staleness warning (system_files/zest, chunk 4) ---
+###############################################################################
+# /usr/libexec/greatlem0n-update-check says so when updates stop or a
+# downloaded one waits long for a reboot; a login notification
+# (/etc/xdg/autostart) and a terminal line (/etc/profile.d) call it. Its tests
+# (build/zest/tests/update-check.sh) run here against the installed files,
+# with made-up rpm-ostree output, so the image's own bash, jq and find are
+# what's tested
+[[ -x /usr/libexec/greatlem0n-update-check ]] || fail "not executable: /usr/libexec/greatlem0n-update-check"
+require_file /etc/profile.d/greatlem0n-update-check.sh /etc/xdg/autostart/greatlem0n-update-check.desktop
+grep -qx 'Exec=/usr/libexec/greatlem0n-update-check --notify' /etc/xdg/autostart/greatlem0n-update-check.desktop ||
+    fail "the update-check autostart entry doesn't run the check with --notify"
+update_check_out="$(bash /ctx/build/zest/tests/update-check.sh /usr/libexec/greatlem0n-update-check \
+    /etc/profile.d/greatlem0n-update-check.sh 2>&1)" ||
+    fail "update-check tests failed: $(grep '^FAIL' <<<"$update_check_out" | tr '\n' ' ')"
+
+###############################################################################
 # Result
 ###############################################################################
 set +x
