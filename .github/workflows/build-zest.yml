@@ -55,9 +55,12 @@ env:
   # renovate: datasource=docker
   CHUNKAH_IMAGE: "quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523"
 
+# zest: only PR runs are cancelled by a newer push. On main, a cancelled
+# run could stop between "Push" and "Sign" and leave :zest unsigned, so main
+# runs queue instead (the newest waiting one runs next).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_push:
@@ -67,7 +70,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write
+      # zest: no id-token: signing uses our key, not GitHub's OIDC
 
     steps:
       - name: Prepare environment
@@ -86,16 +89,10 @@ jobs:
       #   with:
       #     remove-codeql: true
 
-      - name: Mount BTRFS for podman storage
-        id: container-storage-action
-        uses: ublue-os/container-storage-action@dc1f4c8f17b672069e921f001132f7cf98a423a6 # main
-
-        # Fallback to the remove-unwanted-software-action if github doesn't allocate enough space
-        # See: https://github.com/ublue-os/container-storage-action/pull/11
-        continue-on-error: true 
-        with:
-          target-dir: /var/lib/containers
-          mount-opts: compress-force=zstd:2
+      # zest: no "Mount BTRFS for podman storage" step: ubuntu-26.04 runners
+      # have no /mnt disk, so it only logged "Skipping" (and the builds are
+      # rootless, so /var/lib/containers wasn't used anyway). The root disk
+      # had 77 GB free after the build and rechunking (2026-12-10).
 
       - name: Get current date
         id: date
@@ -170,18 +167,13 @@ jobs:
       # changed. The script keeps the plain image and prints a ::warning::
       # if anything fails, so this step never stops the build. Runs on PRs
       # too, so a PR shows whether chunkah still works. The OCI output goes
-      # to /mnt (the runner's big scratch disk) when it can be made
-      # writable. Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
+      # to RUNNER_TEMP, on the same disk as podman's storage.
+      # Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
       - name: Rechunk with chunkah
         id: rechunk
         run: |
-          if sudo install -d -o "$USER" /mnt/chunkah; then
-            workdir=/mnt/chunkah
-          else
-            workdir="${RUNNER_TEMP}/chunkah"
-          fi
           bash .github/scripts/rechunk-zest.sh "${IMAGE_NAME}:${DEFAULT_TAG}" \
-            "${CHUNKAH_IMAGE}" "$workdir" | tee "${RUNNER_TEMP}/rechunk.log"
+            "${CHUNKAH_IMAGE}" "${RUNNER_TEMP}/chunkah" | tee "${RUNNER_TEMP}/rechunk.log"
           tail -1 "${RUNNER_TEMP}/rechunk.log" >> "$GITHUB_OUTPUT"
 
       - name: Tag for registry
@@ -266,7 +258,6 @@ jobs:
             cosign sign -y --key env://COSIGN_PRIVATE_KEY $IMAGE_FULL:$tag
           done
         env:
-          TAGS: ${{ steps.push.outputs.digest }}
           COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
 
@@ -274,6 +265,10 @@ jobs:
       # sigstoreSigned + keyPath). `cosign verify` is not enough: it accepts cosign v3
       # bundles that containers-image cannot read. Streams to /dev/null to save disk;
       # --remove-signatures only skips writing signatures there, verification still runs.
+      # zest: checks every pushed tag by name. Since rechunking, the tags are
+      # pushed as separate manifests with different digests, and the push
+      # step's digest output is only the last tag's (zest.YYYYMMDD), not the
+      # :zest that machines follow.
       - name: Verify signature with containers policy
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         run: |
@@ -287,25 +282,25 @@ jobs:
                signedIdentity: {type: "matchRepository"}
              }]}}}' > "$POLICY"
           skopeo --version
-          skopeo copy --quiet --remove-signatures --policy "$POLICY" \
-            --registries.d system_files/shared/etc/containers/registries.d \
-            "docker://${IMAGE_FULL}@${DIGEST}" docker-archive:/dev/null
-          echo "Signature accepted by containers policy for ${IMAGE_FULL}@${DIGEST}"
-        env:
-          DIGEST: ${{ steps.push.outputs.digest }}
+          for tag in ${{ steps.metadata.outputs.tags }}; do
+            skopeo copy --quiet --remove-signatures --policy "$POLICY" \
+              --registries.d system_files/shared/etc/containers/registries.d \
+              "docker://${IMAGE_FULL}:${tag}" docker-archive:/dev/null
+            echo "Signature accepted by containers policy for ${IMAGE_FULL}:${tag}"
+          done
 
       # zest: a summary on the run's page. "New since the previous :zest" is
       # what a machine downloads for this update: the compressed size of the
       # layers whose digest wasn't in the previous :zest (bootc fetches only
-      # layers it doesn't have). Main branch only: a PR build has no pushed
+      # layers it doesn't have). Reads the :zest tag's own manifest, the one
+      # machines pull. Main branch only: a PR build has no pushed
       # manifest. MB and GB are 10^6 and 10^9 bytes, rounded down.
       - name: Build summary
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
-          DIGEST: ${{ steps.push.outputs.digest }}
           RECHUNKED: ${{ steps.rechunk.outputs.rechunked }}
         run: |
-          skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" > "${RUNNER_TEMP}/manifest.json"
+          skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}" > "${RUNNER_TEMP}/manifest.json"
           unpacked="$(podman image inspect "${IMAGE_NAME}:${DEFAULT_TAG}" --format '{{.Size}}')"
           jq -r --slurpfile prev "${RUNNER_TEMP}/previous-manifest.json" --argjson unpacked "$unpacked" \
              --arg rechunked "$RECHUNKED" '

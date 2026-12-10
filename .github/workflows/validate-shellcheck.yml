@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "build/**/*.sh"
+      - ".github/scripts/**"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -22,11 +23,11 @@ jobs:
       - name: Validate Shell Scripts
         shell: bash
         run: |
-          echo "Running shellcheck on build scripts..."
+          echo "Running shellcheck on build and CI scripts..."
 
           set -xeuo pipefail
 
-          find "build" -iname '*.sh' -print0 | \
+          find "build" ".github/scripts" -iname '*.sh' -print0 | \
             while IFS= read -r -d '' script ; do \
               echo "::group:: ===$(basename "$script")==="
               shellcheck -x "$script"

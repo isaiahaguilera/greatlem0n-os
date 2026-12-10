@@ -53,6 +53,7 @@ fallback() {
 # --- Disk check (Review Focus 1: the runner can run out of room) -------------
 # Printed for the log only; a full disk shows up later as a chunkah or pull
 # failure and goes to the fallback.
+mkdir -p "$WORKDIR" || fallback "cannot create $WORKDIR"
 echo "== Free space before rechunking =="
 df -h "$WORKDIR" "$(podman info --format '{{.Store.GraphRoot}}' 2>/dev/null || echo /)" || true
 
@@ -61,7 +62,6 @@ OLD_ID=$(podman image inspect "$IMAGE" --format '{{.Id}}' 2>/dev/null) ||
     fallback "image $IMAGE not found"
 VERSION=$(podman image inspect "$IMAGE" \
     --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
-mkdir -p "$WORKDIR" || fallback "cannot create $WORKDIR"
 rm -rf "$OUT"
 mkdir -p "$OUT" || fallback "cannot create $OUT"
 podman image inspect "$IMAGE" | jq '.[0].Config' > "$CONFIG" ||
@@ -72,11 +72,12 @@ podman image inspect "$IMAGE" | jq '.[0].Config' > "$CONFIG" ||
 # images; /sysroot and /run are emptied (bootc fills them at deploy time);
 # the ostree labels from Fedora's base no longer describe the new layers.
 # SELinux labels are off for this container so the workspace mounts need no
-# relabeling on the PC (the runner has no SELinux).
+# relabeling on the PC (the runner has no SELinux). No network: chunkah only
+# reads the mounted image and writes the output folder.
 echo "== Running chunkah ($CHUNKAH_IMAGE) =="
 start=$(date +%s)
 # shellcheck disable=SC2086 # CHUNKAH_EXTRA_ARGS is word-split on purpose
-podman run --rm --security-opt label=disable \
+podman run --rm --network=none --security-opt label=disable \
     --mount=type=image,src="$OLD_ID",target=/chunkah \
     -v "$CONFIG":/run/chunkah-config.json:ro \
     -v "$OUT":/run/out \
@@ -100,7 +101,7 @@ new_version=$(podman image inspect "$NEW_ID" \
     --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
 [ "$new_version" = "$VERSION" ] ||
     fallback "version label changed from '$VERSION' to '$new_version'"
-podman run --rm "$NEW_ID" bootc container lint --fatal-warnings ||
+podman run --rm --network=none "$NEW_ID" bootc container lint --fatal-warnings ||
     fallback "bootc container lint failed on the rechunked image"
 echo "Rechunked image: $(podman image inspect "$NEW_ID" --format '{{len .RootFS.Layers}}') layers"
 
