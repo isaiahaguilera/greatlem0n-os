@@ -1,6 +1,6 @@
 # Plan: Move greatlem0n-os From Bluefin to Silverblue
 
-**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) the same day, then the maintainer's taste ideas from the VM (inventory, build order step 26). The fresh install passed on 2026-12-06, and after the last taste rounds milestone 3 was done on 2026-12-07. Next: the CI phase (inventory steps 27 and 28). The rest of the plan is still a draft.
+**Status:** Milestone 1 (skeleton) done on 2026-12-02: `:zest` builds locally and boots in the VM `greatlem0n-zest`. Milestone 2 (the Bluefin inventory and the finpilot review) done on 2026-12-04: every Bluefin change has a decision in [docs/bluefin-inventory.md](bluefin-inventory.md), which ends with the build order. Milestone 3 (building the Keep and Replace items in the VM, [design](superpowers/specs/2026-12-04-zest-fill-in-design.md)) started 2026-12-04; chunk 1 of 4 (build structure, foundation, updates, recovery, Tailscale, Podman) done the same day, chunk 2 (packages and Homebrew) on 2026-12-05, chunk 3 (remote access rules, smart cards, desktop config, `zest bios`) the same day, with the maintainer's RDP retest passed; chunk 4 (AppIndicator, GNOME defaults, fastfetch) the same day, then the maintainer's taste ideas from the VM (inventory, build order step 26). The fresh install passed on 2026-12-06, and after the last taste rounds milestone 3 was done on 2026-12-07. The CI phase (inventory steps 27 and 28) was done on 2026-12-10 in 4 chunks (see the CI section). Next: living in the VM, then the PC switch, which waits for the maintainer's go-ahead. The rest of the plan is still a draft.
 **Research behind it:** [next-base-image.md](next-base-image.md)
 
 ---
@@ -216,7 +216,7 @@ changes. A new image name would need its own policy entry.
   after its release (base-image digests have no wait). Only a new Fedora
   major and cosign v3 stay manual. Details in AGENTS.md, "Renovate &
   Merging".
-- **Chunk 4 (decided 2026-12-09): rechunk `:zest` with
+- **Chunk 4 (decided 2026-12-09, done 2026-12-10): rechunk `:zest` with
   [chunkah](https://github.com/coreos/chunkah).** First the maintainer
   weighed leaving it out (no data cap), then chose to do it now: the
   industry does it (Bluefin, Aurora and Bazzite rechunk, Aurora and Bazzite
@@ -239,6 +239,21 @@ changes. A new image name would need its own policy entry.
     terminal line when the newest downloaded image is over 7 days old, a
     softer note when updates are off, and a nudge when a staged update has
     waited over 14 days for a reboot.
+
+  **Measured update sizes (VM, chunk 4):**
+
+  | When | Image | Download |
+  |---|---|---|
+  | 2026-12-10, first pull after rechunking | `zest.20261210` | 128 of 128 layers, 3.9 GB (every layer is new once) |
+  | 2026-12-10, Fedora's daily update (PR #234) + the review fixes | `zest.20261210` | 11 of 128 layers, 829 MB (CI summary: 828 MB), 76 s |
+
+  Against chunk 3's 3.1 GB, a daily update is now about a quarter of the
+  size. The second reading also holds a round of our own fixes (the build
+  for them failed on a deleted Fedora digest, so they shipped with
+  Fedora's update), so Fedora's change alone is at most that. Exit rule
+  clock: started 2026-12-10, the first `main` run with chunkah; if chunkah
+  needs fixing by us more than about twice by 2027-01-10, turn the step
+  off. The CI phase is done.
 
 ### VM
 
