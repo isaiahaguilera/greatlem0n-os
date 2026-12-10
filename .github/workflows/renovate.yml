@@ -29,10 +29,12 @@ jobs:
           client-id: ${{ secrets.RENOVATE_APP_ID }}
           private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
 
+      # No configurationFile: Renovate finds .github/renovate.json5 in the
+      # repo by itself. Passing it here too loaded it twice (every custom
+      # manager ran twice and the dashboard listed those packages twice).
       - name: Self-hosted Renovate
         uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
         with:
-          configurationFile: .github/renovate.json5
           token: ${{ steps.app-token.outputs.token }}
         env:
           LOG_LEVEL: 'debug'

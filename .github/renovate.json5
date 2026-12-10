@@ -8,6 +8,11 @@
   ],
   prConcurrentLimit: 20,
   platformAutomerge: true,
+  // Auto-merge by default once the required build check passes: the
+  // maintainer checks PRs rarely (decided 2026-12-09). Waits and holds are
+  // in packageRules; only Fedora majors (approval) and cosign v3 (held) stay
+  // manual.
+  automerge: true,
 
   customManagers: [
     {
@@ -23,20 +28,7 @@
     },
     {
       customType: 'regex',
-      description: 'Match container images in Justfile run_args without tag or digest',
-      managerFilePatterns: [
-        '/^Justfile$/',
-      ],
-      matchStrings: [
-        'run_args\\+=\\((?<packageName>[a-zA-Z0-9._:/-]+)\\)',
-      ],
-      datasourceTemplate: 'docker',
-      versioningTemplate: 'docker',
-      currentValueTemplate: 'latest',
-    },
-    {
-      customType: 'regex',
-      description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (auto-merge after 3 days, see packageRules)',
+      description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (3-day wait, see packageRules)',
       managerFilePatterns: [
         '/^build/zest/.+\\.sh$/',
       ],
@@ -60,25 +52,7 @@
 
   packageRules: [
     {
-      description: 'Ignore qemux/qemu in Justfile - image has issues with pinning',
-      enabled: false,
-      matchPackageNames: [
-        'docker.io/qemux/qemu',
-      ],
-      matchFileNames: [
-        'Justfile',
-      ],
-    },
-    {
-      automerge: true,
-      matchUpdateTypes: [
-        'pin',
-        'pinDigest',
-      ],
-    },
-    {
-      description: 'Auto-merge digest updates for base image and trigger build',
-      automerge: true,
+      description: 'Label base-image digest PRs (they merge without a wait: Fedora deletes old Silverblue digests within a day)',
       matchManagers: [
         'dockerfile',
       ],
@@ -95,82 +69,18 @@
       ],
     },
     {
-      description: 'Disable automerge for all rechunk updates to allow manual review',
-      matchUpdateTypes: [
-        'major',
-        'minor',
-        'patch',
-        'digest',
-        'pinDigest',
-      ],
-      matchPackageNames: [
-        'ghcr.io/hhd-dev/rechunk',
-      ],
-      automerge: false,
-    },
-    {
-      description: 'Enable GitHub Actions updates since they are now pinned with SHA',
-      enabled: true,
-      matchUpdateTypes: [
-        'digest',
-        'pinDigest',
-        'pin',
-        'major',
-        'minor',
-        'patch',
-      ],
-      matchDepTypes: [
-        'action',
-      ],
-      matchFileNames: [
-        '.github/workflows/**.yaml',
-        '.github/workflows/**.yml',
-      ],
-    },
-    {
-      description: 'Auto-merge workflow updates (actions, cosign, runners), majors too, once the build check passes: the maintainer checks PRs rarely, so updates merge by default (2026-12-09). Third-party releases still wait 3 days (rule below)',
-      automerge: true,
-      matchUpdateTypes: [
-        'digest',
-        'pinDigest',
-        'pin',
-        'major',
-        'minor',
-        'patch',
-      ],
-      matchFileNames: [
-        '.github/workflows/**.yaml',
-        '.github/workflows/**.yml',
-      ],
-    },
-    {
-      description: 'Auto-merge the GitHub release downloads in zest build scripts (Nerd Fonts, starship) once the build check passes, 3 days after the release (2026-12-09)',
+      description: 'Wait 3 days after a release of the GitHub release downloads in zest build scripts (Nerd Fonts, starship) (2026-12-09)',
       matchDatasources: [
         'github-release-attachments',
       ],
-      automerge: true,
       minimumReleaseAge: '3 days',
     },
     {
-      description: 'Auto-merge pre-commit hook updates, majors too, 3 days after the release: they only run the local commit checks (2026-12-09)',
+      description: 'Wait 3 days after a pre-commit hook release: they only run the local commit checks (2026-12-09)',
       matchManagers: [
         'pre-commit',
       ],
-      automerge: true,
       minimumReleaseAge: '3 days',
-    },
-    {
-      description: 'Auto-merge bootc-image-builder digest updates in Justfile',
-      automerge: true,
-      matchUpdateTypes: [
-        'digest',
-      ],
-      matchPackageNames: [
-        'quay.io/centos-bootc/bootc-image-builder',
-      ],
-      matchFileNames: [
-        'Justfile',
-      ],
     },
     {
       description: 'Wait 3 days before taking a new third-party GitHub Action (or cosign) release: time for a bad or compromised release to be spotted before it runs in the build that holds the signing key. actions owned by GitHub are exempt (finpilot review, 2026-12-04)',
@@ -185,7 +95,15 @@
       minimumReleaseAge: '3 days',
     },
     {
-      description: 'New Fedora versions (majors) wait for approval in the dependency dashboard, never a PR on their own: a few weeks after release, tick it there, let CI build, pause the PC with `zest toggle-updates`, merge, let the VM update first, resume the PC after a few days (inventory, finpilot table)',
+      description: 'Wait 3 days before taking a new chunkah release, like third-party Actions: it runs in the build that holds the signing key. If the registry gives no release date, update without waiting rather than leave the PR stuck (CI chunk 4, 2026-12-09)',
+      matchPackageNames: [
+        'quay.io/coreos/chunkah',
+      ],
+      minimumReleaseAge: '3 days',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      description: 'New Fedora versions (majors) wait for approval in the dependency dashboard, never a PR on their own, and never auto-merge: a few weeks after release, tick it there, let CI build, pause the PC with `zest toggle-updates`, merge, let the VM update first, resume the PC after a few days (inventory, finpilot table)',
       matchPackageNames: [
         'quay.io/fedora/fedora-silverblue',
       ],
@@ -193,14 +111,7 @@
         'major',
       ],
       dependencyDashboardApproval: true,
-    },
-    {
-      description: 'Wait 3 days before taking a new chunkah release, like third-party Actions: it runs in the build that holds the signing key. If the registry gives no release date, update without waiting rather than leave the PR stuck. Auto-merge comes from the workflow-files rule (CI chunk 4, 2026-12-09)',
-      matchPackageNames: [
-        'quay.io/coreos/chunkah',
-      ],
-      minimumReleaseAge: '3 days',
-      minimumReleaseAgeBehaviour: 'timestamp-optional',
+      automerge: false,
     },
     {
       description: 'Hold cosign on v2: v3 signatures fail the policy.json check bootc uses (containers/container-libs#388)',
