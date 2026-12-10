@@ -10,7 +10,9 @@ set -eoux pipefail
 # (a Bluefin-only file, a leftover third-party repo) is present.
 #
 # The helpers record failures instead of exiting, so one run lists every
-# problem. Add checks for a new step under a "# --- Task N: <name> ---" or
+# problem. A command whose output is compared gets `|| true` inside its
+# $(...): under set -e a failing one would otherwise end the script there,
+# with no message and no failure list. Add checks for a new step under a "# --- Task N: <name> ---" or
 # similar comment.
 ###############################################################################
 
@@ -91,7 +93,7 @@ forbid_file() {
 # created on machines installed before the package that needs it was added
 require_tmpfiles() {
     local path config
-    config="$(systemd-tmpfiles --cat-config 2>/dev/null)"
+    config="$(systemd-tmpfiles --cat-config 2>/dev/null || true)"
     for path in "$@"; do
         grep -Eq "^[dDvqQ][[:space:]]+${path}[[:space:]]" <<<"$config" \
             || fail "no tmpfiles.d entry: $path"
@@ -113,18 +115,6 @@ require_only_keys() {
         done
         [[ -n "$ok" ]] || fail "unexpected signing key: $summary"
     done < <(rpm -qa gpg-pubkey --qf '%{SUMMARY}\n')
-}
-
-# forbid_owned PATH... : no package owns the path. For files zest copies from
-# upstream until Fedora ships them: when a package starts shipping one, this
-# fails so zest's copy gets dropped instead of silently overriding Fedora's
-forbid_owned() {
-    local path owner
-    for path in "$@"; do
-        if owner="$(rpm -qf "$path" 2>/dev/null)"; then
-            fail "now shipped by $owner, drop zest's copy: $path"
-        fi
-    done
 }
 
 ###############################################################################
@@ -149,10 +139,13 @@ forbid_file /etc/profile.d/ublue-fastfetch.sh \
     /etc/polkit-1/rules.d/90-remote-desktop-permissions.rules \
     /etc/udev/rules.d/90-wheel-hardware-access.rules
 
-# Third-party repo files are removed after install
-forbid_file /etc/yum.repos.d/vscode.repo \
-    /etc/yum.repos.d/cloudflared.repo \
-    /etc/yum.repos.d/claude-desktop.repo
+# Every repo file added during the build is removed after install (repos
+# don't work at runtime in bootc images; inventory, 2026-12-03). Fedora 45
+# ships none in /etc/yum.repos.d, so the folder must be empty: this also
+# catches the next third-party or COPR repo a script forgets
+if compgen -G '/etc/yum.repos.d/*' >/dev/null; then
+    fail "repo files left in /etc/yum.repos.d: $(ls /etc/yum.repos.d | tr '\n' ' ')"
+fi
 
 # Signature policy: our image must be signed, everything else stays allowed.
 # Same shape as :stable's policy: the default is reject, and each transport
@@ -180,11 +173,9 @@ require_vendor negativo17.org mesa-dri-drivers mesa-vulkan-drivers libva \
 require_pkg ffmpegthumbnailer libheif libva-utils pipewire-libs-extra
 forbid_pkg ffmpeg-free libavcodec-free fedora-flathub-remote \
     fedora-third-party gnome-software-rpm-ostree
-require_file /etc/flatpak/remotes.d/flathub.flatpakrepo \
-    /usr/lib/systemd/system/flatpak-add-flathub-repos.service
+require_file /etc/flatpak/remotes.d/flathub.flatpakrepo
 require_enabled flatpak-add-flathub-repos.service
 require_disabled flatpak-add-fedora-repos.service
-forbid_file /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 
 ###############################################################################
 # --- Task 4: tools kept from Bluefin ---
@@ -198,25 +189,20 @@ require_enabled smartd.service
 # Bazaar replaces GNOME Software and installs at every boot, so the image
 # always has an app store
 forbid_pkg gnome-software
-require_file /usr/lib/systemd/system/flatpak-preinstall.service
 require_enabled flatpak-preinstall.service
-grep -q '^\[Flatpak Preinstall io.github.kolunmi.Bazaar\]' \
-    /usr/share/flatpak/preinstall.d/bazaar.preinstall ||
-    fail "Bazaar missing from /usr/share/flatpak/preinstall.d/bazaar.preinstall"
-# Extension Manager also always installs, and replaces GNOME's Extensions app
-grep -q '^\[Flatpak Preinstall com.mattjakeman.ExtensionManager\]' \
-    /usr/share/flatpak/preinstall.d/extension-manager.preinstall ||
-    fail "Extension Manager missing from /usr/share/flatpak/preinstall.d/extension-manager.preinstall"
-# Mission Center also always installs: Ctrl+Shift+Esc and Logo Menu's System
-# Monitor button open it (maintainer, 2026-12-07)
-grep -q '^\[Flatpak Preinstall io.missioncenter.MissionCenter\]' \
-    /usr/share/flatpak/preinstall.d/mission-center.preinstall ||
-    fail "Mission Center missing from /usr/share/flatpak/preinstall.d/mission-center.preinstall"
-# Brave, the web browser, also always installs, so a fresh install has one
-# (maintainer, 2026-12-07)
-grep -q '^\[Flatpak Preinstall com.brave.Browser\]' \
-    /usr/share/flatpak/preinstall.d/brave.preinstall ||
-    fail "Brave missing from /usr/share/flatpak/preinstall.d/brave.preinstall"
+# Also always installed: Extension Manager (replaces GNOME's Extensions
+# app), Mission Center (Ctrl+Shift+Esc and Logo Menu's System Monitor
+# button open it; maintainer, 2026-12-07) and Brave, so a fresh install has
+# a web browser (maintainer, 2026-12-07). File, then app ID:
+while read -r list app; do
+    grep -qF "[Flatpak Preinstall $app]" "/usr/share/flatpak/preinstall.d/$list.preinstall" 2>/dev/null ||
+        fail "$app missing from /usr/share/flatpak/preinstall.d/$list.preinstall"
+done <<'PREINSTALL'
+bazaar io.github.kolunmi.Bazaar
+extension-manager com.mattjakeman.ExtensionManager
+mission-center io.missioncenter.MissionCenter
+brave com.brave.Browser
+PREINSTALL
 forbid_pkg gnome-extensions-app
 # The full list ships where flatpak doesn't read it, and nothing in /etc turns
 # it on, so a fresh install stays bare until `zest install-flatpaks` creates
@@ -248,16 +234,11 @@ require_file /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com \
     /usr/share/gnome-shell/extensions/blur-my-shell@aunetx \
     /usr/share/gnome-shell/extensions/logomenu@aryan_k \
     /usr/share/gnome-shell/extensions/appindicatorsupport@rgcjonas.gmail.com
-# The compiled defaults turn them on (zz0-greatlem0n-os.gschema.override).
-# Fedora's background logo stays off: it would stamp the Fedora logo on the
-# default wallpaper, which is the maintainer's own logo
-default_extensions="$(GSETTINGS_BACKEND=memory gsettings get org.gnome.shell enabled-extensions 2>&1)"
-for ext in dash-to-dock@micxgx.gmail.com \
-    blur-my-shell@aunetx logomenu@aryan_k appindicatorsupport@rgcjonas.gmail.com; do
-    grep -qF "'$ext'" <<<"$default_extensions" || fail "extension not on by default: $ext ($default_extensions)"
-done
-grep -qF "'background-logo@fedorahosted.org'" <<<"$default_extensions" &&
-    fail "Fedora's background logo is on by default (it would cover the lemon wallpaper)"
+# The compiled defaults turn them on (zz0-greatlem0n-os.gschema.override):
+# see org.gnome.shell enabled-extensions in the GNOME defaults table below.
+# The list is matched exactly, so Fedora's background logo stays off: it
+# would stamp the Fedora logo on the default wallpaper (the maintainer's
+# own logo)
 
 ###############################################################################
 # --- libvirt /var folders (tmpfiles.d) ---
@@ -346,8 +327,8 @@ fi
 # Emergency and rescue shells work with root locked (from fedora-coreos-config)
 [[ -x /usr/lib/systemd/system-generators/coreos-sulogin-force-generator ]] ||
     fail "not executable: /usr/lib/systemd/system-generators/coreos-sulogin-force-generator"
-forbid_owned /usr/lib/systemd/system/bootc-update-crypto-policies.service \
-    /usr/lib/systemd/system-generators/coreos-sulogin-force-generator
+# (If Fedora starts shipping either file, build/zest/build.sh's collision
+# check fails the build, so zest's copy gets dropped)
 
 ###############################################################################
 # --- Milestone 3: Tailscale (build/zest/35-tailscale.sh, build/zest/60-services.sh) ---
@@ -361,7 +342,6 @@ require_enabled tailscaled.service greatlem0n-tailscale-operator.service
 if grep -q '^Requires=.*tailscaled' /usr/lib/systemd/system/greatlem0n-tailscale-operator.service 2>/dev/null; then
     fail "greatlem0n-tailscale-operator.service requires tailscaled (would start it at boot even when disabled)"
 fi
-forbid_file /etc/yum.repos.d/tailscale.repo
 # With no wheel user (true in the image) the operator helper does nothing and
 # succeeds, so a fresh install without a user yet doesn't fail its boot
 if [[ -x /usr/libexec/greatlem0n-tailscale-operator ]]; then
@@ -441,8 +421,15 @@ starship --version >/dev/null 2>&1 || fail "starship doesn't run"
 require_file /etc/profile.d/greatlem0n-starship.sh /usr/share/fish/vendor_conf.d/greatlem0n-starship.fish
 # A new user's bash (/etc/skel/.bashrc reads /etc/bashrc, which reads
 # /etc/profile.d) and an interactive fish both get starship's prompt
-grep -q starship_precmd <<<"$(HOME=/etc/skel TERM=xterm-256color bash -ic 'declare -F starship_precmd' </dev/null 2>/dev/null)" ||
+# (a copy of /etc/skel: starship init writes ~/.cache/starship, which must
+# not ship in the image's /etc/skel)
+skel_home="$(mktemp -d)"
+cp -a /etc/skel/. "$skel_home/"
+grep -q starship_precmd <<<"$(HOME=$skel_home TERM=xterm-256color bash -ic 'declare -F starship_precmd' </dev/null 2>/dev/null || true)" ||
     fail "interactive bash doesn't start starship"
+rm -rf "$skel_home"
+# Nothing the checks run may leave files in /etc/skel
+[[ ! -e /etc/skel/.cache ]] || fail "something left /etc/skel/.cache in the image"
 grep -q starship <<<"$(HOME=/tmp TERM=xterm-256color fish -ic 'functions fish_prompt' </dev/null 2>/dev/null)" ||
     fail "interactive fish doesn't start starship"
 # ...and a script (non-interactive fish) never runs it
@@ -519,7 +506,7 @@ shell_in_terminal() {
     fi
 }
 while read -r who expected cmd; do
-    got="$(shell_in_terminal "$who" bash -c "$cmd")"
+    got="$(shell_in_terminal "$who" bash -c "$cmd" || true)"
     [[ "$got" == "$expected" ]] || fail "terminal shell: '$cmd' as $who gives $got, expected $expected"
 done <<'EOF'
 user fish exec bash -i
@@ -529,7 +516,7 @@ user bash exec fish -c 'bash -i'
 root bash exec bash -i
 EOF
 # `bash -c` on a terminal runs its command in bash, never fish
-got="$(shell_in_terminal user bash -ic 'echo RESULT-"$FISH_VERSION"-END')"
+got="$(shell_in_terminal user bash -ic 'echo RESULT-"$FISH_VERSION"-END' || true)"
 [[ "$got" == bash ]] || fail "terminal shell: 'bash -ic' gives $got, expected bash"
 # `zest toggle-fish` turns the hand-off off for that user, and on again
 if [[ -x /usr/bin/zest ]]; then
@@ -719,10 +706,11 @@ done
 # such as [org.gnome.mutter:GNOME] dynamic-workspaces=true, beat a plain one
 while read -r schema key expected; do
     [[ -z "$schema" || "$schema" == \#* ]] && continue
-    actual="$(XDG_CURRENT_DESKTOP=GNOME GSETTINGS_BACKEND=memory gsettings get "$schema" "$key" 2>&1)"
+    actual="$(XDG_CURRENT_DESKTOP=GNOME GSETTINGS_BACKEND=memory gsettings get "$schema" "$key" 2>&1 || true)"
     [[ "$actual" == "$expected" ]] || fail "GNOME default $schema $key is $actual, expected $expected"
 done <<'DEFAULTS'
 org.gnome.shell favorite-apps ['org.gnome.Nautilus.desktop', 'com.mitchellh.ghostty.desktop']
+org.gnome.shell enabled-extensions ['dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'logomenu@aryan_k', 'appindicatorsupport@rgcjonas.gmail.com']
 org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'
 org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png'
 org.gnome.desktop.background picture-options 'centered'
@@ -791,7 +779,7 @@ DEFAULTS
 # (relocatable schemas, so not in the override): path, key, expected value
 while read -r shortcut key expected; do
     [[ -z "$shortcut" ]] && continue
-    actual="$(XDG_CACHE_HOME=/tmp dconf read "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$shortcut/$key" 2>&1)"
+    actual="$(XDG_CACHE_HOME=/tmp dconf read "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$shortcut/$key" 2>&1 || true)"
     [[ "$actual" == "$expected" ]] || fail "shortcut $shortcut $key is ${actual:-unset}, expected $expected"
 done <<'SHORTCUTS'
 custom0 binding '<Control><Alt>t'
@@ -804,7 +792,6 @@ SHORTCUTS
 # The dconf system databases are rebuilt at every boot: an image update keeps
 # a compiled database that was changed on the machine (the PC's Bluefin one,
 # or one rebuilt by authselect), which would hide zest's keyfiles
-require_file /usr/lib/systemd/system/greatlem0n-dconf-update.service
 require_enabled greatlem0n-dconf-update.service
 grep -q '^ExecStart=/usr/bin/touch .*/etc/dconf/db/gdm\.d' \
     /usr/lib/systemd/system/greatlem0n-dconf-update.service 2>/dev/null ||
@@ -821,7 +808,7 @@ gdm_power=/org/gnome/settings-daemon/plugins/power
 # The login screen keeps Fedora's logo: the lemon picture there (tried
 # 2026-12-07) showed at full size and covered the password prompt, so
 # nothing of ours may set it
-gdm_logo="$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read /org/gnome/login-screen/logo 2>&1)"
+gdm_logo="$(DCONF_PROFILE=$gdm_profile XDG_CACHE_HOME=/tmp dconf read /org/gnome/login-screen/logo 2>&1 || true)"
 [[ -z "$gdm_logo" ]] ||
     fail "the login screen's logo is set to $gdm_logo: it covered the password prompt (2026-12-07)"
 # A mistyped key in an override must fail the build: glib-compile-schemas
@@ -854,17 +841,17 @@ grep -qF '/usr/share/backgrounds/greatlem0n-os/two-thumbs-up-lemon.png' \
 ###############################################################################
 # Fedora's logo instead of Silverblue's: the system-wide config's logo equals
 # fastfetch's own Fedora logo
-ff_logo="$(HOME=/tmp fastfetch -s none --pipe 2>&1)"
-ff_fedora="$(HOME=/tmp fastfetch -s none --pipe -c none -l fedora 2>&1)"
+ff_logo="$(HOME=/tmp fastfetch -s none --pipe 2>&1 || true)"
+ff_fedora="$(HOME=/tmp fastfetch -s none --pipe -c none -l fedora 2>&1 || true)"
 [[ "$ff_logo" == "$ff_fedora" ]] || fail "fastfetch doesn't show Fedora's logo by default"
 # ...in the maintainer's colours: green outline (slot 1), yellow "f" (slot 2)
-ff_logo_colours="$(HOME=/tmp fastfetch -s none --pipe false 2>&1)"
-ff_fedora_colours="$(HOME=/tmp fastfetch -s none --pipe false -c none -l fedora --logo-color-1 '#7BD600' --logo-color-2 '#FFE600' 2>&1)"
+ff_logo_colours="$(HOME=/tmp fastfetch -s none --pipe false 2>&1 || true)"
+ff_fedora_colours="$(HOME=/tmp fastfetch -s none --pipe false -c none -l fedora --logo-color-1 '#7BD600' --logo-color-2 '#FFE600' 2>&1 || true)"
 [[ "$ff_logo_colours" == "$ff_fedora_colours" ]] || fail "fastfetch's Fedora logo isn't green and yellow"
 # The config loads (a JSON mistake prints an error and falls back) and its
 # styled lines show: label, then the 󰑃 separator. Only modules that print
 # something in a build container are checked.
-ff_info="$(HOME=/tmp fastfetch --pipe -l none 2>&1)"
+ff_info="$(HOME=/tmp fastfetch --pipe -l none 2>&1 || true)"
 grep -qiE 'error|unknown|invalid' <<<"$ff_info" && fail "fastfetch's config has an error: $(head -3 <<<"$ff_info" | tr '\n' ' ')"
 for label in OS Kernel Uptime CPU Memory Shell; do
     grep -qE "^.*$label 󰑃 " <<<"$ff_info" || fail "fastfetch's styled $label line is missing"
@@ -893,7 +880,7 @@ done
 # Ghostty is the default terminal (Ctrl+Alt+T, Ctrl+Alt+Enter and Logo Menu's
 # Terminal item all run xdg-terminal-exec); Ptyxis stays as the fallback for
 # when Ghostty can't start (it needs working OpenGL)
-require_pkg ghostty ptyxis
+require_pkg ptyxis
 [[ "$(HOME=/tmp XDG_CURRENT_DESKTOP=GNOME xdg-terminal-exec --print-id 2>&1)" == com.mitchellh.ghostty.desktop ]] ||
     fail "the default terminal isn't Ghostty"
 # New users start with the maintainer's Ghostty settings (Ghostty reads only

@@ -9,8 +9,8 @@ set -eoux pipefail
 # package scripts. Removes what installing packages leaves behind that must
 # not ship, so `bootc container lint --fatal-warnings` (Containerfile.zest)
 # passes:
-#   - repo files zest-only scripts kept for the rest of the build (repos don't
-#     work at runtime in bootc images)
+#   - repo files zest-only scripts kept for the rest of the build, and COPR
+#     repo files (repos don't work at runtime in bootc images)
 #   - /run content: /run is a fresh tmpfs at every boot, so files packages
 #     leave there are never seen (lint: nonempty-run-tmp)
 #   - /var content without a tmpfiles.d entry (lint: var-tmpfiles): bootc only
@@ -18,6 +18,9 @@ set -eoux pipefail
 ###############################################################################
 
 rm -f /etc/yum.repos.d/negativo17-fedora-multimedia.repo
+# COPR repo files: copr_install_isolated (build/copr-helpers.sh) disables
+# them after install but leaves the files (ghostty's today)
+rm -f /etc/yum.repos.d/_copr:*
 
 # /run: what packages' scriptlets left there. Named one by one, because
 # Podman bind-mounts files inside /run (such as /run/systemd/resolve/) during
