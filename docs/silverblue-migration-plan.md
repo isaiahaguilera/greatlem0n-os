@@ -603,8 +603,12 @@ build per suggestion).
     maintainer).
   **Built 2026-12-10** (local build: all checks pass; in the image flatpak
   adds FlatPark with the filter, the sync stores `xa.gpg-keys-hash`, 421 apps
-  listed, VS Code and Chrome filtered out). The VM check waits for GitHub's
-  `:zest`.
+  listed, VS Code and Chrome filtered out). **On the VM 2026-12-11**
+  (GitHub's zest.20261211, sha256:ba7ce17d…, built after Renovate #235):
+  the filter was copied to `/var/lib/flatpak/repo/flatpark.filter`, the sync
+  ran 2 minutes after boot and stored `xa.gpg-keys-hash`, no failed units,
+  vm-check PASS. Still to do: the maintainer checks Bazaar over RDP (Cursor
+  found, VS Code from Flathub, "Flathub Results Only" hides FlatPark).
 
 ## Facts Checked (2026-12-01)
 
