@@ -568,6 +568,40 @@ because nothing in it is urgent. It applies to both images
   **Done 2026-12-08** (`brave.preinstall`, with the policy fix found in CI
   chunk 3).
 
+### Queued for the next zest build round
+
+Suggestions agreed between builds, built together in one round (not one
+build per suggestion).
+
+- **FlatPark in Bazaar by default (decided 2026-12-10, maintainer: "stick
+  with Bluefin's implementation").** Reverses the inventory's 2026-12-03 drop.
+  Copy Bluefin's setup at Bluefin's exact paths, so the PC's existing
+  FlatPark remote keeps working after `bootc switch`:
+  - `/usr/share/flatpak/remotes.d/flatpark.flatpakrepo`, but downloaded from
+    `https://dl.flatpark.org/flatpark.flatpakrepo` at build time (like
+    Flathub's in `build/zest/10-foundation.sh`) with Bluefin's
+    `Filter=/usr/share/flatpak/flatpark.filter` line added. Bluefin's copy
+    only has FlatPark's first signing key; the official file also has the
+    2026-11-15 one (`C790 7AB1 A4C3 CF08 614A 882F CB84 3F54 7366 42EF`).
+  - `/usr/share/flatpak/flatpark.filter` (apps on both stores come from
+    Flathub) from `projectbluefin/common`, which regenerates it monthly
+    (15 entries on 2026-12-10), not Bluefin's 2026-11-18 copy (10).
+  - `flatpark-filter-copy.path` and `.service`, `flatpark-metadata-sync.service`
+    and `.timer` from `ublue-os/bluefin` #5260, unchanged, turned on in a
+    zest build script. The sync runs once, 2 minutes after boot (accepted:
+    after a FlatPark key change, FlatPark is missing from Bazaar until the
+    next reboot).
+  - `99-checks.sh`: the files are there, both units are on, the remote points
+    at the filter, and `flatpak remote-modify` still has `--update-metadata`
+    (Bluefin's `20-tests.sh` checks).
+  - Toggle: Bazaar's own Preferences, "Flathub Results Only" (per user,
+    off by default; FlatPark apps keep updating either way). Nothing to build.
+  - Check in the VM: a FlatPark-only app (Heynote or Cursor) shows in Bazaar
+    search, VS Code comes from Flathub, the toggle hides FlatPark, no failed
+    units.
+  - Afterwards: inventory "Flatpark" row becomes Keep (2026-12-10,
+    maintainer).
+
 ## Facts Checked (2026-12-01)
 
 - **Secure Boot is on** for the mini PC. Silverblue's Fedora-signed kernel boots
