@@ -1,0 +1,13 @@
+# Starts flatpark-filter-copy.service once the system Flatpak repo exists.
+# Part of the FlatPark setup (build/zest/10-foundation.sh explains it). Copied
+# unchanged from ublue-os/bluefin #5260 (system_files/shared, read
+# 2026-12-10). Enabled in build/zest/40-flatpaks.sh.
+[Unit]
+Description=Copy FlatPark filter once the system Flatpak repo exists
+
+[Path]
+# Fires at boot if the repo exists, otherwise when flatpak first creates it.
+PathExists=/var/lib/flatpak/repo/config
+
+[Install]
+WantedBy=paths.target

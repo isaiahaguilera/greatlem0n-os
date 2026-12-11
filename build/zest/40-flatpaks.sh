@@ -48,6 +48,13 @@ systemctl disable flatpak-add-fedora-repos.service
 # in system_files/zest because Fedora has none)
 systemctl enable flatpak-preinstall.service
 
+# FlatPark in Bazaar (the remote file is downloaded in
+# build/zest/10-foundation.sh; both units are in system_files/zest, copied
+# from Bluefin): the path unit copies the filter where sandboxed Bazaar can
+# read it, and the timer saves the remote's setup as root after each boot,
+# which Bazaar can't do from its sandbox
+systemctl enable flatpark-filter-copy.path flatpark-metadata-sync.timer
+
 mkdir -p /usr/lib/greatlem0n-os/flatpaks
 cp /ctx/custom/flatpaks/*.preinstall /usr/lib/greatlem0n-os/flatpaks/
 

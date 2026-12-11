@@ -1,0 +1,15 @@
+# Starts flatpark-metadata-sync.service 2 minutes after boot (a timer, so its
+# retries never hold up boot). Part of the FlatPark setup
+# (build/zest/10-foundation.sh explains it). Copied unchanged from ublue-
+# os/bluefin #5260 (system_files/shared, read 2026-12-10). Enabled in
+# build/zest/40-flatpaks.sh.
+[Unit]
+Description=Sync FlatPark remote metadata after boot
+
+[Timer]
+# A timer, not a boot target: a target waits for the oneshot units it wants,
+# so offline the retries would hold boot for minutes.
+OnBootSec=2min
+
+[Install]
+WantedBy=timers.target

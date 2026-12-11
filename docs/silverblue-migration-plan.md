@@ -601,6 +601,10 @@ build per suggestion).
     units.
   - Afterwards: inventory "Flatpark" row becomes Keep (2026-12-10,
     maintainer).
+  **Built 2026-12-10** (local build: all checks pass; in the image flatpak
+  adds FlatPark with the filter, the sync stores `xa.gpg-keys-hash`, 421 apps
+  listed, VS Code and Chrome filtered out). The VM check waits for GitHub's
+  `:zest`.
 
 ## Facts Checked (2026-12-01)
 

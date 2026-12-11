@@ -1,0 +1,24 @@
+# Apps on both FlatPark and Flathub: denied from FlatPark, so they keep coming
+# from Flathub. Read through the Filter= line that build/zest/10-foundation.sh
+# adds to /usr/share/flatpak/remotes.d/flatpark.flatpakrepo, and copied for
+# sandboxed Bazaar by flatpark-filter-copy.service.
+# Copied from projectbluefin/common (system_files/shared/usr/share/flatpak/
+# flatpark.filter, read 2026-12-10), which regenerates it monthly; Bluefin's
+# own copy is older. One wrong line makes flatpak refuse the whole remote,
+# so build/zest/99-checks.sh allows only comments and "deny app/ID/*".
+# Generated monthly by scripts/refresh-featured-apps.py; do not edit.
+deny app/com.calibre_ebook.calibre/*
+deny app/com.google.Chrome/*
+deny app/com.jetbrains.PyCharm-Community/*
+deny app/com.tencent.wemeet/*
+deny app/com.tradingview.tradingview/*
+deny app/com.visualstudio.code/*
+deny app/com.wps.Office/*
+deny app/eu.opencloud.desktop.opencloud/*
+deny app/io.enpass.Enpass/*
+deny app/io.github.hernantz.timezones/*
+deny app/io.github.realgarit.PKHeX-Avalonia/*
+deny app/net.eudic.dict/*
+deny app/org.audacityteam.Audacity/*
+deny app/org.darktable.Darktable/*
+deny app/org.openshot.OpenShot/*

@@ -178,6 +178,49 @@ require_enabled flatpak-add-flathub-repos.service
 require_disabled flatpak-add-fedora-repos.service
 
 ###############################################################################
+# --- FlatPark: a second app store in Bazaar (build/zest/10-foundation.sh, system_files/zest, build/zest/40-flatpaks.sh) ---
+###############################################################################
+# Bluefin's setup (ublue-os/bluefin #5164 and #5260) at Bluefin's paths, so a
+# PC switching from Bluefin keeps its FlatPark remote working (maintainer,
+# 2026-12-10)
+flatpark_repo=/usr/share/flatpak/remotes.d/flatpark.flatpakrepo
+flatpark_filter=/usr/share/flatpak/flatpark.filter
+require_file "$flatpark_repo" "$flatpark_filter" \
+    /usr/lib/systemd/system/flatpark-filter-copy.path \
+    /usr/lib/systemd/system/flatpark-filter-copy.service \
+    /usr/lib/systemd/system/flatpark-metadata-sync.service \
+    /usr/lib/systemd/system/flatpark-metadata-sync.timer
+if [[ -f "$flatpark_repo" ]]; then
+    grep -qx 'Url=https://dl.flatpark.org/' "$flatpark_repo" ||
+        fail "FlatPark remote file doesn't point at dl.flatpark.org"
+    grep -qx "Filter=$flatpark_filter" "$flatpark_repo" ||
+        fail "FlatPark remote file doesn't use $flatpark_filter"
+    # The signing keys must read as OpenPGP keys (the file comes from
+    # FlatPark at build time, with every key FlatPark signs with). gpg gets a
+    # throwaway home folder: the image's /root points to a folder that
+    # doesn't exist until boot
+    gpg_home=$(mktemp -d)
+    grep -q '^pub:' <<<"$(grep '^GPGKey=' "$flatpark_repo" | cut -d= -f2- |
+        base64 -d 2>/dev/null |
+        gpg --homedir "$gpg_home" --show-keys --with-colons 2>/dev/null)" ||
+        fail "FlatPark remote file has no readable signing key"
+    rm -rf "$gpg_home"
+fi
+# flatpak refuses the whole remote if one filter line is wrong, so allow only
+# comments, blank lines and "deny app/ID/*"
+if [[ -f "$flatpark_filter" ]]; then
+    grep -q '^deny app/' "$flatpark_filter" || fail "FlatPark filter denies nothing"
+    if grep -qvE '^(#.*|deny app/[A-Za-z0-9._-]+/\*|)$' "$flatpark_filter"; then
+        fail "FlatPark filter has a line flatpak can't read"
+    fi
+fi
+# The filter copy lets sandboxed Bazaar read the filter; the metadata sync
+# fixes the remote's saved setup as root, which Bazaar can't do from its sandbox
+require_enabled flatpark-filter-copy.path flatpark-metadata-sync.timer
+grep -q -- '--update-metadata' <<<"$(flatpak remote-modify --help 2>/dev/null)" ||
+    fail "flatpak remote-modify has no --update-metadata (flatpark-metadata-sync.service needs it)"
+
+###############################################################################
 # --- Task 4: tools kept from Bluefin ---
 ###############################################################################
 require_pkg distrobox just smartmontools fastfetch

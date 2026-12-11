@@ -94,4 +94,26 @@ curl -fsSL --retry 3 https://dl.flathub.org/repo/flathub.flatpakrepo \
 
 echo "::endgroup::"
 
+###############################################################################
+# FlatPark (a second app store in Bazaar, next to Flathub; decided 2026-12-10)
+###############################################################################
+# Bluefin's setup (ublue-os/bluefin #5164), at Bluefin's path so a PC switching
+# from Bluefin keeps its FlatPark remote working. flatpak adds remotes from
+# /usr/share/flatpak/remotes.d/ on its own. The file comes from FlatPark at
+# build time, so it has every key FlatPark signs with (Bluefin's copy lacks
+# the 2026-11 one), plus Bluefin's line that keeps apps Flathub also has
+# coming from Flathub (the list: system_files/zest/usr/share/flatpak/flatpark.filter).
+# The two services that make it show in sandboxed Bazaar are enabled in
+# build/zest/40-flatpaks.sh.
+echo "::group:: FlatPark"
+
+mkdir -p /usr/share/flatpak/remotes.d/
+curl -fsSL --retry 3 https://dl.flatpark.org/flatpark.flatpakrepo \
+    -o /usr/share/flatpak/remotes.d/flatpark.flatpakrepo
+sed -i -e '/^Filter=/d' \
+    -e '/^\[Flatpak Repo\]/a Filter=/usr/share/flatpak/flatpark.filter' \
+    /usr/share/flatpak/remotes.d/flatpark.flatpakrepo
+
+echo "::endgroup::"
+
 echo "Zest foundation complete!"
