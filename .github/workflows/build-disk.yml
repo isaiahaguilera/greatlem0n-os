@@ -70,12 +70,12 @@ jobs:
             --use-librepo=True \
             ${IMAGE_FULL}
 
+      # bootc-image-builder runs as root, so its output belongs to root.
+      # Hand it to the runner's user so the upload steps below can read it.
+      # (Until 2026-12-12 this used env.UID/env.GID, which were never set,
+      # so it ran `chown -R :` and did nothing.)
       - name: Fix Permissions
-        run: |
-          sudo chown -R ${{ env.UID }}:${{ env.GID }} output/
-        env:
-          UID: ${{ env.UID }}
-          GID: ${{ env.GID }}
+        run: sudo chown -R "$(id -u):$(id -g)" output/
 
       - name: Upload QCOW2 as Artifact
         if: ${{ !inputs.upload-to-s3 }}
@@ -155,12 +155,12 @@ jobs:
             --use-librepo=True \
             ${IMAGE_FULL}
 
+      # bootc-image-builder runs as root, so its output belongs to root.
+      # Hand it to the runner's user so the upload steps below can read it.
+      # (Until 2026-12-12 this used env.UID/env.GID, which were never set,
+      # so it ran `chown -R :` and did nothing.)
       - name: Fix Permissions
-        run: |
-          sudo chown -R ${{ env.UID }}:${{ env.GID }} output/
-        env:
-          UID: ${{ env.UID }}
-          GID: ${{ env.GID }}
+        run: sudo chown -R "$(id -u):$(id -g)" output/
 
       - name: Upload ISO as Artifact
         if: ${{ !inputs.upload-to-s3 }}
