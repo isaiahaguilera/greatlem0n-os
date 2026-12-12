@@ -607,8 +607,9 @@ build per suggestion).
   (GitHub's zest.20261211, sha256:ba7ce17d…, built after Renovate #235):
   the filter was copied to `/var/lib/flatpak/repo/flatpark.filter`, the sync
   ran 2 minutes after boot and stored `xa.gpg-keys-hash`, no failed units,
-  vm-check PASS. Still to do: the maintainer checks Bazaar over RDP (Cursor
-  found, VS Code from Flathub, "Flathub Results Only" hides FlatPark).
+  vm-check PASS. The maintainer checked Bazaar over RDP on 2026-12-12 and it
+  looks good (Cursor found, VS Code from Flathub, "Flathub Results Only"
+  hides FlatPark). FlatPark is done.
 
 ## Facts Checked (2026-12-01)
 
