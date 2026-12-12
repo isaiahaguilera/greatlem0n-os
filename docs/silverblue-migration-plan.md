@@ -397,6 +397,18 @@ AGENTS.md for zest alone: how things work now, with history left in the
 docs. Rough target: under about 400 lines (about 1,100 today, most of it
 describing the Bluefin build).
 
+**Queued for this step (maintainer, 2026-12-12: "queue for later"):** slim the
+VM packages in `build/04-packages.sh` once that file is zest's alone.
+`libvirt-daemon-kvm`, `qemu-kvm` and `git` pull in about 125 packages (70 MB)
+that nothing uses: every libvirt storage driver (GlusterFS, Ceph, iSCSI,
+multipath, which also turn on two iSCSI sockets and add a setuid GlusterFS
+helper), every QEMU audio and display module, and Perl for `git`. Swap them for
+the libvirt QEMU, network and disk-storage drivers, `qemu-kvm-core` plus the
+display parts the VM uses, and `git-core`. Check in the VM that
+`greatlem0n-zest` still starts and is reachable over RDP and SSH before
+switching the host. Not done earlier because the file also builds `:stable`,
+and the host's VM runs on it.
+
 ---
 
 ## Phases
