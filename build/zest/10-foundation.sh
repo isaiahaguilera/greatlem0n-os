@@ -33,6 +33,14 @@ curl -fsSL --retry 3 https://negativo17.org/repos/fedora-multimedia.repo \
 # Higher priority (lower number) than Fedora's default of 99
 sed -i '/^\[fedora-multimedia\]$/a priority=90' /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 
+# sed adds nothing, without an error, if negativo17 renames the section. The
+# build would then quietly take Fedora's versions of some codec packages, so
+# stop it here instead
+if ! grep -qx 'priority=90' /etc/yum.repos.d/negativo17-fedora-multimedia.repo; then
+    echo "negativo17's repo file has no [fedora-multimedia] section; the priority line didn't go in" >&2
+    exit 1
+fi
+
 echo "::endgroup::"
 
 ###############################################################################
