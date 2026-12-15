@@ -371,7 +371,8 @@ changes. A new image name would need its own policy entry.
 - **Never let the new base arrive through an automatic update.** Don't promote
   `:zest` to `:stable` first, or the 4 am update would switch the base
   overnight. Switch on purpose:
-  `sudo bootc switch ghcr.io/isaiahaguilera/greatlem0n-os:zest`.
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/isaiahaguilera/greatlem0n-os:zest`
+  (the flag refuses any image the policy would let through unsigned).
 - **Survives the switch:** everything in `/var` and `/home`: quadlets, the data
   SSD mount, Homebrew, Flatpaks, container databases and the backup setup.
 - **Check afterwards:**
