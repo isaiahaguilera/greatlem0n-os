@@ -388,6 +388,25 @@ changes. A new image name would need its own policy entry.
 
 ### Making it official
 
+**When (maintainer, 2026-12-15):** wait about a week, and don't plan it yet
+either, in case things change. Revisit around 2026-12-22, once all of these hold:
+a week of normal use with no new zest problems, at least one kernel update
+installed and booted, a Sunday passed (the weekly jobs ran), and RDP, backups
+and the 04:00 updates still fine. Then write a short design, then do one
+cleanup round. Keep the Bluefin deployment pinned a couple of weeks after that.
+The wait is for stability, not safety: the pinned Bluefin deployment and the
+`:stable` images kept on GHCR are the fallback, not the repo files.
+
+**Other follow-ups from the switch (2026-12-14/15):**
+- Unpin the Bluefin deployment once confident:
+  `sudo ostree admin pin --unpin <index>` (index 2 on 2026-12-15; check
+  `rpm-ostree status` first).
+- `bootloader-update.service` fails because the firmware lacks the
+  "Microsoft UEFI CA 2023" certificate. It failed on Bluefin too. Don't force
+  it. Updating the firmware's Secure Boot certificates is a separate task.
+- `systemd-remount-fs` also fails, as it already did on Bluefin. Known; not
+  looked into yet.
+
 After running the host on `:zest` happily: `Containerfile.zest` becomes
 `Containerfile`, CI publishes it as `:stable`, and the host switches back to
 `:stable`. Only then remove the Bluefin-specific parts.
@@ -670,3 +689,6 @@ build per suggestion).
 - **AI-assisted management ideas** (later): a PR-based change workflow,
   scheduled health checks (journal, SMART, backups), and Cloudflare tunnel and
   Access settings in Terraform/OpenTofu instead of only in the dashboard.
+  How Bluefin (Dakota) builds AI in, and which parts might fit us, is in
+  [ai-integration-research.md](ai-integration-research.md) (2026-12-15,
+  research only, nothing decided).
