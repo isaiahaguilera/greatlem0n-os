@@ -409,6 +409,14 @@ display parts the VM uses, and `git-core`. Check in the VM that
 switching the host. Not done earlier because the file also builds `:stable`,
 and the host's VM runs on it.
 
+**Also queued for this step (maintainer, 2026-12-14):** remove
+`system_files/shared/usr/lib/bootc/kargs.d/10-sata-max-performance.toml`
+(`ahci.mobile_lpm_policy=1`). It was extra insurance for the Fanxiang S101Q's
+freezes, but the SATA drive is now a Samsung 870 EVO and the Fanxiang is a
+USB one-way mirror, where a SATA power setting doesn't apply. The PC never got
+it anyway (not in `/proc/cmdline`). Keep the NCQ udev rule: the Fanxiang is
+still in use.
+
 ---
 
 ## Phases
