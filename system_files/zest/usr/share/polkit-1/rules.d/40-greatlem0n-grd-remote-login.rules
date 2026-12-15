@@ -1,0 +1,26 @@
+// greatlem0n-os (:zest): let GNOME Remote Login (RDP) start a session again
+//
+// WHAT: GDM 51.2 (Fedora, 2026-12-08) fixed CVE-2026-132858 by asking polkit
+// before CreateRemoteDisplay, the call gnome-remote-desktop uses to start a
+// remote login session. The action
+// org.gnome.displaymanager.displayfactory.manage-user-displays defaults to
+// auth_admin, and nothing in Fedora (gnome-remote-desktop 51.0-2) grants it
+// to the remote desktop service, so every RDP login was refused with "Not
+// authorized for action ...manage-user-displays". Same break on Ubuntu:
+// https://bugs.launchpad.net/bugs/2190901
+// This allows only the gnome-remote-desktop user: a nologin system user that
+// runs nothing but gnome-remote-desktop.service. The greeter and every other
+// user still get Fedora's auth_admin, so the CVE stays closed.
+// (A subject.system_unit check was tried on the PC on 2026-12-14; polkit
+// didn't fill it in for this subject, so it never matched.)
+// REMOVE: once Fedora's gnome-remote-desktop or gdm grants this action
+// itself; build/zest/99-checks.sh fails the build when that happens.
+// INSTALLED: /usr/share/polkit-1/rules.d/ from system_files/zest/ (copied by
+// build/zest/build.sh). Checked by build/zest/99-checks.sh, "Remote access".
+
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.gnome.displaymanager.displayfactory.manage-user-displays" &&
+        subject.user == "gnome-remote-desktop") {
+        return polkit.Result.YES;
+    }
+});

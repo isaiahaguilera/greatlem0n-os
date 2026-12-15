@@ -687,12 +687,14 @@ const sessions = {
     'remote-user': {active: true, local: false, groups: []},
     'local-wheel': {active: true, local: true, groups: ['wheel']},
     'inactive-wheel': {active: false, local: false, groups: ['wheel']},
+    // gnome-remote-desktop.service: a system service, no session
+    'grd-service': {active: false, local: false, groups: [], user: 'gnome-remote-desktop'},
 };
 for (const line of read(ARGV[0]).split('\n')) {
     const [id, kind, expected] = line.trim().split(/\s+/);
     if (!id) continue;
     const s = sessions[kind];
-    const subject = {active: s.active, local: s.local, user: 'someone',
+    const subject = {active: s.active, local: s.local, user: s.user || 'someone',
                      isInGroup: group => s.groups.includes(group)};
     let answer = '-';
     for (const rule of rules) {
@@ -720,6 +722,9 @@ org.freedesktop.login1.suspend remote-wheel auth_admin
 org.freedesktop.login1.hibernate remote-wheel auth_admin
 org.freedesktop.login1.suspend local-wheel -
 org.debian.pcsc-lite.access_card remote-wheel yes
+org.gnome.displaymanager.displayfactory.manage-user-displays grd-service yes
+org.gnome.displaymanager.displayfactory.manage-user-displays remote-wheel -
+org.gnome.displaymanager.displayfactory.manage-user-displays local-wheel -
 TABLE
 if ! answers="$(gjs /tmp/polkit-ask.js /tmp/polkit-table \
     /usr/share/polkit-1/rules.d/40-greatlem0n-*.rules 2>&1)"; then
@@ -728,6 +733,21 @@ elif [[ -n "$answers" ]]; then
     while read -r wrong; do fail "polkit: $wrong"; done <<<"$answers"
 fi
 rm -f /tmp/polkit-ask.js /tmp/polkit-table
+# RDP logins: GDM 51.2 asks polkit before starting a remote session, and only
+# zest's rule lets gnome-remote-desktop through (the table above checks its
+# answers). When a Fedora package grants the action itself, the zest rule is
+# no longer needed: stop here so it gets removed
+require_file /usr/share/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules
+if grep -lF 'org.gnome.displaymanager.displayfactory.manage-user-displays' \
+    /usr/share/polkit-1/rules.d/*.rules 2>/dev/null |
+    grep -vxE '/usr/share/polkit-1/rules.d/(20-gdm|40-greatlem0n-grd-remote-login)\.rules' |
+    grep -q .; then
+    fail "a Fedora polkit rule now grants manage-user-displays; drop 40-greatlem0n-grd-remote-login.rules if it covers gnome-remote-desktop"
+fi
+if grep -F 'manage-user-displays' /usr/share/polkit-1/rules.d/20-gdm.rules 2>/dev/null |
+    grep -q . && grep -qF 'gnome-remote-desktop' /usr/share/polkit-1/rules.d/20-gdm.rules; then
+    fail "GDM's own polkit rule now mentions gnome-remote-desktop; drop 40-greatlem0n-grd-remote-login.rules if it covers RDP logins"
+fi
 # Smart cards for wheel over SSH and RDP (copied from Bluefin); Fedora's own
 # sssd-pcsc.rules stays: zest adds a rule and removes none
 require_file /usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules \
