@@ -418,6 +418,17 @@ USB one-way mirror, where a SATA power setting doesn't apply. The PC never got
 it anyway (not in `/proc/cmdline`). Keep the NCQ udev rule: the Fanxiang is
 still in use.
 
+**Also queued for this step (maintainer, 2026-12-15):** delete `custom/brew/`
+and what exists only for it: `.github/workflows/validate-brewfiles.yml`,
+`build/validate-brewfiles.sh`, the Brewfile hook in `.pre-commit-config.yaml`,
+and its mentions in the `Justfile` and the READMEs. The Brewfiles are install
+lists for Bluefin's tools, copied only by the `:stable` build
+(`build/bluefin/10-bluefin-only.sh`); zest's checks forbid that folder, and
+their command-line tools are Fedora packages in zest (inventory, 2026-12-03).
+Nothing moves to the image: `cosign` stays a personal `brew` install, and VS
+Code extensions belong in VS Code's Settings Sync or the dotfiles. Homebrew
+itself stays in zest as the optional place for personal extras.
+
 ---
 
 ## Phases
