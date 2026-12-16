@@ -1,7 +1,15 @@
 # Design: Make zest Official
 
 **Date:** 2026-12-16. **Status:** approved by the maintainer 2026-12-16 ("fold
-them together, write up the plan").
+them together, write up the plan"). **Amended the same day** after
+[Codex's review](../../2026-12-16-make-zest-official-review.md), at the
+maintainer's request ("give me your take and make adjustments if needed"):
+
+- CI publishes one signed digest and promotes it to every tag.
+- VM package slimming is its own push after the cleanup.
+- Before the PC reboots, its staged digest must equal the one the VM passed.
+
+Details are in the plan's "Changes after review".
 **Plan it belongs to:** [docs/silverblue-migration-plan.md](../../silverblue-migration-plan.md),
 "Making it official".
 
@@ -84,6 +92,15 @@ command stays.
     trigger builds, and the PC warns when its image is over 7 days old.
 - **Tags:** `stable`, `stable.YYYYMMDD` and the bare `YYYYMMDD` (`:stable`'s
   tags today), plus `zest` and `zest.YYYYMMDD` until step 2 is done.
+- **One digest, signed before any tag moves (amended 2026-12-16):**
+  1. Push only `stable.YYYYMMDD`.
+  2. Sign that digest once, and check it with the containers policy.
+  3. Copy that exact manifest to the other tags with `skopeo copy
+     --preserve-digests` (`.github/scripts/promote.sh`, which gets a test).
+  4. Check that every tag has the same digest.
+
+  Today each tag is pushed on its own, so `:zest` and `zest.YYYYMMDD` have
+  the same layers but different manifests (checked on GHCR).
 - **The rest of zest's workflow stays as it is:** signing, chunkah
   rechunking, the size summary, and the build retry.
 - **Drop:** `:stable`'s small "zest command" check step. `99-checks.sh`
@@ -141,8 +158,10 @@ command stays.
 - Checks that exist only to keep zest apart from Bluefin go, such as the
   "`custom/brew` must not be used" guard. Checks that protect the image stay.
 
-**Queued items done in the same round:**
-- **Slim the VM packages** in `build/04-packages.sh`:
+**Queued items:**
+- **Slim the VM packages** in `build/04-packages.sh`. Amended 2026-12-16: this
+  is its own push after the cleanup, because new host packages are first
+  tested for real when the PC reboots. The change:
   - libvirt's QEMU, network and disk-storage drivers instead of the whole of
     `libvirt-daemon-kvm`;
   - `qemu-kvm-core` plus the display parts the VM uses, instead of
@@ -181,7 +200,9 @@ command stays.
   - the VM it runs starts;
   - RDP and SSH work.
 
-  Only then can the PC reboot onto its staged update.
+  Only then can the PC reboot onto its staged update, and only if its staged
+  digest is the one the VM passed (amended 2026-12-16: Renovate can build in
+  between).
 
 ### Step 2: Move the machines to `:stable` (separate, when the maintainer says go)
 
