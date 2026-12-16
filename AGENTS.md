@@ -162,10 +162,12 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   About stays greyed (use `hostnamectl hostname`). Reboot, power off, suspend
   and hibernate always ask; `99-checks.sh` fails if logind adds an action that
   implies them. **GDM 51.2 (2026-12-08, CVE-2026-132858)** asks polkit before
-  an RDP login, and Fedora grants it to nobody, so
-  `40-greatlem0n-grd-remote-login.rules` lets the `gnome-remote-desktop` user
-  do it; `99-checks.sh` fails once Fedora grants it itself (then delete the
-  rule). Remote Login credentials live in a file GNOME Remote Desktop reads at
+  an RDP login. `40-greatlem0n-grd-remote-login.rules` lets the
+  `gnome-remote-desktop` user do it. Fedora's own rule arrived with
+  gnome-remote-desktop 51.1 (2026-12-16) but also requires
+  `subject.system_unit`, which didn't match on the PC on 2026-12-14, so ours
+  stays until an RDP login in the VM works with Fedora's alone (plan Task 6,
+  step 5b); `99-checks.sh` stops the build if any other rule grants it. Remote Login credentials live in a file GNOME Remote Desktop reads at
   start (not the TPM, on purpose): after setting them, restart
   `gnome-remote-desktop`.
 
