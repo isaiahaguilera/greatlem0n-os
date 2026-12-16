@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # =============================================================================
-# rechunk-zest.sh: rechunk one local :zest image with chunkah, or leave it alone
+# rechunk.sh: rechunk one local image with chunkah, or leave it alone
 # =============================================================================
 # What: re-splits a built image into content-based layers (one group per
 #   package, fixed timestamps), so a nightly update downloads only the layers
 #   whose content changed instead of our whole 1.6 GB layer every time.
 #   Follows Aurora's `rechunk` recipe: inspect -> chunkah -> pull -> retag.
 # Where: runs on the GitHub runner, called by the "Rechunk with chunkah" step
-#   in .github/workflows/build-zest.yml. Also runnable on the PC for testing.
+#   in .github/workflows/build.yml. Also runnable on the PC for testing.
 #   Not installed in the image.
 # Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md (part A)
 #
-# Usage: rechunk-zest.sh IMAGE CHUNKAH_IMAGE WORKDIR
-#   IMAGE          local image reference, e.g. greatlem0n-os:zest
+# Usage: rechunk.sh IMAGE CHUNKAH_IMAGE WORKDIR
+#   IMAGE          local image reference, e.g. greatlem0n-os:stable
 #   CHUNKAH_IMAGE  pinned chunkah image (quay.io/coreos/chunkah:vX@sha256:...)
 #   WORKDIR        folder with room for chunkah's OCI output (~5 GB)
 #

@@ -28,7 +28,7 @@
     },
     {
       customType: 'regex',
-      description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (3-day wait, see packageRules)',
+      description: 'GitHub release downloads in build scripts: version and sha256 updated together (3-day wait, see packageRules)',
       managerFilePatterns: [
         '/^build/.+\\.sh$/',
       ],
@@ -39,9 +39,9 @@
     },
     {
       customType: 'regex',
-      description: 'chunkah image pin in build-zest.yml (tag and digest), used by .github/scripts/rechunk-zest.sh (CI chunk 4, 2026-12-09)',
+      description: 'chunkah image pin in build.yml (tag and digest), used by .github/scripts/rechunk.sh (CI chunk 4, 2026-12-09)',
       managerFilePatterns: [
-        '/^\\.github/workflows/build-zest\\.yml$/',
+        '/^\\.github/workflows/build\\.yml$/',
       ],
       matchStrings: [
         'CHUNKAH_IMAGE: "(?<depName>[^:"]+):(?<currentValue>[^@"]+)@(?<currentDigest>sha256:[a-f0-9]+)"',
@@ -68,7 +68,7 @@
       ],
     },
     {
-      description: 'Wait 3 days after a release of the GitHub release downloads in zest build scripts (Nerd Fonts, starship) (2026-12-09)',
+      description: 'Wait 3 days after a release of the GitHub release downloads in build scripts (Nerd Fonts, starship) (2026-12-09)',
       matchDatasources: [
         'github-release-attachments',
       ],

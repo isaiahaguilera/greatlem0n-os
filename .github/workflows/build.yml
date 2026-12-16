@@ -1,11 +1,35 @@
 ---
-name: Build Stable Image
+# Builds, signs and publishes greatlem0n-os (Containerfile: our own image on
+# Fedora Silverblue) as ghcr.io/isaiahaguilera/greatlem0n-os:stable, plus
+# :zest during the move from the :zest tag (until Task 8 of
+# docs/superpowers/plans/2026-12-16-make-zest-official.md).
+# This was the zest workflow; it replaced the Bluefin-based build on 2026-12-16.
+#
+# A red run moves no release tag: they stay on the last good build.
+#
+# Rechunked with chunkah before it's pushed, so updates download only what
+# changed; if chunkah fails, the plain image is published instead.
+# Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
+#
+# No schedule. GitHub runs schedules hours late, which races Fedora deleting
+# old base digests; builds come from Renovate's Fedora update to
+# Containerfile, other repo changes, or by hand. The PC warns when its image
+# is over 7 days old (/usr/libexec/greatlem0n-update-check).
+#
+# Publishing (main only), so no release tag ever points at an unsigned image
+# and every release tag has one digest:
+#   push to the fixed staging tag :candidate -> sign that digest once ->
+#   check it with the containers policy -> promote.sh copies that exact
+#   manifest to RELEASE_TAGS -> check every tag has the digest.
+# Design: docs/superpowers/specs/2026-12-16-make-zest-official-design.md
+name: Build Image
 on:
+  # Every PR runs this job: "Build and push image" is the branch's required
+  # check, so a paths filter would leave PRs that skip it waiting forever
+  # (Renovate's auto-merge too)
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '05 10 * * *'  # 10:05am UTC everyday
   push:
     branches:
       - main
@@ -20,29 +44,34 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE_DESC: "My Customized Universal Blue Image"
+  IMAGE_DESC: "greatlem0n-os on Fedora Silverblue"
   IMAGE_KEYWORDS: "bootc,ublue,universal-blue"
   IMAGE_LOGO_URL: "https://avatars.githubusercontent.com/u/120078124?s=200&v=4"  # Put your own image here for a fancy profile on https://artifacthub.io/!
   IMAGE_NAME: "${{ github.event.repository.name }}"  # output image name, usually same as repo name
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
-  DEFAULT_TAG: "stable"
+  DEFAULT_TAG: "stable"  # local tag of the build; release tags are RELEASE_TAGS below
+  # chunkah, called directly by .github/scripts/rechunk.sh;
+  # Renovate keeps the digest current (customManagers in renovate.json5)
+  # renovate: datasource=docker
+  CHUNKAH_IMAGE: "quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523"
 
 # Only PR runs are cancelled by a newer push. On main, a cancelled run could
-# stop between "Push" and "Sign" and leave :stable unsigned, so main runs
-# queue instead (the newest waiting one runs next). Same rule as build-zest.yml.
+# stop partway through publishing, so main runs queue instead (the newest
+# waiting one runs next).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_push:
+    # This name is the branch ruleset's required check: keep it exactly
     name: Build and push image
     runs-on: ubuntu-26.04
 
     permissions:
       contents: read
       packages: write
-      id-token: write
+      # no id-token: signing uses our key, not GitHub's OIDC
 
     steps:
       - name: Prepare environment
@@ -55,46 +84,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
-      # - name: Maximize build space
-      #   uses: ublue-os/remove-unwanted-software@517622d6452028f266b7ba4cc9a123b5f58a6b53 # v7
-      #   with:
-      #     remove-codeql: true
+      # No "Mount BTRFS for podman storage" step: ubuntu-26.04 runners have no
+      # /mnt disk, so it only logged "Skipping" (and the builds are rootless,
+      # so /var/lib/containers wasn't used anyway). The root disk had 77 GB
+      # free after the build and rechunking (2026-12-10).
 
-      - name: Mount BTRFS for podman storage
-        id: container-storage-action
-        uses: ublue-os/container-storage-action@dc1f4c8f17b672069e921f001132f7cf98a423a6 # main
-
-        # Fallback to the remove-unwanted-software-action if github doesn't allocate enough space
-        # See: https://github.com/ublue-os/container-storage-action/pull/11
-        continue-on-error: true 
-        with:
-          target-dir: /var/lib/containers
-          mount-opts: compress-force=zstd:2
-
+      # One UTC date per run, used for every dated tag and the version label,
+      # so a run that crosses midnight can't mix two dates. RELEASE_TAGS is
+      # the one list promotion and the final digest check both use; drop
+      # "zest zest.$DATE" from it at Task 8 of the 2026-12-16 plan.
       - name: Get current date
         id: date
         run: |
-          # This generates a timestamp like what is defined on the ArtifactHub documentation
-          # E.G: 2022-02-08T15:38:15Z'
+          # ArtifactHub's timestamp format, e.g. 2022-02-08T15:38:15Z
           # https://artifacthub.io/docs/topics/repositories/container-images/
-          # https://linux.die.net/man/1/date
           echo "date=$(date -u +%Y\-%m\-%d\T%H\:%M\:%S\Z)" >> $GITHUB_OUTPUT
+          day="$(date -u +%Y%m%d)"
+          echo "day=${day}" >> $GITHUB_OUTPUT
+          echo "DATE=${day}" >> ${GITHUB_ENV}
+          echo "RELEASE_TAGS=stable stable.${day} ${day} zest zest.${day}" >> ${GITHUB_ENV}
 
-      # Image metadata for https://artifacthub.io/ - This is optional but is highly recommended so we all can get a index of all the custom images
-      # The metadata by itself is not going to do anything, you choose if you want your image to be on ArtifactHub or not.
+      # Image labels for https://artifacthub.io/ (the tags are set by the
+      # publishing steps below, not here)
       - name: Image Metadata
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         id: metadata
         with:
-          # This generates all the tags for your image, you can add custom tags here too!
-          # Default tags are "$DEFAULT_TAG" and "$DEFAULT_TAG.$date".
-          tags: |
-            type=raw,value=${{ env.DEFAULT_TAG }}
-            type=raw,value=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
-            type=raw,value={{date 'YYYYMMDD'}}
-            type=sha,enable=${{ github.event_name == 'pull_request' }}
-            type=ref,event=pr
           labels: |
             io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
             org.opencontainers.image.created=${{ steps.date.outputs.date }}
@@ -104,86 +119,53 @@ jobs:
             org.opencontainers.image.title=${{ env.IMAGE_NAME }}
             org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
             org.opencontainers.image.vendor=${{ github.repository_owner }}
-            org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
+            org.opencontainers.image.version=stable.${{ steps.date.outputs.day }}
             io.artifacthub.package.deprecated=false
             io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
             io.artifacthub.package.license=Apache-2.0
             io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
             io.artifacthub.package.prerelease=false
             containers.bootc=1
-          sep-tags: " "
           sep-annotations: " "
 
+      # buildah in a shell loop instead of redhat-actions/buildah-build, so a
+      # build that fails because an outside package site is down (negativo17,
+      # vendor repos) gets 3 tries, 5 minutes apart. An action can't be
+      # wrapped in a retry, and this adds no action to the job that holds the
+      # signing key. No --layers: everything after FROM is one layer.
       - name: Build Image
         id: build_image
-        uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3
-        with:
-          containerfiles: |
-            ./Containerfile
-          # Postfix image name with -custom to make it a little more descriptive
-          # Syntax: https://docs.github.com/en/actions/learn-github-actions/expressions#format
-          image: ${{ env.IMAGE_NAME }}
-          tags: ${{ env.DEFAULT_TAG }}
-          labels: ${{ steps.metadata.outputs.labels }}
-          oci: false
-
-      # Sanity check: the image's `zest` command (an executable justfile, see
-      # build/02-system-config.sh) parses, and the Flatpak list is in /etc.
-      # :stable's small counterpart to zest's build/99-checks.sh. Runs on
-      # PRs too, so it is part of the required "Build and push image" check.
-      - name: Sanity check
         env:
-          IMAGE: ${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
+          LABELS: ${{ steps.metadata.outputs.labels }}
         run: |
-          podman run --rm "$IMAGE" bash -c 'just --justfile /usr/bin/zest --summary >/dev/null && test -f /etc/flatpak/preinstall.d/default.preinstall'
-
-      # Rechunk (OPTIONAL): Rechunker optimizes container image layers for better resumability and fixes some distribution errors.
-      # It doesn't make downloads faster but provides more reliable image distribution.
-      # To enable rechunking:
-      #   1. Uncomment the "Run Rechunker" step below
-      #   2. Uncomment the "Load in podman and tag" step below
-      #   3. Comment out or remove the "Tag for registry" step that follows this section
-      # Documentation: https://github.com/hhd-dev/rechunk
-      
-      # - name: Run Rechunker
-      #   id: rechunk
-      #   uses: hhd-dev/rechunk@5fbe1d3a639615d2548d83bc888360de6267b1a2 # v1.2.4
-      #   with:
-      #     rechunk: 'ghcr.io/hhd-dev/rechunk:v1.2.4'
-      #     ref: "${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     prev-ref: "${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     version: "${{ env.DEFAULT_TAG }}"
-      #     labels: |
-      #       io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
-      #       org.opencontainers.image.created=${{ steps.date.outputs.date }}
-      #       org.opencontainers.image.description=${{ env.IMAGE_DESC }}
-      #       org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
-      #       org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile
-      #       org.opencontainers.image.title=${{ env.IMAGE_NAME }}
-      #       org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
-      #       org.opencontainers.image.vendor=${{ github.repository_owner }}
-      #       org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
-      #       io.artifacthub.package.deprecated=false
-      #       io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
-      #       io.artifacthub.package.license=Apache-2.0
-      #       io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
-      #       io.artifacthub.package.prerelease=false
-      #       containers.bootc=1
-
-      # - name: Load in podman and tag
-      #   run: |
-      #     IMAGE=$(podman pull ${{ steps.rechunk.outputs.ref }})
-      #     sudo rm -rf ${{ steps.rechunk.outputs.output }}
-      #     for tag in ${{ steps.metadata.outputs.tags }}; do
-      #       podman tag $IMAGE ${{ env.IMAGE_NAME }}:$tag
-      #     done
-
-      # Tag for registry (remove this step if using rechunker above)
-      - name: Tag for registry
-        run: |
-          for tag in ${{ steps.metadata.outputs.tags }}; do
-            podman tag ${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }} ${{ env.IMAGE_NAME }}:$tag
+          label_args=()
+          while IFS= read -r label; do
+            [[ -n "$label" ]] && label_args+=(--label "$label")
+          done <<< "$LABELS"
+          for try in 1 2 3; do
+            buildah bud -f ./Containerfile "${label_args[@]}" --format docker \
+              --tls-verify=true -t "${IMAGE_NAME}:${DEFAULT_TAG}" . && exit 0 || rc=$?
+            echo "::warning::Build try ${try} of 3 failed (exit ${rc})"
+            if (( try < 3 )); then sleep 300; fi
           done
+          exit "$rc"
+
+      # No separate sanity check: the image checks itself while building
+      # (build/99-checks.sh)
+
+      # Rechunks the built image with chunkah (content-based layers, one
+      # group per package), so a nightly update downloads only what changed.
+      # The script keeps the plain image and prints a ::warning:: if anything
+      # fails, so this step never stops the build. Runs on PRs too, so a PR
+      # shows whether chunkah still works. The OCI output goes to
+      # RUNNER_TEMP, on the same disk as podman's storage.
+      # Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
+      - name: Rechunk with chunkah
+        id: rechunk
+        run: |
+          bash .github/scripts/rechunk.sh "${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "${CHUNKAH_IMAGE}" "${RUNNER_TEMP}/chunkah" | tee "${RUNNER_TEMP}/rechunk.log"
+          tail -1 "${RUNNER_TEMP}/rechunk.log" >> "$GITHUB_OUTPUT"
 
       # SBOM (OPTIONAL): Software Bill of Materials generation using Syft
       # Creates a detailed inventory of all software components in the image for supply chain security.
@@ -192,7 +174,7 @@ jobs:
       #   2. Uncomment the "Generate SBOM" step below
       #   3. If using image signing, also uncomment the "Add SBOM Attestation" step further down
       # Documentation: https://github.com/anchore/syft
-      
+
       # - name: Setup Syft
       #   id: setup-syft
       #   uses: anchore/sbom-action/download-syft@8e94d75ddd33f69f691467e42275782e4bfefe84 # v0.20.9
@@ -211,8 +193,17 @@ jobs:
       #     $SYFT_CMD ${IMAGE}:${DEFAULT_TAG} -o spdx-json=${OUTPUT_PATH}
       #     echo "OUTPUT_PATH=${OUTPUT_PATH}" >> $GITHUB_OUTPUT
 
-      # These `if` statements are so that pull requests for your custom images do not make it publish any packages under your name without you knowing
-      # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work
+      # Everything below publishes, so it runs only on the default branch,
+      # never for a pull request (a PR must not publish under your name).
+      #
+      # If a run fails partway:
+      #   - before "Promote": only :candidate moved, and nothing follows it;
+      #   - during "Promote": every tag already moved has the signed digest.
+      # Running the workflow again finishes the job. A failed run can leave
+      # one extra version tagged only :candidate; clean.yml removes it later.
+
+      # cosign reads the docker login below; podman and skopeo read the
+      # podman login in the push step
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -221,47 +212,66 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push To GHCR
-        uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3
+      # Saves the manifest of the :stable about to be replaced, for the build
+      # summary below. On the first run after 2026-12-16 :stable is still the
+      # old Bluefin image, so every layer shows as new; that's expected.
+      - name: Read previous manifest
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        id: push
-        env:
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_PASSWORD: ${{ github.token }}
-        with:
-          registry: ${{ env.IMAGE_REGISTRY }}
-          image: ${{ env.IMAGE_NAME }}
-          tags: ${{ steps.metadata.outputs.tags }}
-          username: ${{ env.REGISTRY_USER }}
-          password: ${{ env.REGISTRY_PASSWORD }}
+        run: |
+          if ! skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:stable" \
+              > "${RUNNER_TEMP}/previous-manifest.json"; then
+            echo '{"first": true, "layers": []}' > "${RUNNER_TEMP}/previous-manifest.json"
+            echo "No previous ${IMAGE_NAME}:stable to compare with (first build)"
+          fi
 
-      # Image Signing with Cosign
+      # Pushes only the fixed staging tag :candidate (nothing follows it) and
+      # keeps the digest podman pushed: that digest, not a tag, is what gets
+      # signed, checked and promoted.
+      - name: Push candidate
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          echo "$REGISTRY_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMAGE_FULL="${IMAGE_REGISTRY}/${IMAGE_NAME}"
+          podman push --digestfile "${RUNNER_TEMP}/candidate-digest" \
+            "${IMAGE_NAME}:${DEFAULT_TAG}" "docker://${IMAGE_FULL}:candidate"
+          digest="$(cat "${RUNNER_TEMP}/candidate-digest")"
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::podman push wrote no usable digest ('${digest}')"
+            exit 1
+          fi
+          echo "CANDIDATE_DIGEST=${digest}" >> "$GITHUB_ENV"
+          echo "IMAGE_FULL=${IMAGE_FULL}" >> "$GITHUB_ENV"
+          echo "Pushed ${IMAGE_FULL}:candidate as ${digest}"
+
+      # Image Signing with Cosign (v2: v3's signature format breaks the
+      # policy.json check machines run; see AGENTS.md "Cosign")
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           cosign-release: 'v2.6.6'
 
+      # Signs the candidate digest once; the signature belongs to the digest,
+      # so it covers every tag promoted to it
       - name: Sign container image
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         run: |
-          IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
-          for tag in ${{ steps.metadata.outputs.tags }}; do
-            cosign sign -y --key env://COSIGN_PRIVATE_KEY $IMAGE_FULL:$tag
-          done
+          cosign sign -y --key env://COSIGN_PRIVATE_KEY "${IMAGE_FULL}@${CANDIDATE_DIGEST}"
         env:
-          TAGS: ${{ steps.push.outputs.digest }}
           COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
 
-      # Verify the pushed image the way bootc on installed machines does (policy.json
-      # sigstoreSigned + keyPath). `cosign verify` is not enough: it accepts cosign v3
-      # bundles that containers-image cannot read. Streams to /dev/null to save disk;
-      # --remove-signatures only skips writing signatures there, verification still runs.
+      # Checks the signed digest the way bootc on installed machines does
+      # (policy.json sigstoreSigned + keyPath, signedIdentity matchRepository,
+      # so the answer holds for every tag in the repo). `cosign verify` is not
+      # enough: it accepts cosign v3 bundles that containers-image cannot
+      # read. Streams to /dev/null to save disk; --remove-signatures only skips
+      # writing signatures there, verification still runs.
       - name: Verify signature with containers policy
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         run: |
-          IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
           POLICY="$(mktemp)"
           jq -n --arg image "$IMAGE_FULL" \
              --arg keypath "$PWD/system_files/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
@@ -273,7 +283,58 @@ jobs:
           skopeo --version
           skopeo copy --quiet --remove-signatures --policy "$POLICY" \
             --registries.d system_files/etc/containers/registries.d \
-            "docker://${IMAGE_FULL}@${DIGEST}" docker-archive:/dev/null
-          echo "Signature accepted by containers policy for ${IMAGE_FULL}@${DIGEST}"
+            "docker://${IMAGE_FULL}@${CANDIDATE_DIGEST}" docker-archive:/dev/null
+          echo "Signature accepted by containers policy for ${IMAGE_FULL}@${CANDIDATE_DIGEST}"
+
+      # Points every release tag at the checked digest (manifest copied
+      # unchanged; see .github/scripts/promote.sh)
+      - name: Promote to release tags
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          # RELEASE_TAGS is a space-separated list: left unquoted on purpose
+          bash .github/scripts/promote.sh "$IMAGE_FULL" "$CANDIDATE_DIGEST" $RELEASE_TAGS
+
+      # promote.sh already checks this; checked again here, outside the
+      # script, so a change to the script can't quietly skip it
+      - name: Verify all tags
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          for tag in $RELEASE_TAGS; do
+            got="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE_FULL}:${tag}")"
+            if [[ "$got" != "$CANDIDATE_DIGEST" ]]; then
+              echo "::error::${IMAGE_FULL}:${tag} has ${got}, expected ${CANDIDATE_DIGEST}"
+              exit 1
+            fi
+            echo "${tag}: ${got}"
+          done
+
+      # A summary on the run's page. "New since the previous :stable" is what
+      # a machine downloads for this update: the compressed size of the layers
+      # whose digest wasn't in the previous :stable (bootc fetches only layers
+      # it doesn't have). Main branch only: a PR build pushes nothing. MB and
+      # GB are 10^6 and 10^9 bytes, rounded down.
+      - name: Build summary
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
-          DIGEST: ${{ steps.push.outputs.digest }}
+          RECHUNKED: ${{ steps.rechunk.outputs.rechunked }}
+        run: |
+          skopeo inspect --raw "docker://${IMAGE_FULL}@${CANDIDATE_DIGEST}" > "${RUNNER_TEMP}/manifest.json"
+          unpacked="$(podman image inspect "${IMAGE_NAME}:${DEFAULT_TAG}" --format '{{.Size}}')"
+          jq -r --slurpfile prev "${RUNNER_TEMP}/previous-manifest.json" --argjson unpacked "$unpacked" \
+             --arg rechunked "$RECHUNKED" --arg commit "$GITHUB_SHA" --arg day "$DATE" \
+             --arg digest "$CANDIDATE_DIGEST" --arg tags "$RELEASE_TAGS" '
+            def gb: . / 1e8 | floor / 10 | tostring | if test("[.]") then . else . + ".0" end;
+            ($prev[0].layers | map(.digest)) as $old
+            | [.layers[] | select(.digest as $d | $old | index($d) | not)] as $new
+            | "## Image build", "", "| | |", "|---|---|",
+              "| Commit | \($commit) |",
+              "| Date (UTC) | \($day) |",
+              "| stable digest | \($digest) |",
+              "| Tags | \($tags) |",
+              "| Rechunked | \(if $rechunked == "yes" then "yes" else "no (chunkah failed: plain image published)" end) |",
+              "| Unpacked size | \($unpacked | gb) GB |",
+              "| Layers | \(.layers | length) |",
+              "| Compressed size | \([.layers[].size] | add | gb) GB |",
+              "| New since the previous :stable | \(if $prev[0].first then "no previous :stable (first build)"
+                 else "\([$new[].size] | add // 0 | . / 1e6 | floor) MB (\($new | length) of \(.layers | length) layers)" end) |"
+          ' "${RUNNER_TEMP}/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"

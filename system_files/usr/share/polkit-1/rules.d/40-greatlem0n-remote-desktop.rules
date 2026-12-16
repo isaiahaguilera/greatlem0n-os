@@ -4,8 +4,8 @@
 // because it can't tell the person is at the machine. These rules decide, for
 // `wheel` users in an active remote session, which actions need no password,
 // which ask once and remember it a few minutes, and which ask every time.
-// Replaces the old 90-remote-desktop-permissions.rules (git show
-// 26804d6:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules).
+// Replaces the old 90-remote-desktop-permissions.rules, from the Bluefin build:
+// git show 26804d6:system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules
 //
 // RULES (docs/bluefin-inventory.md, "RDP rules: the plan and the path back"):
 // - Every wheel rule requires an active, remote session (`subject.active`,

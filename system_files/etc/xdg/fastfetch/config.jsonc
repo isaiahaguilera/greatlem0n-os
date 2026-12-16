@@ -4,11 +4,12 @@
 // when the user has no ~/.config/fastfetch/config.jsonc (a user's own config
 // wins). One file: no wrapper script, settings file or shell hook.
 //
-// The maintainer's own styling from the Bluefin-based image
-// (system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc, generated
-// from it so the Nerd Font icons in the keys carry over): the separator,
+// The maintainer's own styling from the Bluefin-based image: the separator,
 // yellow labels, a green separator, the coloured title, an icon and label per
-// line, and the grouping. Changed for zest (maintainer, 2026-12-05):
+// line, and the grouping. Generated from that image's file, so the Nerd Font
+// icons in the keys carry over (the file was deleted 2026-12-16; see it with
+// git show 3bd728c^:system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc).
+// Changed for zest (maintainer, 2026-12-05):
 // Fedora's logo instead of the shuffled lemon logos (inventory section 10),
 // recoloured green and yellow (2026-12-06), green labels and yellow
 // separators (swapped, 2026-12-07),
