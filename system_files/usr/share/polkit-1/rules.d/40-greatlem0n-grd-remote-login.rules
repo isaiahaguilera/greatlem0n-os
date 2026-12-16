@@ -13,8 +13,14 @@
 // user still get Fedora's auth_admin, so the CVE stays closed.
 // (A subject.system_unit check was tried on the PC on 2026-12-14; polkit
 // didn't fill it in for this subject, so it never matched.)
-// REMOVE: once Fedora's gnome-remote-desktop or gdm grants this action
-// itself; build/99-checks.sh fails the build when that happens.
+// FEDORA'S FIX (gnome-remote-desktop 51.1, 2026-12-16):
+// /usr/share/polkit-1/rules.d/20-gnome-remote-desktop.rules grants the same
+// action, but also requires subject.system_unit == gnome-remote-desktop.service,
+// the condition that didn't match here. Kept until an RDP login works with
+// Fedora's rule alone (test in the VM: an empty file with this name in
+// /etc/polkit-1/rules.d/ turns this one off), then delete it
+// (maintainer, 2026-12-16). build/99-checks.sh stops the build if any other
+// rule starts granting the action.
 // INSTALLED: /usr/share/polkit-1/rules.d/ from system_files/ (copied by
 // build/build.sh). Checked by build/99-checks.sh, "Remote access".
 

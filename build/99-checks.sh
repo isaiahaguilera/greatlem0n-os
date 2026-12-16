@@ -724,16 +724,22 @@ elif [[ -n "$answers" ]]; then
     while read -r wrong; do fail "polkit: $wrong"; done <<<"$answers"
 fi
 rm -f /tmp/polkit-ask.js /tmp/polkit-table
-# RDP logins: GDM 51.2 asks polkit before starting a remote session, and only
-# zest's rule lets gnome-remote-desktop through (the table above checks its
-# answers). When a Fedora package grants the action itself, the zest rule is
-# no longer needed: stop here so it gets removed
+# RDP logins: GDM 51.2 asks polkit before starting a remote session, and our
+# rule lets gnome-remote-desktop through (the table above checks its answers).
+# Fedora's own fix arrived with gnome-remote-desktop 51.1 (2026-12-16):
+# 20-gnome-remote-desktop.rules grants the same action, but only when
+# subject.system_unit is gnome-remote-desktop.service. On 2026-12-14 polkit
+# didn't fill in system_unit for this subject on the PC (tested with pkcheck),
+# so ours stays until an RDP login works with Fedora's rule alone: in the VM,
+# an empty /etc/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules turns
+# ours off for the test (maintainer, 2026-12-16). Fedora's rule is expected
+# here; any other rule granting the action stops the build so it's looked at.
 require_file /usr/share/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules
 if grep -lF 'org.gnome.displaymanager.displayfactory.manage-user-displays' \
     /usr/share/polkit-1/rules.d/*.rules 2>/dev/null |
-    grep -vxE '/usr/share/polkit-1/rules.d/(20-gdm|40-greatlem0n-grd-remote-login)\.rules' |
+    grep -vxE '/usr/share/polkit-1/rules.d/(20-gdm|20-gnome-remote-desktop|40-greatlem0n-grd-remote-login)\.rules' |
     grep -q .; then
-    fail "a Fedora polkit rule now grants manage-user-displays; drop 40-greatlem0n-grd-remote-login.rules if it covers gnome-remote-desktop"
+    fail "another polkit rule now grants manage-user-displays; see whether 40-greatlem0n-grd-remote-login.rules is still needed"
 fi
 if grep -F 'manage-user-displays' /usr/share/polkit-1/rules.d/20-gdm.rules 2>/dev/null |
     grep -q . && grep -qF 'gnome-remote-desktop' /usr/share/polkit-1/rules.d/20-gdm.rules; then
