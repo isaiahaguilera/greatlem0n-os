@@ -130,7 +130,13 @@ git grep -nE 'build/zest|system_files/(zest|shared|bluefin)|zest-only|Containerf
   -- . ':!docs' ':!iso/*.local.toml'
 ```
 
-When step 1 is done, this prints nothing.
+When step 1 is done, this prints nothing once lines citing upstream repos
+are filtered out (`| grep -vE 'ublue-|os/bluefin|projectbluefin'`).
+
+Ruling (Task 2, 2026-12-16): files copied from Bluefin or projectbluefin/common
+cite the upstream path, such as `ublue-os/bluefin (system_files/shared/usr/…`.
+Those name the other repo's layout, not ours, so they stay, and the check
+skips them.
 
 ---
 
