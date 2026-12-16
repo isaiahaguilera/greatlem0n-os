@@ -2,7 +2,9 @@
 
 **Status:** research only (2026-12-15, at the maintainer's request). Nothing
 here is decided or built. The ideas at the end are proposals for the
-maintainer to pick from later.
+maintainer to pick from later. **Parked (maintainer, 2026-12-15):** keep them
+as ideas until the "make it official" cleanup is done; pick them up after
+that, not before.
 
 **Sources (checked 2026-12-15):** `projectbluefin/dakota` (f0908bd),
 `projectbluefin/common` (8003e1c), `projectbluefin/chairlift` (a08a07a),

@@ -691,4 +691,5 @@ build per suggestion).
   Access settings in Terraform/OpenTofu instead of only in the dashboard.
   How Bluefin (Dakota) builds AI in, and which parts might fit us, is in
   [ai-integration-research.md](ai-integration-research.md) (2026-12-15,
-  research only, nothing decided).
+  research only, nothing decided). Parked until the "make it official" cleanup
+  is done (maintainer, 2026-12-15).
