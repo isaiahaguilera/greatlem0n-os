@@ -774,6 +774,16 @@ test passes:
    ("Not authorized … manage-user-displays" in `journalctl -u gdm`): ours
    stays. Record the result in the plan and AGENTS.md.
 
+**Result (2026-12-16, VM on `stable.20261216`, `sha256:c2e04c53…`):** passed.
+Remote Login was turned on in the VM for the test (it had never been on in
+the VM's logged boots). A baseline RDP login worked with both rules. With our
+rule overridden (22:29 UTC), `pkcheck` for the gnome-remote-desktop process
+answered yes, and the maintainer's RDP login at 22:30 worked: no "Not
+authorized" from GDM or polkit. The override was removed afterwards. So on
+this image polkit does fill in `subject.system_unit`, unlike the PC's
+pkcheck test on 2026-12-14 (an older image). Removing our rule is a later
+small change, on the maintainer's go.
+
 - [ ] **Step 6: Before the PC reboots**
 
 Compare the PC's staged digest (`sudo bootc status --format=json`,

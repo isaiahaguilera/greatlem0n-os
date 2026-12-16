@@ -165,9 +165,10 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   an RDP login. `40-greatlem0n-grd-remote-login.rules` lets the
   `gnome-remote-desktop` user do it. Fedora's own rule arrived with
   gnome-remote-desktop 51.1 (2026-12-16) but also requires
-  `subject.system_unit`, which didn't match on the PC on 2026-12-14, so ours
-  stays until an RDP login in the VM works with Fedora's alone (plan Task 6,
-  step 5b); `99-checks.sh` stops the build if any other rule grants it. Remote Login credentials live in a file GNOME Remote Desktop reads at
+  `subject.system_unit`, which didn't match on the PC on 2026-12-14. Tested
+  in the VM 2026-12-16: an RDP login works with Fedora's rule alone (plan
+  Task 6, step 5b), so ours can go in a small change on the maintainer's go;
+  `99-checks.sh` stops the build if any other rule grants it. Remote Login credentials live in a file GNOME Remote Desktop reads at
   start (not the TPM, on purpose): after setting them, restart
   `gnome-remote-desktop`.
 
