@@ -1,0 +1,23 @@
+# Update the system-wide Flatpak apps and runtimes.
+#
+# zest's replacement for Bluefin's uupd (inventory section 2). Skipped on
+# battery. Installed as /usr/lib/systemd/system/greatlem0n-update-flatpak.service,
+# run by greatlem0n-update-flatpak.timer (enabled in build/60-services.sh).
+# Run it now with `zest update` (custom/zest/updates.just).
+[Unit]
+Description=Update system Flatpaks
+Documentation=man:flatpak-update(1)
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+# Skipped while `zest toggle-updates` has updates off (the marker also covers
+# an update timer that a later image adds)
+ConditionPathExists=!/etc/greatlem0n-os/updates-off
+
+[Service]
+Type=oneshot
+# A oneshot has no start timeout by default: without one, an update stuck on
+# the network would stay "activating", and every later run would find it
+# still running until a reboot (review, 2026-12-10)
+TimeoutStartSec=2h
+ExecStart=/usr/bin/flatpak update --system --noninteractive -y

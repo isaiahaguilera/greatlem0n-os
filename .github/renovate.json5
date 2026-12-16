@@ -30,7 +30,7 @@
       customType: 'regex',
       description: 'GitHub release downloads in zest build scripts: version and sha256 updated together (3-day wait, see packageRules)',
       managerFilePatterns: [
-        '/^build/zest/.+\\.sh$/',
+        '/^build/.+\\.sh$/',
       ],
       matchStrings: [
         '# renovate: datasource=github-release-attachments depName=(?<depName>\\S+)\\n[A-Z0-9_]+_VERSION=(?<currentValue>\\S+)\\n[A-Z0-9_]+_SHA256=(?<currentDigest>[a-f0-9]{64})',
@@ -61,7 +61,6 @@
       ],
       matchFileNames: [
         'Containerfile',
-        'Containerfile.zest',
       ],
       labels: [
         'renovate',

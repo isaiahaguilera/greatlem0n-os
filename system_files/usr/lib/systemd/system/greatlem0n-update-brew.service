@@ -1,0 +1,36 @@
+# Update Homebrew and upgrade its formulae.
+#
+# zest's replacement for ublue-os/brew's brew-update and brew-upgrade timers
+# (left out of Containerfile) and uupd's Homebrew step (inventory
+# sections 2 and 6). Skipped on battery and when Homebrew isn't set up.
+# Installed as /usr/lib/systemd/system/greatlem0n-update-brew.service, run by
+# greatlem0n-update-brew.timer (enabled in build/60-services.sh).
+# Run it now with `zest update` (custom/zest/updates.just).
+[Unit]
+Description=Update Homebrew
+Documentation=https://docs.brew.sh/Manpage
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+# Skipped while `zest toggle-updates` has updates off (the marker also covers
+# an update timer that a later image adds)
+ConditionPathExists=!/etc/greatlem0n-os/updates-off
+ConditionPathIsSymbolicLink=/home/linuxbrew/.linuxbrew/bin/brew
+
+[Service]
+Type=oneshot
+# A oneshot has no start timeout by default: without one, an update stuck on
+# the network would stay "activating", and every later run would find it
+# still running until a reboot (review, 2026-12-10)
+TimeoutStartSec=2h
+# Homebrew belongs to UID 1000: brew-setup.service (copied from
+# ghcr.io/ublue-os/brew) unpacks it with `chown -R 1000:1000`, and brew
+# refuses to run as root
+User=1000
+Environment=HOMEBREW_CELLAR=/home/linuxbrew/.linuxbrew/Cellar
+Environment=HOMEBREW_PREFIX=/home/linuxbrew/.linuxbrew
+Environment=HOMEBREW_REPOSITORY=/home/linuxbrew/.linuxbrew/Homebrew
+# Through bash, as ublue-os/brew's units do: SELinux doesn't let systemd
+# (init_t) execute a file under /home (home_root_t) directly
+ExecStart=/usr/bin/bash -c "/home/linuxbrew/.linuxbrew/bin/brew update"
+ExecStart=/usr/bin/bash -c "/home/linuxbrew/.linuxbrew/bin/brew upgrade"

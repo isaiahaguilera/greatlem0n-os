@@ -5,21 +5,9 @@ set -eoux pipefail
 ###############################################################################
 # System Configuration Script
 ###############################################################################
-# This script follows the @ublue-os/bluefin pattern for build scripts.
-# It uses set -eoux pipefail for strict error handling and debugging.
+# Runs in the config phase (build/build.sh), after system_files/ has been
+# copied onto /. Builds the zest command and turns on the base services.
 ###############################################################################
-
-###############################################################################
-# Copy System Files
-###############################################################################
-echo "::group:: Copy System Files"
-
-# Copy system files structure to root (polkit, udev, etc.)
-if [ -d /ctx/system_files/shared ]; then
-    cp -R /ctx/system_files/shared/* /
-fi
-
-echo "::endgroup::"
 
 ###############################################################################
 # Build the zest Command

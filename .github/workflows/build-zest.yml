@@ -1,5 +1,5 @@
 ---
-# Builds, signs and publishes :zest (Containerfile.zest, our own image on
+# Builds, signs and publishes :zest (Containerfile, our own image on
 # Fedora Silverblue) as ghcr.io/isaiahaguilera/greatlem0n-os:zest, under the
 # same image name as :stable so policy.json already trusts it.
 #
@@ -14,7 +14,7 @@
 # what changed; if chunkah fails, the plain image is published instead.
 # zest: no schedule. GitHub runs schedules hours late, which races Fedora
 # deleting old base digests; builds come from Renovate's daily Fedora update
-# to Containerfile.zest, other repo changes, or by hand.
+# to Containerfile, other repo changes, or by hand.
 # Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
 name: Build Zest Image
 on:
@@ -24,7 +24,7 @@ on:
     branches:
       - main
     paths:
-      - 'Containerfile.zest'
+      - 'Containerfile'
       - 'build/**'
       - 'system_files/**'
       - 'custom/**'
@@ -35,7 +35,7 @@ on:
     branches:
       - main
     paths:
-      - 'Containerfile.zest'
+      - 'Containerfile'
       - 'build/**'
       - 'system_files/**'
       - 'custom/**'
@@ -122,7 +122,7 @@ jobs:
             org.opencontainers.image.created=${{ steps.date.outputs.date }}
             org.opencontainers.image.description=${{ env.IMAGE_DESC }}
             org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/${{ github.sha }}/README.md
-            org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile.zest
+            org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/blob/${{ github.sha }}/Containerfile
             org.opencontainers.image.title=${{ env.IMAGE_NAME }}
             org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}/tree/${{ github.sha }}
             org.opencontainers.image.vendor=${{ github.repository_owner }}
@@ -152,7 +152,7 @@ jobs:
             [[ -n "$label" ]] && label_args+=(--label "$label")
           done <<< "$LABELS"
           for try in 1 2 3; do
-            buildah bud -f ./Containerfile.zest "${label_args[@]}" --format docker \
+            buildah bud -f ./Containerfile "${label_args[@]}" --format docker \
               --tls-verify=true -t "${IMAGE_NAME}:${DEFAULT_TAG}" . && exit 0 || rc=$?
             echo "::warning::Build try ${try} of 3 failed (exit ${rc})"
             if (( try < 3 )); then sleep 300; fi
@@ -160,7 +160,7 @@ jobs:
           exit "$rc"
 
       # zest: no "Sanity check" step; zest checks itself while building
-      # (build/zest/99-checks.sh)
+      # (build/99-checks.sh)
 
       # zest: rechunks the built image with chunkah (content-based layers,
       # one group per package), so a nightly update downloads only what
@@ -275,7 +275,7 @@ jobs:
           IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
           POLICY="$(mktemp)"
           jq -n --arg image "$IMAGE_FULL" \
-             --arg keypath "$PWD/system_files/shared/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
+             --arg keypath "$PWD/system_files/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
              '{default: [{type: "reject"}], transports: {docker: {($image): [{
                type: "sigstoreSigned",
                keyPath: $keypath,
@@ -284,7 +284,7 @@ jobs:
           skopeo --version
           for tag in ${{ steps.metadata.outputs.tags }}; do
             skopeo copy --quiet --remove-signatures --policy "$POLICY" \
-              --registries.d system_files/shared/etc/containers/registries.d \
+              --registries.d system_files/etc/containers/registries.d \
               "docker://${IMAGE_FULL}:${tag}" docker-archive:/dev/null
             echo "Signature accepted by containers policy for ${IMAGE_FULL}:${tag}"
           done

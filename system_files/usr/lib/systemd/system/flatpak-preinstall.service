@@ -1,0 +1,34 @@
+# Installs every Flatpak listed in /usr/share/flatpak/preinstall.d/ and
+# /etc/flatpak/preinstall.d/ once the network is up, on every boot.
+# A run with nothing to do finishes quickly. Apps the user uninstalls stay
+# uninstalled; apps taken out of the list are removed (man flatpak-preinstall).
+# In zest that's only Bazaar, Extension Manager, Mission Center and Brave
+# until `zest install-flatpaks` turns on the full list. Enabled in
+# build/40-flatpaks.sh, which explains the whole setup.
+# Copied from Bluefin (bluefin:stable, read 2026-12-02); Fedora doesn't ship one.
+# Added here: ordered after flatpak-add-flathub-repos.service, so the Flathub
+# remote exists before the first install; and the ExecStartPre below, which
+# keeps the full list's links in /etc in step with the image once
+# `zest install-flatpaks` has turned it on
+# (system_files/usr/libexec/greatlem0n-flatpak-links). If that step
+# fails, flatpak doesn't run that boot.
+[Unit]
+Description=Preinstall Flatpaks
+After=network-online.target flatpak-add-flathub-repos.service
+Wants=network-online.target
+ConditionPathExists=/usr/bin/flatpak
+Documentation=man:flatpak-preinstall(1)
+StartLimitIntervalSec=600
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/libexec/greatlem0n-flatpak-links
+ExecStart=/usr/bin/flatpak preinstall -y
+RemainAfterExit=true
+Restart=on-failure
+RestartSec=30
+
+StartLimitBurst=3
+
+[Install]
+WantedBy=multi-user.target

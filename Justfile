@@ -68,7 +68,7 @@ sudoif command *args:
     }
     sudoif {{ command }} {{ args }}
 
-# Build the image from Containerfile.zest (vanilla Silverblue 45) as
+# Build the image from Containerfile (vanilla Silverblue 45) as
 # ${target_image}:${tag}, by default greatlem0n-os:stable (podman stores it as
 # localhost/greatlem0n-os:stable). _rebuild-bib calls this with its own
 # image and tag before building a disk image.
@@ -83,7 +83,7 @@ build $target_image=image_name $tag=default_tag:
     set -euo pipefail
     image="${target_image}:${tag}"
     old="$(podman image inspect "$image" 2>/dev/null | jq -r '.[0].Id // empty' || true)"
-    podman build --pull=newer -f Containerfile.zest -t "$image" .
+    podman build --pull=newer -f Containerfile -t "$image" .
     new="$(podman image inspect "$image" | jq -r '.[0].Id')"
     if [[ -n "$old" && "$old" != "$new" ]]; then
         podman rmi "$old" >/dev/null 2>&1 && echo "Removed the previous build (${old:0:12})." || true

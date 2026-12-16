@@ -1,8 +1,7 @@
 # Tailscale recipes for the zest command. build/02-system-config.sh builds
 # every custom/zest/*.just file into /usr/bin/zest.
 #
-# Tailscale comes from Bluefin on :stable and from build/zest/35-tailscale.sh
-# on :zest.
+# Tailscale comes from build/35-tailscale.sh.
 
 # Advertise this machine as a Tailscale exit node, or stop (enable|disable)
 [group('Tailscale')]

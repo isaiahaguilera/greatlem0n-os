@@ -1,0 +1,153 @@
+// greatlem0n-os fastfetch config (zest image)
+//
+// Installed as /etc/xdg/fastfetch/config.jsonc: plain `fastfetch` reads it
+// when the user has no ~/.config/fastfetch/config.jsonc (a user's own config
+// wins). One file: no wrapper script, settings file or shell hook.
+//
+// The maintainer's own styling from the Bluefin-based image
+// (system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc, generated
+// from it so the Nerd Font icons in the keys carry over): the separator,
+// yellow labels, a green separator, the coloured title, an icon and label per
+// line, and the grouping. Changed for zest (maintainer, 2026-12-05):
+// Fedora's logo instead of the shuffled lemon logos (inventory section 10),
+// recoloured green and yellow (2026-12-06), green labels and yellow
+// separators (swapped, 2026-12-07),
+// fastfetch's own OS line instead of the image-info script, and Bluefin's
+// "Murder Chickens" and "Bazaar Installs" counters left out (their files
+// aren't in zest), and the Gamepad line left out (maintainer, 2026-12-06: not
+// needed; in the VM it lists QEMU's virtual pointer devices). Added from
+// fastfetch's own default (maintainer, 2026-12-06): Local IP, Theme, Icons
+// and Font. "Forged" is the install date (the oldest entry in /var/log). The
+// icons come from the Nerd Font symbols (build/22-nerd-font-symbols.sh).
+// Edit the icons in an editor that shows Nerd Font glyphs: they're
+// private-use characters that some tools drop. Checked in build/99-checks.sh, "fastfetch".
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  // Fedora's logo in the maintainer's colours (2026-12-06): colour slot 1 is
+  // the outline (Fedora's blue), slot 2 the "f" (white)
+  "logo": {
+    "source": "fedora",
+    "color": {
+      "1": "#7BD600",
+      "2": "#FFE600"
+    }
+  },
+  "display": {
+    "separator": " 󰑃 ",
+    "color": {
+      "keys": "#7BD600",
+      "separator": "#FFE600"
+    },
+    "percent": {
+      "color": {
+        "green": "#7BD600",
+        "yellow": "#FFE600",
+        "red": "#D61D1A"
+      }
+    }
+  },
+  "modules": [
+    {
+      "type": "title",
+      "key": "",
+      "color": {
+        "user": "#7BD600",
+        "at": "#FFE600",
+        "host": "#00D9FF"
+      }
+    },
+    "break",
+    {
+      "type": "os",
+      "key": "  OS",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "kernel",
+      "key": "  Kernel",
+      "format": "{1} {2}"
+    },
+    {
+      "type": "uptime",
+      "key": "󰅐  Uptime"
+    },
+    {
+      "type": "command",
+      "key": "󰔠  Forged",
+      "text": "date -d$(ls -alct /var/log --time-style=full-iso|tail -1|awk '{print $6}') +'on %b %d %G'",
+      "shell": "/bin/bash"
+    },
+    {
+      "type": "localip",
+      "key": "󰌗  Local IP"
+    },
+    "break",
+    {
+      "type": "cpu",
+      "key": "󰻠  CPU"
+    },
+    {
+      "type": "gpu",
+      "key": "󰍛  GPU"
+    },
+    {
+      "type": "memory",
+      "key": "󰧑  Memory"
+    },
+    {
+      "type": "disk",
+      "key": "  Disk",
+      "hideFS": "overlay"
+    },
+    {
+      "type": "display",
+      "key": "󰍹  Display"
+    },
+    {
+      "type": "battery",
+      "key": "  Battery"
+    },
+    "break",
+    {
+      "type": "de",
+      "key": "󰕮  DE"
+    },
+    {
+      "type": "wm",
+      "key": "  WM"
+    },
+    {
+      "type": "theme",
+      "key": "󰏘  Theme"
+    },
+    {
+      "type": "icons",
+      "key": "󰀻  Icons"
+    },
+    {
+      "type": "font",
+      "key": "  Font"
+    },
+    {
+      "type": "shell",
+      "key": "  Shell",
+      "format": "{1} {4}"
+    },
+    {
+      "type": "terminal",
+      "key": "  Terminal"
+    },
+    {
+      "type": "packages",
+      "key": "󰏖  Packages",
+      "disabled": [
+        "rpm"
+      ]
+    },
+    "break",
+    {
+      "type": "colors",
+      "paddingLeft": 2
+    }
+  ]
+}

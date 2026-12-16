@@ -1,5 +1,5 @@
 # Checks the formatting of the root Justfile and of every just file under
-# custom/zest/ (zest-only/ included). build/02-system-config.sh joins the
+# custom/zest/. build/02-system-config.sh joins the
 # custom/zest/*.just files into /usr/bin/zest, so a badly formatted one would
 # break the `zest` command. Fails if it finds no zest just files, so a moved
 # folder can't make it pass by checking nothing (it watched the deleted

@@ -129,7 +129,7 @@ jobs:
 
       # Sanity check: the image's `zest` command (an executable justfile, see
       # build/02-system-config.sh) parses, and the Flatpak list is in /etc.
-      # :stable's small counterpart to zest's build/zest/99-checks.sh. Runs on
+      # :stable's small counterpart to zest's build/99-checks.sh. Runs on
       # PRs too, so it is part of the required "Build and push image" check.
       - name: Sanity check
         env:
@@ -264,7 +264,7 @@ jobs:
           IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
           POLICY="$(mktemp)"
           jq -n --arg image "$IMAGE_FULL" \
-             --arg keypath "$PWD/system_files/shared/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
+             --arg keypath "$PWD/system_files/etc/pki/containers/${{ env.IMAGE_NAME }}.pub" \
              '{default: [{type: "reject"}], transports: {docker: {($image): [{
                type: "sigstoreSigned",
                keyPath: $keypath,
@@ -272,7 +272,7 @@ jobs:
              }]}}}' > "$POLICY"
           skopeo --version
           skopeo copy --quiet --remove-signatures --policy "$POLICY" \
-            --registries.d system_files/shared/etc/containers/registries.d \
+            --registries.d system_files/etc/containers/registries.d \
             "docker://${IMAGE_FULL}@${DIGEST}" docker-archive:/dev/null
           echo "Signature accepted by containers policy for ${IMAGE_FULL}@${DIGEST}"
         env:

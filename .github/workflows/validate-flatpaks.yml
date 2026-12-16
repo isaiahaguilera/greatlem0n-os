@@ -1,7 +1,7 @@
 # Checks that every Flatpak on the preinstall lists exists on Flathub: the
 # full list (custom/flatpaks/*.preinstall, installed after `zest
 # install-flatpaks`) and the always-installed ones
-# (system_files/zest/usr/share/flatpak/preinstall.d/*.preinstall).
+# (system_files/usr/share/flatpak/preinstall.d/*.preinstall).
 #
 # The lists are INI files, one [Flatpak Preinstall <id>] group per app or
 # runtime, with Branch= and IsRuntime= lines. Each group is checked by its
@@ -18,7 +18,7 @@ on:
   pull_request:
     paths:
       - "custom/flatpaks/**"
-      - "system_files/zest/usr/share/flatpak/preinstall.d/**"
+      - "system_files/usr/share/flatpak/preinstall.d/**"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -45,7 +45,7 @@ jobs:
             /^Branch=/ { br = substr($0, 8) }
             /^IsRuntime=/ { rt = substr($0, 11) }
             END { emit() }
-          ' custom/flatpaks/*.preinstall system_files/zest/usr/share/flatpak/preinstall.d/*.preinstall)
+          ' custom/flatpaks/*.preinstall system_files/usr/share/flatpak/preinstall.d/*.preinstall)
           if (( ${#refs[@]} == 0 )); then
             echo "No Flatpaks found in the preinstall lists" >&2
             exit 1
