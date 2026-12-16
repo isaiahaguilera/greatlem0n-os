@@ -46,8 +46,11 @@ amended after [Codex's review](../../2026-12-16-make-zest-official-review.md)
 - Tags: `stable`, `stable.YYYYMMDD` and `YYYYMMDD`, plus `zest` and
   `zest.YYYYMMDD` until Task 8.
 - All of them point at **one digest**.
+- A fixed staging tag `candidate` is pushed first.
 - No release tag moves before that digest is signed and passes the
-  containers policy.
+  containers policy. Promotion works by digest, never by re-reading a tag.
+- One `RELEASE_TAGS` list in the workflow drives both promotion and the
+  digest check.
 - No daily schedule.
 
 **Never:**
@@ -116,7 +119,7 @@ custom/zest/*.just            # zest-only/*.just merged in; one system.just
 custom/flatpaks/              # unchanged
 .github/workflows/build.yml   # was build-zest.yml
 .github/scripts/rechunk.sh    # was rechunk-zest.sh
-.github/scripts/promote.sh    # new: copies one signed manifest to the other tags
+.github/scripts/promote.sh    # new: copies one signed digest's manifest to every release tag
 .github/scripts/tests/promote.sh   # new: tests promote.sh against a local throwaway registry
 ```
 
@@ -308,10 +311,16 @@ Reread each header comment after the rewrite.
 
 **Justfile:** `build` uses `-f Containerfile`.
 
-**Workflow paths:** `validate-flatpaks.yml` and `validate-justfiles.yml`
-follow the move.
+**Workflow paths:**
+- `validate-flatpaks.yml` and `validate-justfiles.yml` follow the move.
+- So do the old path strings in `build-zest.yml`: `Containerfile.zest`,
+  `system_files/shared|zest`, `build/zest`. Task 3 renames and restructures
+  that file.
 
-**Renovate:** `'/^build/zest/.+\\.sh$/'` → `'/^build/.+\\.sh$/'`.
+**Renovate:**
+- `'/^build/zest/.+\\.sh$/'` → `'/^build/.+\\.sh$/'`.
+- Drop `Containerfile.zest` from `matchFileNames`, so the stale-path check
+  passes.
 
 - [ ] **Step 5: Run the checks again**
 
@@ -351,16 +360,19 @@ Title: `refactor: fold the zest and shared folders into one layout`.
 **Interfaces:**
 - Consumes: `Containerfile` and `build/build.sh` from Task 2.
 - Produces:
-  `.github/scripts/promote.sh <repo> <candidate-tag> <tag>...`
-  - It reads the candidate's digest, then for each tag runs
-    `skopeo copy --preserve-digests docker://<repo>@<digest> docker://<repo>:<tag>`.
-  - It then checks that every tag's digest equals the candidate's.
+  `.github/scripts/promote.sh <repo> <digest> <tag>...`
+  - The digest must be `sha256:` plus 64 hex characters; anything else exits
+    1 before touching a tag.
+  - For each tag it runs
+    `skopeo copy --preserve-digests docker://<repo>@<digest> docker://<repo>:<tag>`,
+    then checks that every tag's digest equals `<digest>`.
   - Exit codes: 0 when all match; 1 when a copy fails or a digest differs.
   - It prints `promoted <digest> to <tags>`.
-  - Extra skopeo options (for the local test registry's `--dest-tls-verify=false`)
-    come from `SKOPEO_OPTS`.
-- Produces for Task 6: a CI summary line `stable digest: sha256:…` with the
-  commit SHA.
+  - It has no test-only options: the test makes its local HTTP registry
+    insecure through a temporary `CONTAINERS_REGISTRIES_CONF` (skopeo 1.25
+    honors it; checked 2026-12-16).
+- Produces for Task 6: a CI summary with the commit SHA, the UTC date used for
+  the tags (`DATE`), and `stable digest: sha256:…`.
 
 **Today's behavior (verified 2026-12-16):** each tag is pushed separately.
 `:zest` and `zest.20261215` have the same config and all 128 layers, but
@@ -376,17 +388,28 @@ image.
    `podman run -d --rm -p 127.0.0.1:5555:5000 docker.io/library/registry:2`,
    and stops it on exit (`trap`). Remove the registry image afterwards if it
    wasn't there before.
-2. It pushes a small test image built with annotated layers, to stand in for
-   chunkah's output: `FROM scratch` + `COPY` of a file, with an annotation
-   added by `skopeo copy --format oci`, as `cand`.
-3. It runs `SKOPEO_OPTS=--dest-tls-verify=false promote.sh localhost:5555/t cand stable zest`.
-4. It asserts:
+2. It writes a temporary `registries.conf` (`[[registry]]
+   location="localhost:5555"`, `insecure=true`) and exports
+   `CONTAINERS_REGISTRIES_CONF`.
+3. It builds a fixture that stands in for chunkah's output:
+   - a tiny image (`FROM scratch` plus one file), copied to an OCI layout
+     (`skopeo copy … oci:$T/img`);
+   - a layer annotation added with `jq` to its manifest blob, with the
+     manifest's new digest and size written into `index.json`, and the blob
+     renamed to match;
+   - pushed with `skopeo copy --preserve-digests oci:$T/img
+     docker://localhost:5555/t:candidate`.
+
+   Save its digest as `D`.
+4. It runs `promote.sh localhost:5555/t "$D" stable zest`.
+5. It asserts:
    - exit 0;
-   - `skopeo inspect --tls-verify=false --format '{{.Digest}}'` is identical
-     for `cand`, `stable` and `zest`;
-   - the raw manifest of `stable` still has the layer annotation.
-5. It runs `promote.sh localhost:5555/t missing stable` and asserts a
-   non-zero exit, with `stable` unchanged.
+   - the raw manifests (`skopeo inspect --raw`) of `candidate`, `stable` and
+     `zest` are byte-identical;
+   - they include the annotation.
+6. It runs `promote.sh localhost:5555/t sha256:<64 zeros> stable` and
+   `promote.sh localhost:5555/t not-a-digest stable`. Both must exit non-zero,
+   and `stable`'s digest must still be `D`.
 
 **b) Workflow assertions:**
 
@@ -403,6 +426,7 @@ steps = [s.get("name","") for j in w["jobs"].values() for s in j["steps"]]
 order = [next(i for i,n in enumerate(steps) if k in n) for k in
          ("Push candidate", "Sign", "Verify signature", "Promote", "Verify all tags")]
 assert order == sorted(order), order
+assert "RELEASE_TAGS" in open(sys.argv[1]).read()
 print("ok")
 EOF
 grep -nE 'Containerfile\.zest|rechunk-zest|build-zest|system_files/shared' .github/workflows/build.yml
@@ -438,29 +462,40 @@ GHCR", "Sign" and "Verify" steps with these, all under the existing
 1. **Read previous manifest:** reads `:stable`, for the summary. On the first
    run, `:stable` is still Bluefin's, so everything shows as new. That's
    expected.
-2. **Push candidate:** pushes only `stable.YYYYMMDD` (`podman push`, or the
-   existing action with that one tag). Then
-   `skopeo inspect --format '{{.Digest}}'` saves `CANDIDATE_DIGEST` to
-   `$GITHUB_ENV`.
+2. **Push candidate:**
+   - `DATE` is set once per run (UTC), and
+     `RELEASE_TAGS="stable stable.$DATE $DATE zest zest.$DATE"`.
+   - `podman push --digestfile "$RUNNER_TEMP/digest" … docker://$IMAGE_FULL:candidate`,
+     with the same login as today.
+   - The digest file's content is saved as `CANDIDATE_DIGEST` in `$GITHUB_ENV`.
+   - Replace the push-to-registry action with this step, so there's no doubt
+     about which tag's digest the action outputs.
 3. **Install Cosign:** unchanged, v2.6.6.
 4. **Sign:** runs once,
    `cosign sign -y --key env://COSIGN_PRIVATE_KEY "$IMAGE_FULL@$CANDIDATE_DIGEST"`.
-5. **Verify signature with containers policy:** the same policy file as
-   today, with the paths `system_files/etc/pki/containers/…` and `--registries.d
-   system_files/etc/containers/registries.d`. It checks
-   `docker://$IMAGE_FULL@$CANDIDATE_DIGEST`.
-6. **Promote:** runs `bash .github/scripts/promote.sh "$IMAGE_FULL"
-   "stable.$DATE" stable "$DATE" zest "zest.$DATE"`. Add a comment that
-   `zest zest.$DATE` goes in Task 8.
-7. **Verify all tags:** for each of the five tags, checks that the digest
-   equals `$CANDIDATE_DIGEST` and that the same policy check passes by tag.
-8. **Build summary:** reads `:stable`. Add the commit SHA and
+5. **Verify signature with containers policy:** checks
+   `docker://$IMAGE_FULL@$CANDIDATE_DIGEST` once, with:
+   - the same policy file as today (`matchRepository`, so the result holds for
+     every tag in the repo);
+   - the paths `system_files/etc/pki/containers/…` and
+     `--registries.d system_files/etc/containers/registries.d`.
+6. **Promote:** `bash .github/scripts/promote.sh "$IMAGE_FULL"
+   "$CANDIDATE_DIGEST" $RELEASE_TAGS`.
+7. **Verify all tags:** for each tag in `$RELEASE_TAGS`, checks that
+   `skopeo inspect --format '{{.Digest}}'` equals `$CANDIDATE_DIGEST`. No
+   second full-image policy check: one check by digest covers every tag
+   carrying that digest.
+8. **Build summary:** reads `:stable`. Adds the commit SHA, `DATE`, and
    `stable digest: $CANDIDATE_DIGEST`.
 
-If a run fails after step 2, only the dated candidate tag has moved, and
-nothing follows it. If it fails between promote copies, every moved tag is
-still the signed candidate. Rerunning the workflow finishes the job. Say so
-in a comment above the steps.
+**Failure cases** (say so in a comment above the steps):
+- If a run fails after step 2, only `candidate` has moved, and nothing follows
+  it.
+- If it fails between promote copies, every moved tag is still the signed
+  digest.
+- Rerunning the workflow finishes the job.
+- A failed build can leave one extra version tagged only `candidate`;
+  `clean.yml` handles it.
 
 **The rest of the workflow:**
 - `org.opencontainers.image.source` → `…/Containerfile`
@@ -469,7 +504,9 @@ in a comment above the steps.
 - `.github/scripts/rechunk.sh`
 - Drop "zest:" comments that only explain differences from the old
   `:stable`.
-- Give the concurrency group a new name, keeping the same queue rule.
+- Keep the queue rule: main runs queue; PR runs cancel older ones. The group
+  name changes with the file. Task 6 handles runs of the old workflows that
+  are still going.
 
 **Renovate:**
 - The chunkah regex's file name → `build\\.yml`.
@@ -581,6 +618,17 @@ Expected: "too long" (about 1,140 lines), plus the stale-path lines.
 - the data-SSD NCQ facts;
 - Flatpak opt-in and FlatPark.
 
+**Add a short recovery procedure** for a build that fails pulling the base
+image, or Renovate going quiet for hours:
+1. Confirm the registry no longer has the pinned digest:
+   `skopeo inspect docker://quay.io/fedora/fedora-silverblue:45@<pinned>`
+   fails. Exit 125 alone isn't proof.
+2. Read the current digest:
+   `skopeo inspect --format '{{.Digest}}' docker://quay.io/fedora/fedora-silverblue:45`.
+3. Bump the pin in `Containerfile` and commit.
+4. Push with the maintainer's OK, and check the build (2026-12-15 precedent:
+   ecd9ae2).
+
 **History:** link to the plan, inventory and specs instead. Keep the short
 dated-note style. No topic files (the AI ideas are parked).
 
@@ -628,11 +676,34 @@ Use the check from "File Structure". Expected: no output.
 
 Show the maintainer `git log --oneline origin/main..`, and wait for their OK.
 
-- [ ] **Step 3: Push**
+- [ ] **Step 3: Make sure no old publishing run is still going, then push**
+
+An unfinished run of the old `build.yml` (Bluefin) or `build-zest.yml` could
+publish after the new workflow and move `:stable` or `:zest` back. Pushes
+after ours can't start the old workflows: their files are gone from HEAD,
+and schedules use HEAD's files.
+
+```bash
+for st in queued in_progress waiting pending requested; do
+  curl -fsSL "https://api.github.com/repos/isaiahaguilera/greatlem0n-os/actions/runs?branch=main&status=$st" \
+    | python3 -I -c 'import json,sys; [print(r["id"], r["name"], r["status"]) for r in json.load(sys.stdin)["workflow_runs"]]'
+done
+```
+
+Expected: no line naming `Build Stable Image` or `Build Zest Image`. The runs
+API lists workflow names, and those are the old workflows' names. If there is
+one, wait for it to finish.
+Then:
 
 ```bash
 git pull --rebase && git push
 ```
+
+Run the same check again right after the push. The only publishing run
+should be the new workflow's for our commit. Use the new file's `name:`, which
+Task 3 sets, for example `Build Image`; the job name stays `Build and push
+image`. Don't rerun old workflows' runs
+afterwards.
 
 - [ ] **Step 4: Watch CI for the pushed commit**
 
@@ -647,10 +718,12 @@ curl -fsSL "https://api.github.com/repos/isaiahaguilera/greatlem0n-os/actions/ru
 Expected: a job named exactly `Build and push image` with `completed
 success`, and no other image build.
 
-Then check the tags:
+Then check the tags. Take `DATE` from the run summary; don't work it out
+locally, because the run may cross midnight UTC:
 
 ```bash
-for t in stable stable.$(date -u +%Y%m%d) $(date -u +%Y%m%d) zest zest.$(date -u +%Y%m%d); do
+DATE=<from the run summary>
+for t in stable stable.$DATE $DATE zest zest.$DATE; do
   printf '%-18s %s\n' "$t" "$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/isaiahaguilera/greatlem0n-os:$t)"; done
 ```
 
@@ -703,7 +776,8 @@ before pushing it.
 
 ### Task 7: Slim the VM host packages
 
-This is its own push, because the first real test of new libvirt and QEMU
+This is its own push, and it only starts on the maintainer's separate go
+after Task 6 has run cleanly. The first real test of new libvirt and QEMU
 packages on the host is the PC reboot. Keeping it apart means a problem only
 needs this one change rolled back or reverted.
 
@@ -753,7 +827,11 @@ for dev in virtio-vga usb-redir ich9-intel-hda qemu-xhci tpm-crb virtio-rng-pci 
 done
 ```
 
-Remove `libvirt-daemon-kvm` and `qemu-kvm` from the old `require_pkg` list.
+In the old `require_pkg` list (Task 2 skeleton block, about line 124):
+- remove `libvirt-daemon-kvm` and `qemu-kvm`;
+- change `git` to `git-core`.
+
+Otherwise `require_pkg git` and `forbid_pkg git` contradict each other.
 
 The `require_tmpfiles` libvirt list can pass even with a driver missing,
 because our own tmpfiles file creates those folders. The package checks
@@ -810,9 +888,12 @@ rollback brings the old packages back.
 - [ ] **Step 1: The VM**
 
 Run
-`sudo bootc switch --enforce-container-sigpolicy ghcr.io/isaiahaguilera/greatlem0n-os:stable`,
-then reboot. Check it against Task 6, step 5's checklist, with `spec.image.image`
-now ending in `:stable`.
+`sudo bootc switch --enforce-container-sigpolicy ghcr.io/isaiahaguilera/greatlem0n-os:stable`.
+The switch reads the tag at that moment, so before rebooting, check that the
+staged deployment's digest (`bootc status --format=json`, `status.staged`)
+is the digest you meant to switch to. Then reboot. Check it against Task 6,
+step 5's checklist, with `spec.image.image` now ending in `:stable`. That
+booted digest is the VM's new tested digest.
 
 - [ ] **Step 2: The PC**
 
@@ -821,7 +902,9 @@ Run these checks first:
 - that digest is the PC's booted digest, or one the VM has passed;
 - nothing different is staged.
 
-Then run the same switch on the PC, reboot, and do the usual checks.
+Then run the same switch on the PC. Before rebooting, the staged digest
+must equal the VM's booted and tested digest; if it doesn't, test that one
+in the VM first. Reboot, and do the usual checks.
 
 - [ ] **Step 3: About a week later, on the maintainer's go**
 
@@ -835,8 +918,8 @@ Before this step, it's worth seeing:
 These are suggestions; the maintainer decides.
 
 Then:
-1. Drop `zest "zest.$DATE"` from the promote call, and update AGENTS.md's CI
-   section.
+1. Drop `zest zest.$DATE` from `RELEASE_TAGS`, which removes them from both
+   promotion and the digest check. Update AGENTS.md's CI section.
 2. `sudo ostree admin pin --unpin <index>` for Bluefin. Check
    `rpm-ostree status` for the index first.
 3. Commit, and ask before pushing.
@@ -870,3 +953,39 @@ the repo:
   - the README fixes.
 - **Not taken now:** splitting `99-checks.sh` into topic files (after the
   migration, if ever).
+
+**Discussion with Codex, 2026-12-16 (gpt-6.3-astra, high effort; 2 rounds,
+no disagreement left).** Agreed changes:
+
+- **Publishing (Task 3):**
+  - Promotion takes the verified digest rather than re-reading a tag.
+  - The digest comes from `podman push --digestfile`.
+  - The candidate is a fixed `candidate` tag, so no release tag is ever
+    unsigned.
+  - One policy check by digest, then a digest check per tag.
+  - One `RELEASE_TAGS` list.
+  - The promote test uses an annotated OCI fixture and a temporary
+    `registries.conf`.
+- **Task 2:** also rewrites the old path strings in `build-zest.yml` and
+  `renovate.json5`.
+- **Task 5:** AGENTS.md gets a recovery procedure for a base digest Fedora has
+  deleted.
+- **Task 6:**
+  - Before pushing, check that no old publishing run is still going.
+  - Check again after the push.
+  - Take `DATE` from the run summary.
+- **Task 7:** only on a separate go. `git` becomes `git-core` in the old
+  requirement too.
+- **Task 8:** compare the staged digest after `bootc switch` and before the
+  reboot.
+
+**Kept, as Codex also recommends:**
+- the three build phases;
+- Renovate-driven builds with no schedule;
+- chunkah with its exit rule;
+- staging without automatic reboot;
+- the staleness warning;
+- the folder fold.
+
+**Not verified in a read-only review:** live GHCR behavior, and the cleanup
+action's counting of a version tagged only `candidate`.
