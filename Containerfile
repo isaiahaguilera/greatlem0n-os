@@ -21,7 +21,7 @@ COPY system_files /system_files
 ###############################################################################
 # Base Image
 ###############################################################################
-FROM ghcr.io/ublue-os/bluefin:stable@sha256:eb1b6bb2fcacb56f371fc84539e143a178f0654e5320eab9323932650daeb1cd
+FROM ghcr.io/ublue-os/bluefin:stable@sha256:1a8887e5abec9911a608044544d4bac374c5389358bacac6777a0fbef02f684e
 
 ### /opt
 ## Some bootable images, like Fedora, have /opt symlinked to /var/opt, in order to
