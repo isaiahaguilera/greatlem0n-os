@@ -130,15 +130,6 @@ require_file /etc/pki/containers/greatlem0n-os.pub \
     /etc/containers/registries.d/greatlem0n-os.yaml \
     /etc/ssh/sshd_config.d/50-security.conf
 
-# Nothing from system_files/bluefin/ or build/bluefin/ came along
-forbid_file /etc/profile.d/ublue-fastfetch.sh \
-    /usr/bin/greatlem0n-fastfetch \
-    /usr/share/greatlem0n-os \
-    /usr/share/ublue-os/just/60-custom.just \
-    /usr/share/ublue-os/homebrew \
-    /etc/polkit-1/rules.d/90-remote-desktop-permissions.rules \
-    /etc/udev/rules.d/90-wheel-hardware-access.rules
-
 # Every repo file added during the build is removed after install (repos
 # don't work at runtime in bootc images; inventory, 2026-12-03). Fedora 45
 # ships none in /etc/yum.repos.d, so the folder must be empty: this also

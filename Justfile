@@ -68,47 +68,20 @@ sudoif command *args:
     }
     sudoif {{ command }} {{ args }}
 
-# This Justfile recipe builds a container image using Podman.
+# Build the image from Containerfile.zest (vanilla Silverblue 45) as
+# ${target_image}:${tag}, by default greatlem0n-os:stable (podman stores it as
+# localhost/greatlem0n-os:stable). _rebuild-bib calls this with its own
+# image and tag before building a disk image.
+# After a successful build, the image the tag pointed to before is removed:
+# each build otherwise leaves a ~10 GB untagged copy behind (134 GB by CI
+# chunk 4). Layers the new build reuses stay, so the build cache keeps working.
 #
-# Arguments:
-#   $target_image - The tag you want to apply to the image (default: $image_name).
-#   $tag - The tag for the image (default: $default_tag).
-#
-# The script constructs the version string using the tag and the current date.
-# If the git working directory is clean, it also includes the short SHA of the current HEAD.
-#
-# just build $target_image $tag
-#
-# Example usage:
-#   just build aurora lts
-#
-# This will build an image 'aurora:lts' with DX and GDX enabled.
-#
-
-# Build the image using the specified parameters
+# Examples: `just build` builds greatlem0n-os:stable;
+# `just build localhost/test dev` builds localhost/test:dev.
 build $target_image=image_name $tag=default_tag:
     #!/usr/bin/env bash
-
-    BUILD_ARGS=()
-    if [[ -z "$(git status -s)" ]]; then
-        BUILD_ARGS+=("--build-arg" "SHA_HEAD_SHORT=$(git rev-parse --short HEAD)")
-    fi
-
-    podman build \
-        "${BUILD_ARGS[@]}" \
-        --pull=newer \
-        --tag "${target_image}:${tag}" \
-        .
-
-# Build the experimental :zest image (vanilla Silverblue 45) from Containerfile.zest
-# After a successful build, the image :zest pointed to before is removed: each
-# build otherwise leaves a ~10 GB untagged copy behind (134 GB by chunk 4).
-# Layers the new build reuses stay, so the build cache keeps working.
-[group('Zest')]
-build-zest:
-    #!/usr/bin/env bash
     set -euo pipefail
-    image=localhost/greatlem0n-os:zest
+    image="${target_image}:${tag}"
     old="$(podman image inspect "$image" 2>/dev/null | jq -r '.[0].Id // empty' || true)"
     podman build --pull=newer -f Containerfile.zest -t "$image" .
     new="$(podman image inspect "$image" | jq -r '.[0].Id')"
@@ -116,7 +89,7 @@ build-zest:
         podman rmi "$old" >/dev/null 2>&1 && echo "Removed the previous build (${old:0:12})." || true
     fi
 
-# Build the zest VM disk (output/qcow2/disk.qcow2) from localhost/greatlem0n-os:zest
+# Build the zest VM disk (output/qcow2/disk.qcow2) from localhost/greatlem0n-os:stable
 [group('Zest')]
 zest-vm-disk:
     #!/usr/bin/env bash
@@ -130,7 +103,7 @@ zest-vm-disk:
         echo "output/qcow2/ isn't empty: move or delete what's there first." >&2
         exit 1
     fi
-    {{ just_executable() }} _build-bib localhost/greatlem0n-os zest qcow2 iso/zest-vm.local.toml
+    {{ just_executable() }} _build-bib localhost/greatlem0n-os stable qcow2 iso/zest-vm.local.toml
 
 # Create and start the greatlem0n-zest libvirt VM from output/qcow2/disk.qcow2
 [group('Zest')]
@@ -175,7 +148,7 @@ zest-vm-destroy:
     sudo virsh --connect qemu:///system destroy greatlem0n-zest 2>/dev/null || true
     sudo virsh --connect qemu:///system undefine greatlem0n-zest --nvram --remove-all-storage
 
-# One test round for milestone 3: build with `just build-zest`, then run this.
+# One test round for milestone 3: build with `just build`, then run this.
 # It streams the image over SSH into the VM's root Podman storage, then points
 # bootc at it (a one-time `bootc switch --transport containers-storage`, after
 # that `bootc upgrade`), reboots and shows `bootc status`. No sudo on the host;
@@ -183,17 +156,17 @@ zest-vm-destroy:
 # (older ones are pruned). Undo a bad round in the VM: `sudo bootc rollback`
 # and reboot. Override the target with ZEST_VM=user@host and ZEST_VM_KEY=path.
 #
-# Copy localhost/greatlem0n-os:zest into the zest VM and update it to that image (reboots the VM)
+# Copy localhost/greatlem0n-os:stable into the zest VM and update it to that image (reboots the VM)
 [group('Zest')]
 zest-vm-update:
     #!/usr/bin/env bash
     set -euo pipefail
-    image=localhost/greatlem0n-os:zest
+    image=localhost/greatlem0n-os:stable
     vm="${ZEST_VM:-isaiahaguilera@192.168.122.45}"
     key="${ZEST_VM_KEY:-$HOME/.ssh/greatlem0n-zest_ed25519}"
     ssh_vm() { ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=5 "$vm" "$@"; }
     if ! podman image exists "$image"; then
-        echo "No $image here: run 'just build-zest' first." >&2
+        echo "No $image here: run 'just build' first." >&2
         exit 1
     fi
     if ! ssh_vm true; then
@@ -443,73 +416,3 @@ format:
     fi
     # Run shfmt on all Bash scripts
     /usr/bin/find . -iname "*.sh" -type f -exec shfmt --write "{}" ';'
-
-# Audit installed tools from a live brew dump against repo-managed lists.
-[group('Utility')]
-audit-brew-dump:
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    # Create a temp working directory inside the repo so it is ignored by git.
-    # This keeps the dump local and makes cleanup predictable.
-    TMPDIR=$(mktemp -p "${PWD}" -d -t _build-brew.XXXXXXXXXX)
-
-    # Always remove the temp directory on exit (success or failure).
-    trap 'rm -rf "${TMPDIR}"' EXIT
-
-    # Dump the current Brew bundle to a temp Brewfile.
-    # --force avoids prompts if the file already exists.
-    brew bundle dump --force --file "${TMPDIR}/Brewfile"
-
-    # Extract Flatpak IDs from the dump and compare to repo preinstall list.
-    rg '^flatpak "' "${TMPDIR}/Brewfile" \
-      | sed -E 's/^flatpak "([^"]+)".*/\1/' \
-      | sort -u > "${TMPDIR}/flatpaks.dump"
-    rg '^\[Flatpak Preinstall ' custom/flatpaks/default.preinstall \
-      | sed -E 's/^\[Flatpak Preinstall ([^]]+)\].*/\1/' \
-      | sort -u > "${TMPDIR}/flatpaks.repo"
-
-    section() {
-      echo
-      echo "== $1 =="
-    }
-
-    section "Flatpaks missing from image (custom/flatpaks/default.preinstall)"
-    comm -23 "${TMPDIR}/flatpaks.dump" "${TMPDIR}/flatpaks.repo" > "${TMPDIR}/flatpaks.missing"
-    if [[ -s "${TMPDIR}/flatpaks.missing" ]]; then
-      cat "${TMPDIR}/flatpaks.missing"
-    else
-      echo "(none)"
-    fi
-
-    # Extract brew/cask packages from the dump and compare to repo Brewfiles.
-    rg '^(brew|cask) "' "${TMPDIR}/Brewfile" \
-      | sed -E 's/^(brew|cask) "([^"]+)".*/\2/' \
-      | sort -u > "${TMPDIR}/brew.dump"
-    rg --no-filename '^(brew|cask) "' custom/brew/*.Brewfile \
-      | sed -E 's/^(brew|cask) "([^"]+)".*/\2/' \
-      | sort -u > "${TMPDIR}/brew.repo"
-
-    section "Brew/cask missing from image (custom/brew/*.Brewfile)"
-    comm -23 "${TMPDIR}/brew.dump" "${TMPDIR}/brew.repo" > "${TMPDIR}/brew.missing"
-    if [[ -s "${TMPDIR}/brew.missing" ]]; then
-      cat "${TMPDIR}/brew.missing"
-    else
-      echo "(none)"
-    fi
-
-    # Extract VS Code extensions from the dump and compare to repo Brewfiles.
-    rg '^vscode "' "${TMPDIR}/Brewfile" \
-      | sed -E 's/^vscode "([^"]+)".*/\1/' \
-      | sort -u > "${TMPDIR}/vscode.dump"
-    rg --no-filename '^vscode "' custom/brew/*.Brewfile \
-      | sed -E 's/^vscode "([^"]+)".*/\1/' \
-      | sort -u > "${TMPDIR}/vscode.repo"
-
-    section "VS Code extensions missing from image (custom/brew/*.Brewfile)"
-    comm -23 "${TMPDIR}/vscode.dump" "${TMPDIR}/vscode.repo" > "${TMPDIR}/vscode.missing"
-    if [[ -s "${TMPDIR}/vscode.missing" ]]; then
-      cat "${TMPDIR}/vscode.missing"
-    else
-      echo "(none)"
-    fi

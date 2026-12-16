@@ -32,9 +32,6 @@ set -eoux pipefail
 #     renamed. The links point into the image, so each image update's lists
 #     are what gets synced. Marker and links live in /etc and survive image
 #     updates (one link per file: a link for the whole folder blocks updates).
-#
-# The :stable (Bluefin) image doesn't run this script: it copies the list
-# straight to /etc/flatpak/preinstall.d/ (build/bluefin/10-bluefin-only.sh).
 ###############################################################################
 
 # system_files/zest ships flatpak-add-flathub-repos.service, which replaces

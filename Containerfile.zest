@@ -1,13 +1,11 @@
 ###############################################################################
-# greatlem0n-os :zest (experimental)
+# greatlem0n-os
 ###############################################################################
-# Our own image on vanilla Fedora Silverblue 45, grown next to the
-# Bluefin-based Containerfile until it replaces it.
-# Plan: docs/silverblue-migration-plan.md
+# Our own image on vanilla Fedora Silverblue 45 (the Bluefin-based build was
+# removed 2026-12-16). Plan: docs/silverblue-migration-plan.md
 #
-# Shares build/ scripts and system_files/shared/ with Containerfile.
-# Zest-only pieces live in build/zest/ and system_files/zest/.
-# build/bluefin/ and system_files/bluefin/ are never used here.
+# Uses build/ scripts and system_files/shared/, plus build/zest/ and
+# system_files/zest/ (folded together by the next commit).
 ###############################################################################
 
 # Allow build scripts to be referenced without being copied into the final image

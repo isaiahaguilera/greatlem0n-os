@@ -33,7 +33,7 @@ packages)
         "$script"
     done
 
-    # Shared scripts (also used by the Bluefin-based :stable build)
+    # Scripts outside build/zest/ (shared with the Bluefin build until 2026-12-16)
     # Package installation and removal
     /ctx/build/04-packages.sh
     # VSCode from the Microsoft repo
@@ -75,8 +75,8 @@ config)
         cp -R /ctx/system_files/zest/* /
     fi
 
-    # Shared: copy system_files/shared, build /usr/bin/zest, base services
-    # (not 03-patch-containers-policy.sh: zest ships its own policy.json)
+    # Copy system_files/shared, build /usr/bin/zest, base services
+    # (zest ships its own policy.json in system_files/zest)
     /ctx/build/02-system-config.sh
 
     # Zest-only config scripts
