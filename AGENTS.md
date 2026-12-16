@@ -251,28 +251,45 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 
 ## Testing
 
-- **VM `greatlem0n-zest`** (192.168.122.45, 8 GiB, Secure Boot, TPM,
-  autostart) follows the published image. Update it with
+- **VM `greatlem0n-zest`** (192.168.122.45, 8 GiB, Secure Boot, TPM)
+  follows `:stable`. **On demand since 2026-12-16 (maintainer):** autostart
+  is off and it's normally shut off, freeing the RAM. Start it with
+  `sudo virsh -c qemu:///system start greatlem0n-zest` for a test, then
+  shut it down. Update it with
   `ssh -i ~/.ssh/greatlem0n-zest_ed25519 isaiahaguilera@192.168.122.45 'sudo -n bootc upgrade'`
   and a reboot (the maintainer runs `ssh-add` first: the key has a
-  passphrase). Don't run `just zest-vm-update` (it pushes a local build).
+  passphrase; a PC reboot clears it). Don't run `just zest-vm-update` (it
+  pushes a local build). Remote Login is on in the VM (the maintainer's
+  credentials): test RDP with an RDP client on the PC.
+- **Which changes need the VM first** (the PC has no monitor, so an image
+  that won't boot or blocks RDP and SSH can only be fixed at the machine):
+  Fedora majors, build or CI changes, GDM, polkit or remote-desktop rules,
+  kernel arguments, and big package swaps. Routine nightly updates (Fedora's
+  daily refresh, Renovate bumps) don't: if one breaks something while RDP or
+  SSH still works, `bootc rollback` covers it. The VM stops being needed only
+  if the PC gets a way back that doesn't depend on the image (automatic
+  rollback after a failed boot, or a remote console).
 - Check after an update: `bootc status` (image, `containerPolicy`, digest),
   `systemctl --failed`, `zest`, `sshd` and `gnome-remote-desktop` active, the
   three update timers listed, an RDP login.
-- **Before the PC reboots onto a new image**, its staged digest must equal
-  the one the VM booted and passed (Renovate can build in between).
+- **After a VM test, before the PC reboots onto that image**, its staged
+  digest must equal the one the VM booted and passed (Renovate can build in
+  between).
 - Rollback: `sudo bootc rollback` and a reboot.
 
 ## Status and Plans
 
-- **Now (2026-12-16):** the PC switched from Bluefin to `:zest` on
-  2026-12-14 (Bluefin pinned as a fallback). "Make it official" is in
-  progress: [design](docs/superpowers/specs/2026-12-16-make-zest-official-design.md),
-  [plan](docs/superpowers/plans/2026-12-16-make-zest-official.md) (adjusted
+- **Now (2026-12-16):** the PC moved from Bluefin to this image on
+  2026-12-14 (Bluefin pinned as a fallback). "Make it official"
+  ([design](docs/superpowers/specs/2026-12-16-make-zest-official-design.md),
+  [plan](docs/superpowers/plans/2026-12-16-make-zest-official.md), adjusted
   after [Codex's review](docs/2026-12-16-make-zest-official-review.md) and a
-  discussion with Codex). Step 1 (this repo cleanup, one push) first; the VM
-  package slimming (Task 7) and the machines' switch to `:stable` (Task 8)
-  each wait for the maintainer's separate go.
+  discussion with Codex): step 1, the repo cleanup, was published 2026-12-16
+  (`stable.20261216`, `sha256:c2e04c53…`); the VM and the PC were switched to
+  `:stable` the same day (Task 8, steps 1–2). Left, each on the maintainer's
+  go: remove our RDP login rule (Fedora's works alone), the optional VM
+  package slimming (Task 7), and about a week after the switch, dropping the
+  `zest` tags from `RELEASE_TAGS` and unpinning Bluefin (Task 8, step 3).
 - **Follow-ups:** unpin Bluefin when confident
   (`sudo ostree admin pin --unpin <index>`, check `rpm-ostree status`);
   `bootloader-update.service` fails for lack of the firmware's "Microsoft UEFI

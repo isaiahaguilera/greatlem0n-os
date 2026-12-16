@@ -921,6 +921,13 @@ rollback brings the old packages back.
 
 ### Task 8: Move the machines to `:stable`, then retire `:zest`
 
+**Steps 1–2 done 2026-12-16 (maintainer's go):** both tags had
+`sha256:c2e04c53…`. The VM switched, rebooted and passed (`:stable`,
+`containerPolicy`, no failed units). Afterwards its autostart was turned
+off and it was shut down: it's an on-demand test bench now (see AGENTS.md,
+"Testing"). The PC switched with the same digest staged; it boots it at the
+maintainer's next reboot.
+
 - [ ] **Step 1: The VM**
 
 Run
