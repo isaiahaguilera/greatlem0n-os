@@ -388,7 +388,14 @@ changes. A new image name would need its own policy entry.
 
 ### Making it official
 
-**When (maintainer, 2026-12-15):** wait about a week, and don't plan it yet
+**Started early (maintainer, 2026-12-16):** "I am not going back. I say we
+work on it now." The wait below is replaced. Design:
+[2026-12-16-make-zest-official-design.md](superpowers/specs/2026-12-16-make-zest-official-design.md)
+(step 1: one repo cleanup round with the folders folded together, publishing
+`:stable` and `:zest`; step 2, separate: the VM, then the PC, switch to
+`:stable`).
+
+**When (maintainer, 2026-12-15, replaced 2026-12-16):** wait about a week, and don't plan it yet
 either, in case things change. Revisit around 2026-12-22, once all of these hold:
 a week of normal use with no new zest problems, at least one kernel update
 installed and booted, a Sunday passed (the weekly jobs ran), and RDP, backups
