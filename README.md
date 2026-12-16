@@ -1,119 +1,84 @@
 # greatlem0n-os
 
-[![Build Stable Image](https://github.com/isaiahaguilera/greatlem0n-os/actions/workflows/build.yml/badge.svg)](https://github.com/isaiahaguilera/greatlem0n-os/actions/workflows/build.yml)
+[![Build Image](https://github.com/isaiahaguilera/greatlem0n-os/actions/workflows/build.yml/badge.svg)](https://github.com/isaiahaguilera/greatlem0n-os/actions/workflows/build.yml)
 
-A custom bootc operating system image based on [Universal Blue](https://universal-blue.org/) and [Bluefin](https://projectbluefin.io). Built from the [finpilot template](https://github.com/ublue-os/finpilot) with system configuration management and remote desktop optimizations.
-
-> **Experimental `:zest` image:** `Containerfile.zest` builds our own image on vanilla Fedora Silverblue 45, to replace the Bluefin base once it's ready. It has codecs from negativo17, Flathub with Bazaar instead of GNOME Software, Extension Manager and Mission Center (all three always installed; the rest of the Flatpak list installs on request with `zest install-flatpaks` and stays in sync with the image from then on), four GNOME extensions as Fedora packages (Dash to Dock, Blur my Shell, Logo Menu, AppIndicator), our GNOME defaults and shortcuts, fastfetch with Fedora's logo and our styling, Tailscale, Homebrew as an optional extra, starship, automatic image, Flatpak and Homebrew updates (pause with `zest toggle-updates`), remote desktop rules for RDP (no password for daily things, one password for real system changes, always ask for reboots, new app sources and network-wide changes), and nothing suspends on mains power (the login screen or a logged-in session). fail2ban is installed but off on a fresh install (`sudo systemctl enable --now fail2ban`). Local only for now: `just build-zest`, then `just zest-vm-disk` and `just zest-vm-create` run it as a libvirt VM. See [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md).
+A personal bootc desktop and home-server image built on vanilla
+[Fedora Silverblue 45](https://fedoraproject.org/atomic-desktops/silverblue/).
+It runs on a mini PC with no monitor, reached over RDP, Guacamole and SSH.
+Until 2026-12-16 it was built on [Bluefin](https://projectbluefin.io); the
+move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migration-plan.md).
 
 ## What Makes this Image Different?
 
-This image is based on [Bluefin](https://projectbluefin.io) and includes these customizations:
+### Desktop and Apps
+- **Codecs** from negativo17 (full ffmpeg, hardware video decoding), and Flathub ready to use.
+- **Flatpaks, opt-in:** Bazaar (replacing GNOME Software), Extension Manager, Mission Center and Brave are always installed. The rest of the list (`custom/flatpaks/`) installs on request with `zest install-flatpaks` and then stays in sync with the image at every boot. FlatPark apps show in Bazaar too (Bazaar's "Flathub Results Only" hides them).
+- **GNOME extensions** as Fedora packages: Dash to Dock, Blur my Shell, Logo Menu, AppIndicator. Our GNOME defaults and shortcuts, a green accent, and the lemon wallpaper.
+- **Terminal:** Ghostty (default terminal, `scottames/ghostty` COPR), fish for interactive terminals (`zest toggle-fish` to stay in bash), starship's prompt, fastfetch with Fedora's logo and our styling.
+- **Development:** Visual Studio Code (Microsoft's repo), Claude Desktop (`claude-desktop-debian`), distrobox, gcc, vim, gh, ShellCheck, eza, fzf, zoxide.
+- **Virtual machines:** libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM), the default NAT network, and tmpfiles.d entries for libvirt's `/var/lib` folders.
+- **Homebrew** as an optional place for personal extras (none installed by the image).
 
-### System Configuration
-- **Remote Desktop Optimizations**: PolicyKit rules to mirror local behavior to RDP sessions for wheel users
-  - NetworkManager, Flatpak, GNOME settings, Bluetooth, power operations work seamlessly over RDP
-  - No password prompts for actions that don't require them locally
-- **Hardware Access for Remote Sessions**: Udev rules granting wheel users direct hardware access over RDP/SSH
-  - WiFi/Bluetooth toggles, USB devices, video capture, block devices, GPIO, DRM/GPU access
-  - Eliminates "permission denied" errors for remote admin users
-- **SSH Brute Force Protection**: fail2ban with escalating bans (1h → 1 day → 1 week → 1 month)
-  - Monitors sshd via systemd journal, bans via firewalld rich rules
-  - Automatic ban escalation for repeat offenders
-- **Container Signature Policy**: Require sigstore signatures for `ghcr.io/isaiahaguilera/greatlem0n-os` pulls using the repo public key
-- **Sigstore Registry Attachments**: Enable cosign signature discovery for `ghcr.io/isaiahaguilera/greatlem0n-os`
-- **Fastfetch Branding**: Custom logo directory with shuffle enabled, labeled key layout + percent palette, plus `/usr/bin` wrapper + shell/fish aliases (GNOME accent "bling" now opt-in)
-- **Tailscale Exit Node**: IP forwarding enabled (`net.ipv4.ip_forward`, `net.ipv6.conf.all.forwarding`) so this device can optionally serve as a Tailscale exit node — toggle with `zest tailscale-exit-node enable|disable`
-- **SATA Power Saving Off**: kernel argument `ahci.mobile_lpm_policy=1` keeps SATA links at full power, so the data SSD doesn't freeze under heavy reads
-- **NCQ Off for the Fanxiang S101Q SSD**: udev rule sets queue depth 1 for that drive model only, because its firmware hangs on queued reads; other drives keep full NCQ
+### Remote Access and Security
+- **Remote desktop rules (polkit):** over RDP or SSH, daily things need no password, real system changes ask once, and reboot, power off, sleep, new app sources and network-wide changes always ask. RDP logins work with GDM 51.2 (which started asking polkit before a remote login).
+- **SSH:** keys only, no root login; **fail2ban** with escalating bans (1 h, 1 day, 1 week, 4 weeks), installed but off on a fresh install (`sudo systemctl enable --now fail2ban`).
+- **Signed updates:** `policy.json` accepts only images signed with this repo's key (`/etc/pki/containers/greatlem0n-os.pub`).
+- **Tailscale**, with IP forwarding so the machine can be an exit node (`zest tailscale-exit-node enable|disable`); cloudflared.
+- **Smart cards and security keys** work in remote sessions (YubiKey tools included).
 
-### Added Packages (Build-time)
-- Core system packages and services (see `build/02-system-config.sh` and `build/04-packages.sh`)
-- GParted disk partition editor
-- Virtual machines: libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM firmware included) and the default NAT network (`virbr0`), managed with `virsh` or the virt-manager Flatpak. A tmpfiles.d file creates libvirt's `/var/lib` folders with the right SELinux labels on machines installed before libvirt was added
-- Visual Studio Code from the official Microsoft repository for development work
-- Ghostty terminal from the `scottames/ghostty` COPR
+### Updates and Hardware
+- **Automatic updates at 4 am:** the next image is downloaded and staged, Flatpaks and Homebrew are updated, and **nothing ever reboots on its own**. `zest update` runs them now; `zest toggle-updates` pauses them. A notification appears if the image is more than 7 days old.
+- **Never suspends on mains power** (login screen or logged-in session).
+- **NCQ off for the Fanxiang S101Q SSD** only (its firmware hangs on queued reads); other drives keep full NCQ.
+- smartmontools, lm_sensors, powertop, nvtop, GParted.
 
-### Added Applications (Runtime)
-- **CLI Tools (Homebrew)**: Brewfiles for development tools, fonts, and utilities (see `custom/brew/`). Includes shell enhancements (eza, starship, fzf, zoxide) and development tools (shellcheck, cosign).
-- **VS Code Extensions (Homebrew)**: Managed via `custom/brew/vscode.Brewfile` (install with `brew bundle --file /usr/share/ublue-os/homebrew/vscode.Brewfile`). Includes themes (Catppuccin), AI assistants (Claude Code, GitHub Copilot), and utilities (color-highlight).
-- **GUI Apps (Flatpak)**: Flatpak preinstall configuration (see `custom/flatpaks/`). Includes productivity apps (Foliate ebook reader) and GNOME utilities.
+The full Keep / Replace / Drop list compared with Bluefin is in [docs/bluefin-inventory.md](docs/bluefin-inventory.md).
 
-### Configuration Files
-- `system_files/shared/etc/fail2ban/jail.local`
-- `system_files/bluefin/etc/polkit-1/rules.d/90-remote-desktop-permissions.rules`
-- `system_files/bluefin/etc/udev/rules.d/90-wheel-hardware-access.rules`
-- `system_files/shared/etc/udev/rules.d/61-fanxiang-s101q-noncq.rules`
-- `system_files/shared/etc/containers/registries.d/greatlem0n-os.yaml`
-- `system_files/bluefin/etc/greatlem0n-os/fastfetch.json`
-- `system_files/bluefin/usr/share/greatlem0n-os/fastfetch.jsonc`
-- `system_files/bluefin/usr/bin/greatlem0n-fastfetch`
-- `system_files/bluefin/usr/bin/greatlem0n-bling-fastfetch`
-- `system_files/bluefin/etc/profile.d/ublue-fastfetch.sh`
-- `system_files/bluefin/usr/share/fish/vendor_conf.d/ublue-fastfetch.fish`
-- `system_files/bluefin/usr/share/greatlem0n-os/lemon-logos/symbols_custom/TwoThumbsUpLemon.ansi`
-- `system_files/shared/etc/pki/containers/greatlem0n-os.pub`
-- `system_files/shared/etc/sysctl.d/99-tailscale.conf`
-- `system_files/shared/usr/lib/bootc/kargs.d/10-sata-max-performance.toml`
-- `system_files/shared/usr/lib/tmpfiles.d/libvirt-var-lib.conf`
-
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-16*
 
 ## Quick Start
 
-### Deploy the Image
+Switch an existing bootc machine to this image, then reboot:
 
-Switch to this image:
 ```bash
 sudo bootc switch ghcr.io/isaiahaguilera/greatlem0n-os:stable
 sudo systemctl reboot
 ```
 
-### Customize for Your Needs
+The first switch from another image can't use
+`--enforce-container-sigpolicy`: the machine's own policy doesn't trust this
+key yet. After the reboot this image's policy is in place, and updates are
+checked against it.
 
-This image is built from the [finpilot template](https://github.com/ublue-os/finpilot). For detailed customization instructions, see:
+## Working on It
 
-- **[AGENTS.md](AGENTS.md)** - Comprehensive development guide with examples and patterns
-- **[finpilot template README](https://github.com/ublue-os/finpilot#readme)** - Template features, image signing, rechunker, SBOM, and more
-
-Quick customization overview:
-- **Build-time packages**: Edit `build/04-packages.sh` (see [build/README.md](build/README.md))
-- **System configs**: Add files to `system_files/shared/` (see [system_files/README.md](system_files/README.md))
-- **Runtime CLI tools**: Edit Brewfiles in `custom/brew/` (see [custom/brew/README.md](custom/brew/README.md))
-- **GUI apps**: Edit Flatpak preinstall in `custom/flatpaks/` (see [custom/flatpaks/README.md](custom/flatpaks/README.md))
-- **System commands**: Add recipes in `custom/zest/*.just`. The build combines them into the `zest` command (`/usr/bin/zest`, an executable justfile; run `zest` to list them). Only recipes you use, and only ones that depend on the image
-
-### Local Testing
-
-Test your changes before pushing:
-
-```bash
-just build              # Build container image
-just build-qcow2        # Build VM disk image
-just run-vm-qcow2       # Test in browser-based VM
-```
+- **[AGENTS.md](AGENTS.md):** how the image is built and published, where
+  things go, and the rules for changing it.
+- **Build locally:** `just build` (builds `greatlem0n-os:stable`; the build
+  checks itself with `build/99-checks.sh`).
+- **Test VM:** `just zest-vm-disk`, then `just zest-vm-create` runs it as the
+  libvirt VM `greatlem0n-zest`.
+- **Where things go:** packages in `build/` ([build/README.md](build/README.md)),
+  config files in `system_files/` ([system_files/README.md](system_files/README.md)),
+  Flatpaks in `custom/flatpaks/` ([custom/flatpaks/README.md](custom/flatpaks/README.md)),
+  `zest` recipes in `custom/zest/*.just` (only recipes actually used, and only
+  ones that depend on the image).
 
 ## Build System
 
-- Automated builds via GitHub Actions on every push to main (`:stable` tag)
-- Self-hosted Renovate updates base images and dependencies every 6 hours
-- Automatic cleanup of old images (90+ days)
-- Validation workflows for code quality (shellcheck, Brewfile, Flatpak ID verification)
-- Image signing with cosign (enabled)
-- SBOM generation and rechunker (disabled by default, see [finpilot template](https://github.com/ublue-os/finpilot#readme))
+- **GitHub Actions** (`build.yml`) builds every change to `main` and every
+  Fedora base update Renovate brings in. Each build is rechunked with chunkah
+  (updates download only what changed), pushed once, signed with cosign, and
+  checked with the same policy machines use. Only then is that exact image
+  tagged `stable`, `stable.YYYYMMDD` and `YYYYMMDD` (plus `zest` during the
+  move).
+- **Renovate** keeps the base image, Actions and downloads current, merging
+  automatically once the build passes.
+- **Checks** on pull requests: shellcheck, Flatpak IDs, justfile formatting,
+  Renovate config. Old images are deleted after 90 days.
 
 ## Resources
 
-### Documentation
-- [AGENTS.md](AGENTS.md) - Complete development guide for this image
-- [Universal Blue Documentation](https://universal-blue.org/)
-- [bootc Documentation](https://containers.github.io/bootc/)
-- [Bluefin Documentation](https://docs.projectbluefin.io/)
-- [finpilot Template](https://github.com/ublue-os/finpilot)
-
-### Community
-- [Universal Blue Discord](https://discord.gg/WEu6BdFEtp)
-- [bootc Discussion](https://github.com/bootc-dev/bootc/discussions)
-
-### Video
-- [Video Tutorial by TesterTech](https://www.youtube.com/watch?v=IxBl11Zmq5wE)
+- [bootc documentation](https://bootc-dev.github.io/bootc/)
+- [Fedora Silverblue](https://docs.fedoraproject.org/en-US/fedora-silverblue/)
+- [Universal Blue](https://universal-blue.org/) and [Bluefin](https://docs.projectbluefin.io/), where parts of this image come from

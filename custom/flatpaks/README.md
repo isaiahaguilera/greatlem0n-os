@@ -1,100 +1,47 @@
-# Flatpak Preinstall Integration
+# Flatpak Lists
 
-This directory contains Flatpak preinstall configuration files. Where they go depends on the image:
+The image's full Flatpak list, in flatpak's preinstall format. It's opt-in:
 
-- **`:stable` (Bluefin)**: copied to `/etc/flatpak/preinstall.d/` by `build/bluefin/10-bluefin-only.sh`. Bluefin's `flatpak-preinstall.service` installs them at every boot.
-- **`:zest`**: copied to `/usr/lib/greatlem0n-os/flatpaks/` by `build/zest/40-flatpaks.sh`, where flatpak doesn't read them, so a fresh install gets only Bazaar and Extension Manager (`system_files/zest/usr/share/flatpak/preinstall.d/`). `zest install-flatpaks` (`custom/zest/flatpaks.just`) turns syncing on for that machine (marker `/etc/greatlem0n-os/flatpaks-on`), links each list into `/etc/flatpak/preinstall.d/` and installs them. From then on, every boot first updates the links (`/usr/libexec/greatlem0n-flatpak-links`: lists added to the image get linked, renamed or dropped ones unlinked) and then syncs the apps with the image.
+- **Always installed** (every machine, every boot): Bazaar, Extension Manager,
+  Mission Center and Brave, from `system_files/usr/share/flatpak/preinstall.d/`.
+- **This list:** `build/40-flatpaks.sh` copies `*.preinstall` from here to
+  `/usr/lib/greatlem0n-os/flatpaks/`, where flatpak doesn't read them. A fresh
+  install gets only the four apps above.
+- **`zest install-flatpaks`** (`custom/zest/flatpaks.just`) turns syncing on
+  for that machine (marker `/etc/greatlem0n-os/flatpaks-on`), links each list
+  into `/etc/flatpak/preinstall.d/` and installs it.
+- **From then on, every boot** first updates the links
+  (`/usr/libexec/greatlem0n-flatpak-links`, before
+  `flatpak-preinstall.service`: lists added to the image get linked, renamed
+  or dropped ones unlinked), then syncs the apps with the image. Apps added to
+  a list install at the next boot; apps taken out of a list are uninstalled
+  (if the list installed them).
 
-Either way, apps added to a list install at the next sync, and apps taken out of a list are uninstalled (if the list installed them).
+Never make `/etc/flatpak/preinstall.d` itself a link: the image ships it as a
+folder, and ostree then refuses every update (tested 2026-12-03).
 
-## What is Flatpak Preinstall?
-
-Flatpak preinstall is a feature that allows system administrators to define Flatpak applications that should be installed on first boot. These files are read by the Flatpak system integration and automatically install the specified applications.
-
-## How It Works
-
-1. **During Build**: Files in this directory are copied to `/etc/flatpak/preinstall.d/` in the image (`:stable`; `:zest` copies them to `/usr/lib/greatlem0n-os/flatpaks/`, see above)
-2. **On First Boot**: After user setup completes, the system reads these files and installs the specified Flatpaks
-3. **User Experience**: Applications appear automatically after first login
-
-## Important: Installation Timing
-
-**Flatpaks are NOT included in the ISO or container image.** They are downloaded and installed after:
-- User completes initial system setup
-- Network connection is established
-- First boot process runs `flatpak preinstall`
-
-This means:
-- The ISO remains small and bootable offline
-- Users need an internet connection after installation
-- First boot may take longer while Flatpaks download and install
-- This is NOT an offline ISO with pre-embedded applications
+Flatpaks aren't in the image or an ISO: they download after setup, so a
+machine needs the network for them.
 
 ## File Format
 
-Each file uses the INI format with `[Flatpak Preinstall NAME]` sections:
+INI, one `[Flatpak Preinstall NAME]` section per app:
 
 ```ini
-[Flatpak Preinstall org.mozilla.firefox]
-Branch=stable
-
 [Flatpak Preinstall org.gnome.Calculator]
 Branch=stable
 ```
 
-**Keys:**
-- `Install` - (boolean) Whether to install (default: true)
-- `Branch` - (string) Branch name (default: "master", commonly "stable")
-- `IsRuntime` - (boolean) Whether this is a runtime (default: false for apps)
-- `CollectionID` - (string) Collection ID of the remote, if any
+Keys: `Install` (default true), `Branch` (default `master`, usually
+`stable`), `IsRuntime` (default false), `CollectionID`. Reference:
+https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-preinstall
 
-See: https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-preinstall
+## Adding an App
 
-## Usage
-
-### Adding Flatpaks to Your Image
-
-1. Edit [`default.preinstall`](default.preinstall) or create new `.preinstall` files in this directory
-2. Add Flatpak references in INI format with `[Flatpak Preinstall NAME]` sections
-3. Build your image - the files will be copied to `/etc/flatpak/preinstall.d/` (`:stable`) or `/usr/lib/greatlem0n-os/flatpaks/` (`:zest`)
-4. After user setup completes, Flatpaks will be automatically installed
-
-**Example Files in this directory:**
-- [`default.preinstall`](default.preinstall) - Core applications from Bluefin
-
-### Finding Flatpak IDs
-
-To find the ID of a Flatpak:
-```bash
-flatpak search app-name
-```
-
-Or browse Flathub: https://flathub.org/
-
-## Customization
-
-Edit the existing file or create new ones:
-- **[`default.preinstall`](default.preinstall)** - Modify the default application list
-- **Create new files:**
-  - `development.preinstall` - Development tools
-  - `gaming.preinstall` - Gaming applications
-  - `media.preinstall` - Media editing tools
-
-Each new `.preinstall` file is copied during the build (see the scripts named above).
-
-## Important Notes
-
-- Files must use the `.preinstall` extension
-- Comments can be added with `#`
-- Empty lines are ignored
-- **Flatpaks are downloaded from Flathub on first boot** - not embedded in the image
-- **Internet connection required** after installation for Flatpaks to install
-- Installation happens automatically after user setup completes (`:stable`), or after `zest install-flatpaks` (`:zest`)
-- Users can still uninstall these applications if desired
-- First boot will take longer while Flatpaks are being installed
-
-## Resources
-
-- [Flatpak Documentation](https://docs.flatpak.org/)
-- [Flatpak Preinstall Reference](https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-preinstall)
-- [Flathub](https://flathub.org/)
+1. Find its ID: `flatpak search <name>` or https://flathub.org/
+2. Add a section to [`default.preinstall`](default.preinstall) (or a new
+   `*.preinstall` file here; `40-flatpaks.sh` copies every one).
+3. `validate-flatpaks.yml` checks on PRs that every ID exists on Flathub, by
+   full ref (runtimes have several branches).
+4. Update README.md's "What Makes this Image Different?" if it's worth
+   mentioning.
