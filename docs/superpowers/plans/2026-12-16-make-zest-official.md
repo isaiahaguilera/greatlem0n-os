@@ -756,6 +756,24 @@ vm-check script; these are its checks):
 - `systemctl list-timers 'greatlem0n-update-*'` shows all three timers.
 - The maintainer logs in over RDP.
 
+- [ ] **Step 5b: Test Fedora's RDP login rule alone in the VM** (added
+  2026-12-16, maintainer's yes)
+
+gnome-remote-desktop 51.1 ships `20-gnome-remote-desktop.rules`, which
+grants the RDP login action only when `subject.system_unit` is
+`gnome-remote-desktop.service`, a condition that didn't match on the PC on
+2026-12-14. Ours (`40-greatlem0n-grd-remote-login.rules`) stays until this
+test passes:
+1. In the VM: `sudo touch /etc/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules`
+   (an empty file there overrides ours), then `sudo systemctl reload polkit`.
+2. The maintainer logs in to the VM over RDP.
+3. Remove the empty file in either case:
+   `sudo rm /etc/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules && sudo systemctl reload polkit`.
+4. **If the login worked:** a later small change deletes our rule and its
+   99-checks lines (on the maintainer's go). **If it was refused**
+   ("Not authorized … manage-user-displays" in `journalctl -u gdm`): ours
+   stays. Record the result in the plan and AGENTS.md.
+
 - [ ] **Step 6: Before the PC reboots**
 
 Compare the PC's staged digest (`sudo bootc status --format=json`,
