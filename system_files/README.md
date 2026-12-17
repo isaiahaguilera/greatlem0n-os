@@ -51,7 +51,6 @@ that what's promised here is in the image.
 
 **Remote access**
 - `usr/share/polkit-1/rules.d/40-greatlem0n-remote-desktop.rules`: what wheel may do in a remote (RDP or SSH) session: no password, ask once, or always ask
-- `usr/share/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules`: lets GNOME Remote Desktop start RDP logins under GDM 51.2 (kept next to Fedora's new `20-gnome-remote-desktop.rules` until an RDP test shows Fedora's works alone)
 - `usr/share/polkit-1/rules.d/40-greatlem0n-smart-card.rules`: smart cards and security keys in remote sessions
 - `usr/lib/udev/rules.d/90-greatlem0n-rfkill.rules`: Wi-Fi and Bluetooth switches for wheel over RDP
 - `etc/ssh/sshd_config.d/50-security.conf`: keys only, no root login

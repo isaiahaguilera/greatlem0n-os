@@ -680,13 +680,16 @@ const sessions = {
     'inactive-wheel': {active: false, local: false, groups: ['wheel']},
     // gnome-remote-desktop.service: a system service, no session
     'grd-service': {active: false, local: false, groups: [], user: 'gnome-remote-desktop'},
+    // the same, with the unit polkit fills in for gnome-remote-desktop.service
+    'grd-unit': {active: false, local: false, groups: [], user: 'gnome-remote-desktop',
+                 unit: 'gnome-remote-desktop.service'},
 };
 for (const line of read(ARGV[0]).split('\n')) {
     const [id, kind, expected] = line.trim().split(/\s+/);
     if (!id) continue;
     const s = sessions[kind];
     const subject = {active: s.active, local: s.local, user: s.user || 'someone',
-                     isInGroup: group => s.groups.includes(group)};
+                     system_unit: s.unit || '', isInGroup: group => s.groups.includes(group)};
     let answer = '-';
     for (const rule of rules) {
         const result = rule({id, lookup: () => ''}, subject);
@@ -713,7 +716,8 @@ org.freedesktop.login1.suspend remote-wheel auth_admin
 org.freedesktop.login1.hibernate remote-wheel auth_admin
 org.freedesktop.login1.suspend local-wheel -
 org.debian.pcsc-lite.access_card remote-wheel yes
-org.gnome.displaymanager.displayfactory.manage-user-displays grd-service yes
+org.gnome.displaymanager.displayfactory.manage-user-displays grd-service -
+org.gnome.displaymanager.displayfactory.manage-user-displays grd-unit -
 org.gnome.displaymanager.displayfactory.manage-user-displays remote-wheel -
 org.gnome.displaymanager.displayfactory.manage-user-displays local-wheel -
 TABLE
@@ -723,27 +727,37 @@ if ! answers="$(gjs /tmp/polkit-ask.js /tmp/polkit-table \
 elif [[ -n "$answers" ]]; then
     while read -r wrong; do fail "polkit: $wrong"; done <<<"$answers"
 fi
+# RDP logins: GDM 51.2 asks polkit before starting a remote session
+# (CVE-2026-132858). Fedora's 20-gnome-remote-desktop.rules (from
+# gnome-remote-desktop 51.1) lets gnome-remote-desktop.service through, and an
+# RDP login worked in the VM with it alone (2026-12-16), so our own rule
+# (40-greatlem0n-grd-remote-login.rules) is gone and the table above checks
+# none of ours answers. Ask Fedora's rule the same way: it must still grant
+# the service and nothing else, so a change there shows up here, not as a
+# refused RDP login on the headless PC.
+cat >/tmp/polkit-table <<'TABLE'
+org.gnome.displaymanager.displayfactory.manage-user-displays grd-unit yes
+org.gnome.displaymanager.displayfactory.manage-user-displays grd-service -
+org.gnome.displaymanager.displayfactory.manage-user-displays remote-wheel -
+org.gnome.displaymanager.displayfactory.manage-user-displays local-wheel -
+TABLE
+fedora_grd_rule=/usr/share/polkit-1/rules.d/20-gnome-remote-desktop.rules
+if [[ ! -f "$fedora_grd_rule" ]]; then
+    fail "Fedora's $fedora_grd_rule is gone; RDP logins need a rule granting manage-user-displays"
+elif ! answers="$(gjs /tmp/polkit-ask.js /tmp/polkit-table "$fedora_grd_rule" 2>&1)"; then
+    fail "the Fedora RDP rule check itself failed: $answers"
+elif [[ -n "$answers" ]]; then
+    while read -r wrong; do fail "polkit (Fedora's RDP rule): $wrong"; done <<<"$answers"
+fi
 rm -f /tmp/polkit-ask.js /tmp/polkit-table
-# RDP logins: GDM 51.2 asks polkit before starting a remote session, and our
-# rule lets gnome-remote-desktop through (the table above checks its answers).
-# Fedora's own fix arrived with gnome-remote-desktop 51.1 (2026-12-16):
-# 20-gnome-remote-desktop.rules grants the same action, but only when
-# subject.system_unit is gnome-remote-desktop.service. On 2026-12-14 polkit
-# didn't fill in system_unit for this subject on the PC (tested with pkcheck),
-# so ours stays until an RDP login works with Fedora's rule alone: in the VM,
-# an empty /etc/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules turns
-# ours off for the test (maintainer, 2026-12-16). Fedora's rule is expected
-# here; any other rule granting the action stops the build so it's looked at.
-require_file /usr/share/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules
+[[ ! -e /usr/share/polkit-1/rules.d/40-greatlem0n-grd-remote-login.rules ]] ||
+    fail "40-greatlem0n-grd-remote-login.rules is back; Fedora's rule covers RDP logins"
+# Any other rule granting the action stops the build so it's looked at
 if grep -lF 'org.gnome.displaymanager.displayfactory.manage-user-displays' \
     /usr/share/polkit-1/rules.d/*.rules 2>/dev/null |
-    grep -vxE '/usr/share/polkit-1/rules.d/(20-gdm|20-gnome-remote-desktop|40-greatlem0n-grd-remote-login)\.rules' |
+    grep -vxE '/usr/share/polkit-1/rules.d/(20-gdm|20-gnome-remote-desktop)\.rules' |
     grep -q .; then
-    fail "another polkit rule now grants manage-user-displays; see whether 40-greatlem0n-grd-remote-login.rules is still needed"
-fi
-if grep -F 'manage-user-displays' /usr/share/polkit-1/rules.d/20-gdm.rules 2>/dev/null |
-    grep -q . && grep -qF 'gnome-remote-desktop' /usr/share/polkit-1/rules.d/20-gdm.rules; then
-    fail "GDM's own polkit rule now mentions gnome-remote-desktop; drop 40-greatlem0n-grd-remote-login.rules if it covers RDP logins"
+    fail "another polkit rule now grants manage-user-displays; check who it lets start remote sessions"
 fi
 # Smart cards for wheel over SSH and RDP (copied from Bluefin); Fedora's own
 # sssd-pcsc.rules stays: zest adds a rule and removes none
