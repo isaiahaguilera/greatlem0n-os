@@ -782,7 +782,9 @@ answered yes, and the maintainer's RDP login at 22:30 worked: no "Not
 authorized" from GDM or polkit. The override was removed afterwards. So on
 this image polkit does fill in `subject.system_unit`, unlike the PC's
 pkcheck test on 2026-12-14 (an older image). Removing our rule is a later
-small change, on the maintainer's go.
+small change, on the maintainer's go. **Done 2026-12-16** (maintainer's go):
+the rule is deleted, and 99-checks.sh now loads Fedora's rule and checks it
+grants the service and nothing else.
 
 - [ ] **Step 6: Before the PC reboots**
 
@@ -811,6 +813,14 @@ before pushing it.
 ## Step 1b (separate push after Task 6)
 
 ### Task 7: Slim the VM host packages
+
+**Dropped 2026-12-16 (maintainer: "keep it").** It was built and passed
+locally, then dropped before pushing: the packages are only used on the PC
+(the VM doesn't host VMs), so the test VM can't check this change and the
+first real test would be the headless PC. The gain was small: on the
+Silverblue 45 base, with `stow`, 219 packages / 290 MiB before, 136 / 237 MiB
+after. Keeping them costs two local-only iSCSI sockets and a setuid
+`fusermount-glusterfs`. The attempt is commit 475ca42 (never pushed).
 
 This is its own push, and it only starts on the maintainer's separate go
 after Task 6 has run cleanly. The first real test of new libvirt and QEMU

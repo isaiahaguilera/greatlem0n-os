@@ -267,6 +267,9 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   SSH still works, `bootc rollback` covers it. The VM stops being needed only
   if the PC gets a way back that doesn't depend on the image (automatic
   rollback after a failed boot, or a remote console).
+- **What the VM can't test:** anything only the PC uses, such as the
+  libvirt/QEMU host packages (the VM hosts no VMs) or the PC's drives. Say so
+  up front when proposing such a change; its first real test is the PC.
 - Check after an update: `bootc status` (image, `containerPolicy`, digest),
   `systemctl --failed`, `zest`, `sshd` and `gnome-remote-desktop` active, the
   three update timers listed, an RDP login.
@@ -284,10 +287,14 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   after [Codex's review](docs/2026-12-16-make-zest-official-review.md) and a
   discussion with Codex): step 1, the repo cleanup, was published 2026-12-16
   (`stable.20261216`, `sha256:c2e04c53…`); the VM and the PC were switched to
-  `:stable` the same day (Task 8, steps 1–2). Left, each on the maintainer's
-  go: remove our RDP login rule (Fedora's works alone), the optional VM
-  package slimming (Task 7), and about a week after the switch, dropping the
-  `zest` tags from `RELEASE_TAGS` and unpinning Bluefin (Task 8, step 3).
+  `:stable` the same day (Task 8, steps 1–2). Our RDP login rule was removed
+  2026-12-16 (Fedora's works alone). **VM package slimming (Task 7) was
+  dropped** (maintainer, 2026-12-16: "keep it"): the full libvirt/QEMU and
+  `git` packages stay. Only the PC uses them, so the VM can't test a change
+  to them, and the gain was small (about 53 MiB, 83 packages); the attempt is
+  commit 475ca42 (never pushed) if it's ever wanted. Left, on the
+  maintainer's go about a week after the switch: dropping the `zest` tags
+  from `RELEASE_TAGS` and unpinning Bluefin (Task 8, step 3).
 - **Follow-ups:** unpin Bluefin when confident
   (`sudo ostree admin pin --unpin <index>`, check `rpm-ostree status`);
   `bootloader-update.service` fails for lack of the firmware's "Microsoft UEFI
