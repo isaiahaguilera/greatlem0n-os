@@ -29,7 +29,6 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 ### Updates and Hardware
 - **Automatic updates at 4 am:** the next image is downloaded and staged, Flatpaks and Homebrew are updated, and **nothing ever reboots on its own**. `zest update` runs them now; `zest toggle-updates` pauses them. A notification appears if the image is more than 7 days old.
 - **Never suspends on mains power** (login screen or logged-in session).
-- **NCQ off for the Fanxiang S101Q SSD** only (its firmware hangs on queued reads); other drives keep full NCQ.
 - smartmontools, lm_sensors, powertop, nvtop, GParted.
 
 The full Keep / Replace / Drop list compared with Bluefin is in [docs/bluefin-inventory.md](docs/bluefin-inventory.md).

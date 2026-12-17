@@ -371,18 +371,12 @@ changed, mirror it here.
   (a family image bootstrapped from this one; same signing setup, built
   separately).
 
-### Data SSDs: NCQ
+### Data drives
 
-The Fanxiang S101Q (2 TB SATA, XFS) froze under long, heavy reads
-(`READ FPDMA QUEUED` timeouts, link resets, once an XFS shutdown; 2026-06-10
-and 2026-11-14). **The cause is NCQ, not power saving:** both boots kept
-freezing until the kernel logged "NCQ disabled due to excessive errors", one
-of them with power saving already off.
-`system_files/etc/udev/rules.d/61-fanxiang-s101q-noncq.rules` sets
-`queue_depth` to 1 for `ID_MODEL=="Fanxiang_S101Q*"` only, so another drive
-keeps full NCQ. If freezes return with NCQ off, replace the drive. Since
-December the production data drive is a Samsung 870 EVO and the Fanxiang is a
-USB one-way mirror; the rule stays while it's in use. The old SATA
+The data drive is a Samsung 870 EVO on SATA. A Fanxiang S101Q on USB is a
+one-way rsync mirror: non-critical, redundant storage, so the image has no
+settings for that drive. Its old NCQ udev rule was removed 2026-12-17: over
+USB (`uas`) it never took effect (`queue_depth` stayed 30). The old SATA
 power-saving kernel argument was removed 2026-12-16. Note: `kargs.d` applies
 only through `bootc` (not `rpm-ostree upgrade`), and only when a new image is
 installed; check `/proc/cmdline` after the reboot.

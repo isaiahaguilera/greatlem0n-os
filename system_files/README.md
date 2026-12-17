@@ -77,7 +77,6 @@ that what's promised here is in the image.
 
 **System**
 - `usr/bin/toggle-passwordless-sudo` (`zest toggle-sudo`): adds or removes `/etc/sudoers.d/99-passwordless` for the current user. Only on trusted single-user machines
-- `etc/udev/rules.d/61-fanxiang-s101q-noncq.rules`: NCQ off for the Fanxiang S101Q only (AGENTS.md, "Data SSDs")
 - `usr/lib/tmpfiles.d/libvirt-var-lib.conf`: libvirt's `/var` folders with the right SELinux labels (one-time fix for folders made with the wrong label: `sudo restorecon -Rv /var/lib/libvirt /var/log/libvirt /var/cache/libvirt`)
 - `usr/lib/systemd/system/fstrim.service.d/`, `mcelog.service.d/`: small fixes copied from Bluefin; `usr/lib/systemd/system-generators/coreos-sulogin-force-generator`: from Fedora CoreOS (pinned copy)
 
