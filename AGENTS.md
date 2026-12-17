@@ -341,6 +341,10 @@ changed, mirror it here.
   touches secrets or signing, or changes how the machines behave. **Always
   confirm every push** and run `git pull --rebase` first: a push to `main`
   publishes the image the machines pull at 04:00.
+- **Batch docs-only commits (2026-12-17):** commits that touch only Markdown
+  (no build, nothing reaches the machines) stay local. Push them with the
+  next real change, or ask once at the end of a piece of work; don't ask to
+  push each one. Pushes still always need the maintainer's OK.
 - **Batch suggestions:** while the maintainer tries an image, list their
   suggestions and build them together, not one build and VM reboot each.
 - **Clean up this project's old images** (`podman system df`,
