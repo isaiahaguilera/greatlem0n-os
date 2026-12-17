@@ -925,8 +925,8 @@ rollback brings the old packages back.
 `sha256:c2e04c53…`. The VM switched, rebooted and passed (`:stable`,
 `containerPolicy`, no failed units). Afterwards its autostart was turned
 off and it was shut down: it's an on-demand test bench now (see AGENTS.md,
-"Testing"). The PC switched with the same digest staged; it boots it at the
-maintainer's next reboot.
+"Testing"). The PC switched with the same digest staged, rebooted onto `:stable` the
+same day and passed its checks (only the two known failed units).
 
 - [ ] **Step 1: The VM**
 
