@@ -39,7 +39,7 @@ that what's promised here is in the image.
 
 **Updates** (`build/60-services.sh` enables them)
 - `usr/lib/systemd/system/greatlem0n-update-{system,flatpak,brew}.{service,timer}`: 4 am, skipped on battery, never a reboot; paused by `/etc/greatlem0n-os/updates-off` (`zest toggle-updates`)
-- `usr/libexec/greatlem0n-update-check`, `etc/xdg/autostart/greatlem0n-update-check.desktop`, `etc/profile.d/greatlem0n-update-check.sh`: the warning when the image is over 7 days old
+- `usr/libexec/greatlem0n-update-check`, `etc/xdg/autostart/greatlem0n-update-check.desktop`, `etc/profile.d/greatlem0n-update-check.sh`: the warning when the image is over 7 days old, and the note when firmware updates are available (reads fwupd's `/run/motd.d/85-fwupd`; Fedora's `fwupd-refresh.timer` is turned on in `build/60-services.sh`)
 - `usr/lib/systemd/system/bootc-update-crypto-policies.service`: regenerates the crypto-policy files kept by `/etc`'s merge after an update (from ublue-os/main)
 
 **Flatpaks** (see `custom/flatpaks/README.md`)

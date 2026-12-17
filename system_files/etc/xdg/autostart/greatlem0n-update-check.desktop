@@ -1,5 +1,6 @@
-# One GNOME notification per login when system updates seem to have stopped,
-# or a downloaded update has waited long for a reboot (works over RDP too).
+# GNOME notifications at login when system updates seem to have stopped, a
+# downloaded update has waited long for a reboot, or firmware updates are
+# available (one per message; works over RDP too).
 # Installed as /etc/xdg/autostart/greatlem0n-update-check.desktop; GNOME
 # starts it at login. The check itself is /usr/libexec/greatlem0n-update-check
 # (it sends nothing when all is well). Checked in build/99-checks.sh,
@@ -7,7 +8,7 @@
 [Desktop Entry]
 Type=Application
 Name=greatlem0n-os update check
-Comment=Warns when system updates stop or wait long for a reboot
+Comment=Warns when system updates stop or wait long for a reboot, and when firmware updates are available
 Exec=/usr/libexec/greatlem0n-update-check --notify
 NoDisplay=true
 OnlyShowIn=GNOME;

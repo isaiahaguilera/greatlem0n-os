@@ -27,6 +27,16 @@ systemctl enable greatlem0n-update-system.timer greatlem0n-update-flatpak.timer 
 # off in Fedora's presets today; this keeps it that way if a preset changes.
 systemctl disable bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer
 
+# fwupd-refresh.timer (Fedora's, from fwupd) downloads the list of firmware
+# updates from LVFS, about once a day (it wakes hourly; fwupd skips the
+# download while its list is under a day old). Fedora leaves it off because
+# GNOME Software normally does this, and zest has no GNOME Software (Bazaar
+# instead), so before this nothing ever looked. It never installs anything:
+# `fwupdmgr update` does, by hand. Each run also makes the fwupd daemon
+# rewrite /run/motd.d/85-fwupd, which /usr/libexec/greatlem0n-update-check
+# reads for its "firmware updates are available" line.
+systemctl enable fwupd-refresh.timer
+
 ###############################################################################
 # Homebrew
 ###############################################################################

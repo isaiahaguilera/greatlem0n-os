@@ -1,32 +1,41 @@
 #!/usr/bin/bash
 ###############################################################################
-# greatlem0n-update-check: say so when system updates stop, or wait long
+# greatlem0n-update-check: say so when system updates stop, or wait long,
+# and when firmware updates are available
 ###############################################################################
-# Prints one line, or nothing:
-#   - the newest booted or staged image is more than 7 days old: updates seem
-#     to have stopped (a softer line if `zest toggle-updates` turned them off,
-#     which leaves /etc/greatlem0n-os/updates-off);
-#   - else, an update is staged and the running image is more than 14 days
-#     old: a gentle nudge to reboot.
+# Prints up to two lines, or nothing:
+#   - system image: the newest booted or staged image is more than 7 days
+#     old: updates seem to have stopped (a softer line if `zest
+#     toggle-updates` turned them off, which leaves
+#     /etc/greatlem0n-os/updates-off); else, an update is staged and the
+#     running image is more than 14 days old: a gentle nudge to reboot.
+#   - firmware: fwupd says devices have firmware updates (Secure Boot
+#     certificates and blocklists count). Never installs anything.
 # Reads `rpm-ostree status --json`, which needs no root; each deployment's
 # "timestamp" is its image's build time. Rollback deployments don't count.
+# For firmware it reads /run/motd.d/85-fwupd, which the fwupd daemon
+# rewrites whenever its update list or devices change; fwupd-refresh.timer
+# (enabled in build/60-services.sh) downloads that list about once a day.
+# Reading a file keeps this instant: no fwupd daemon start per terminal.
 #
 # Installed as /usr/libexec/greatlem0n-update-check. Called by:
 #   - /etc/xdg/autostart/greatlem0n-update-check.desktop, with --notify: one
-#     GNOME notification per login;
-#   - /etc/profile.d/greatlem0n-update-check.sh: the line in terminals.
+#     GNOME notification per line at login;
+#   - /etc/profile.d/greatlem0n-update-check.sh: the lines in terminals.
 # Tested by build/tests/update-check.sh, run in every build by
 # build/99-checks.sh. Design: docs/superpowers/specs/2026-12-09-zest-ci-chunk-4-design.md
 #
-# Says nothing while greatlem0n-update-system.service is running or waiting
-# to start: a PC switched on after a week off catches up at boot, and the
-# warning would otherwise fire at login while that download runs.
+# The system line stays quiet while greatlem0n-update-system.service is
+# running or waiting to start: a PC switched on after a week off catches up
+# at boot, and the warning would otherwise fire at login while that
+# download runs. The firmware line doesn't depend on it.
 #
 # Never prints an error and always exits 0: a broken check must not break a
 # login or a terminal.
 #
 # Test overrides: GREATLEM0N_STATUS_JSON (a file instead of rpm-ostree),
 # GREATLEM0N_NOW (epoch seconds), GREATLEM0N_UPDATES_OFF_MARKER,
+# GREATLEM0N_FWUPD_MOTD (instead of /run/motd.d/85-fwupd),
 # GREATLEM0N_NOTIFY_CMD (default notify-send). On the VM, a faked "now"
 # shows the warning live:
 #   GREATLEM0N_NOW=$(( $(date +%s) + 8*86400 )) /usr/libexec/greatlem0n-update-check
@@ -37,53 +46,90 @@ notify=0
 [ "${1-}" = --notify ] && notify=1
 now=${GREATLEM0N_NOW:-$(date +%s)}
 marker=${GREATLEM0N_UPDATES_OFF_MARKER:-/etc/greatlem0n-os/updates-off}
+fwupd_motd=${GREATLEM0N_FWUPD_MOTD:-/run/motd.d/85-fwupd}
 
-# --- Read the deployments ----------------------------------------------------
-# rpm-ostree gets 10 seconds; a busy or stuck daemon means no line this time
-if [ -n "${GREATLEM0N_STATUS_JSON-}" ]; then
-    status=$(cat -- "$GREATLEM0N_STATUS_JSON" 2>/dev/null) || exit 0
-else
-    command -v rpm-ostree >/dev/null 2>&1 || exit 0
-    status=$(timeout 10 rpm-ostree status --json 2>/dev/null) || exit 0
-fi
-off=false
-[ -e "$marker" ] && off=true
+###############################################################################
+# System image line
+###############################################################################
+# Prints the line or nothing; returns quietly on any trouble
+system_line() {
+    local status off=false unit message
 
-# --- Not while the system update is running or queued -----------------------
-unit=greatlem0n-update-system.service
-if [ "$(systemctl show -P ActiveState "$unit" 2>/dev/null)" = activating ] ||
-    [ -n "$(systemctl list-jobs --no-legend "$unit" 2>/dev/null)" ]; then
-    exit 0
-fi
+    # --- Read the deployments ------------------------------------------------
+    # rpm-ostree gets 10 seconds; a busy or stuck daemon means no line this time
+    if [ -n "${GREATLEM0N_STATUS_JSON-}" ]; then
+        status=$(cat -- "$GREATLEM0N_STATUS_JSON" 2>/dev/null) || return 0
+    else
+        command -v rpm-ostree >/dev/null 2>&1 || return 0
+        status=$(timeout 10 rpm-ostree status --json 2>/dev/null) || return 0
+    fi
+    [ -e "$marker" ] && off=true
 
-# --- Decide; jq does the arithmetic ------------------------------------------
-# Ages are whole days, rounded down. An image dated in the future (a wrong
-# clock) has a negative age and counts as fresh.
-message=$(jq -r --argjson now "$now" --argjson off "$off" '
-    def days: . / 86400 | floor;
-    [(.deployments? // [])[]?
-        | select(.booted == true or .staged == true)
-        | select(.timestamp | type == "number")] as $d
-    | ($d | map(.timestamp) | max) as $newest
-    | ($d | map(select(.booted == true)) | .[0].timestamp) as $booted
-    | ($d | any(.staged == true)) as $staged
-    | if $newest == null then empty
-      elif $now - $newest > 7 * 86400 then
-        if $off then
-          "greatlem0n-os: automatic updates are off, and the system image is \($now - $newest | days) days old. '"'"'zest toggle-updates'"'"' turns them back on."
-        else
-          "greatlem0n-os: system updates seem to have stopped. The newest system image is \($now - $newest | days) days old. Check: systemctl status greatlem0n-update-system"
-        end
-      elif $staged and $booted != null and $now - $booted > 14 * 86400 then
-        "greatlem0n-os: an update is downloaded and waiting. Reboot when convenient (the running image is \($now - $booted | days) days old)."
-      else empty end
-' <<<"$status" 2>/dev/null) || exit 0
-[ -n "$message" ] || exit 0
+    # --- Not while the system update is running or queued -------------------
+    unit=greatlem0n-update-system.service
+    if [ "$(systemctl show -P ActiveState "$unit" 2>/dev/null)" = activating ] ||
+        [ -n "$(systemctl list-jobs --no-legend "$unit" 2>/dev/null)" ]; then
+        return 0
+    fi
 
-# --- Tell the user -----------------------------------------------------------
-printf '%s\n' "$message"
-if [ "$notify" = 1 ]; then
-    "${GREATLEM0N_NOTIFY_CMD:-notify-send}" --app-name=greatlem0n-os \
-        "System updates" "$message" >/dev/null 2>&1
-fi
+    # --- Decide; jq does the arithmetic --------------------------------------
+    # Ages are whole days, rounded down. An image dated in the future (a wrong
+    # clock) has a negative age and counts as fresh.
+    message=$(jq -r --argjson now "$now" --argjson off "$off" '
+        def days: . / 86400 | floor;
+        [(.deployments? // [])[]?
+            | select(.booted == true or .staged == true)
+            | select(.timestamp | type == "number")] as $d
+        | ($d | map(.timestamp) | max) as $newest
+        | ($d | map(select(.booted == true)) | .[0].timestamp) as $booted
+        | ($d | any(.staged == true)) as $staged
+        | if $newest == null then empty
+          elif $now - $newest > 7 * 86400 then
+            if $off then
+              "greatlem0n-os: automatic updates are off, and the system image is \($now - $newest | days) days old. '"'"'zest toggle-updates'"'"' turns them back on."
+            else
+              "greatlem0n-os: system updates seem to have stopped. The newest system image is \($now - $newest | days) days old. Check: systemctl status greatlem0n-update-system"
+            end
+          elif $staged and $booted != null and $now - $booted > 14 * 86400 then
+            "greatlem0n-os: an update is downloaded and waiting. Reboot when convenient (the running image is \($now - $booted | days) days old)."
+          else empty end
+    ' <<<"$status" 2>/dev/null) || return 0
+    [ -n "$message" ] && printf '%s\n' "$message"
+    return 0
+}
+
+###############################################################################
+# Firmware line
+###############################################################################
+# fwupd's first non-blank line (the file starts with a blank one) is
+# "N devices have a firmware upgrade available." or "1 device has a firmware
+# upgrade available." (libfwupdengine; the build checks the wording is still
+# there). Anything else, such as a note that its update list is old, gives
+# no line. Prints the line or nothing.
+firmware_line() {
+    local first="" count
+    [ -r "$fwupd_motd" ] || return 0
+    while [ -z "$first" ] && IFS= read -r first; do :; done <"$fwupd_motd" 2>/dev/null
+    [[ $first =~ ^([0-9]+)\ devices?\ ha(s|ve)\ a\ firmware\ upgrade\ available ]] || return 0
+    count=$((10#${BASH_REMATCH[1]}))
+    [ "$count" -gt 0 ] || return 0
+    if [ "$count" -eq 1 ]; then count="1 device"; else count="$count devices"; fi
+    printf '%s\n' "greatlem0n-os: firmware updates are available for $count. List them: fwupdmgr get-updates. Install: fwupdmgr update"
+}
+
+###############################################################################
+# Tell the user
+###############################################################################
+# One notification per line, each with its own title
+show() {
+    [ -n "$2" ] || return 0
+    printf '%s\n' "$2"
+    if [ "$notify" = 1 ]; then
+        "${GREATLEM0N_NOTIFY_CMD:-notify-send}" --app-name=greatlem0n-os \
+            "$1" "$2" >/dev/null 2>&1
+    fi
+    return 0
+}
+show "System updates" "$(system_line)"
+show "Firmware updates" "$(firmware_line)"
 exit 0

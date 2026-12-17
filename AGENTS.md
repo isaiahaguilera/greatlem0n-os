@@ -117,6 +117,14 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   14 days for a reboot; as a GNOME notification per login and in interactive
   shells. Test: `GREATLEM0N_NOW=$(( $(date +%s) + 8*86400 )) /usr/libexec/greatlem0n-update-check`.
   It's the safety net for any silent CI stop.
+- **Firmware updates (2026-12-17):** image updates never touch firmware, and
+  Fedora relies on GNOME Software (not in zest) to fetch fwupd's update list,
+  so nothing ever looked. zest turns on Fedora's `fwupd-refresh.timer` (list
+  only, about once a day) and the same check adds a line, and a separate
+  notification, when fwupd's `/run/motd.d/85-fwupd` says devices have
+  updates (its first non-blank line; the file starts with a blank one).
+  Never installed automatically: a bad Secure Boot write can stop the PC
+  booting. `99-checks.sh` fails if fwupd rewords that message.
 - **The `zest` command:** `/usr/bin/zest` is an executable justfile (plain
   `just`, no ujust), built by `02-system-config.sh` from
   `custom/zest/*.just` in name order and parsed in the build. Rules
@@ -303,7 +311,14 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 - **Follow-ups:** unpin Bluefin when confident
   (`sudo ostree admin pin --unpin <index>`, check `rpm-ostree status`);
   `bootloader-update.service` fails for lack of the firmware's "Microsoft UEFI
-  CA 2023" certificate (as on Bluefin; don't force it, a separate task);
+  CA 2023" certificate (as on Bluefin; don't force it). Found 2026-12-17:
+  the PC's firmware has only Microsoft's 2011 certificates (expired
+  June/October 2026; it still boots, firmware doesn't check the dates), a
+  2020-07-01 blocklist (dbx), and the leaked "DO NOT TRUST - AMI Test PK"
+  platform key. fwupd offers KEK 2023, UEFI CA 2023 and dbx 20260402. Order:
+  KEK + UEFI CA, reboot, check `bootloader-update.service` installs the new
+  shim, then dbx (dbx first could block the old shim). Waiting on the
+  maintainer's go, with a monitor and keyboard at hand;
   `systemd-remount-fs` also fails, as on Bluefin.
 - **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
   purpose: it's started only when family wants to play, so it being down after

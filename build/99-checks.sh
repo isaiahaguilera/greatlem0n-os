@@ -1031,7 +1031,7 @@ ghostty_theme="$(sed -n 's/^theme = //p' "$ghostty_config" 2>/dev/null || true)"
 grep -q 'JetBrains Mono' <<<"$(fc-list 2>/dev/null)" || fail "Ghostty's font, JetBrains Mono, isn't installed"
 
 ###############################################################################
-# --- Staleness warning (system_files/, chunk 4) ---
+# --- Staleness warning and firmware line (system_files/, chunk 4) ---
 ###############################################################################
 # /usr/libexec/greatlem0n-update-check says so when updates stop or a
 # downloaded one waits long for a reboot; a login notification
@@ -1046,6 +1046,22 @@ grep -qx 'Exec=/usr/libexec/greatlem0n-update-check --notify' /etc/xdg/autostart
 update_check_out="$(bash /ctx/build/tests/update-check.sh /usr/libexec/greatlem0n-update-check \
     /etc/profile.d/greatlem0n-update-check.sh 2>&1)" ||
     fail "update-check tests failed: $(grep '^FAIL' <<<"$update_check_out" | tr '\n' ' ')"
+
+# --- Firmware line (2026-12-17) ---
+# The same check also says when firmware updates are available. It reads
+# /run/motd.d/85-fwupd, which the fwupd daemon writes; fwupd-refresh.timer
+# (build/60-services.sh) keeps fwupd's update list current. If a new fwupd
+# stopped writing that file or reworded it, the line would go quiet without
+# an error, so the build fails instead.
+require_enabled fwupd-refresh.timer
+if grep -qsiE '^[[:space:]]*UpdateMotd[[:space:]]*=[[:space:]]*false' /etc/fwupd/fwupd.conf; then
+    fail "fwupd.conf turns UpdateMotd off; the firmware line needs /run/motd.d/85-fwupd"
+fi
+fwupd_engine=(/usr/lib64/fwupd-*/libfwupdengine.so)
+for phrase in '%u devices have a firmware upgrade available.' '%u device has a firmware upgrade available.'; do
+    grep -qaF "$phrase" "${fwupd_engine[@]}" 2>/dev/null ||
+        fail "fwupd no longer writes '$phrase'; update firmware_line in /usr/libexec/greatlem0n-update-check"
+done
 
 ###############################################################################
 # Result

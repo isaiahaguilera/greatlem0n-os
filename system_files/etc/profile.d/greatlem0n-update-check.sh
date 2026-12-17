@@ -1,8 +1,9 @@
 # shellcheck shell=sh
 ###############################################################################
-# Terminal line when system updates stop, or a downloaded one waits long
+# Terminal lines when system updates stop, a downloaded one waits long, or
+# firmware updates are available
 ###############################################################################
-# Prints /usr/libexec/greatlem0n-update-check's line (if any) when a terminal
+# Prints /usr/libexec/greatlem0n-update-check's lines (if any) when a terminal
 # or SSH login opens. Installed as /etc/profile.d/greatlem0n-update-check.sh:
 # bash reads it through /etc/bashrc or /etc/profile. Its name sorts before
 # zz-greatlem0n-fish.sh, so the line prints in bash just before the hand-off

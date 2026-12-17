@@ -1,10 +1,11 @@
 #!/usr/bin/bash
 ###############################################################################
-# Tests for the staleness warning (CI chunk 4)
+# Tests for the staleness warning (CI chunk 4) and the firmware line
 ###############################################################################
 # Checks /usr/libexec/greatlem0n-update-check (system_files/usr/libexec/)
 # and, when given, its terminal hook /etc/profile.d/greatlem0n-update-check.sh
-# against made-up `rpm-ostree status --json` output, so nothing waits a week.
+# against made-up `rpm-ostree status --json` output, so nothing waits a week,
+# and made-up copies of fwupd's message file (/run/motd.d/85-fwupd).
 #
 # Usage: update-check.sh SCRIPT [HOOK]
 #   On the PC: bash build/tests/update-check.sh \
@@ -23,11 +24,25 @@ DAY=86400
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 FAILED=()
+# No fwupd message file unless a test writes one, so the machine's own
+# /run/motd.d/85-fwupd never leaks into a result
+export GREATLEM0N_FWUPD_MOTD="$TMP/no-motd"
 
 # The exact messages (plan: docs/superpowers/plans/2026-12-09-ci-chunk-4.md)
 msg_off() { echo "greatlem0n-os: automatic updates are off, and the system image is $1 days old. 'zest toggle-updates' turns them back on."; }
 msg_stopped() { echo "greatlem0n-os: system updates seem to have stopped. The newest system image is $1 days old. Check: systemctl status greatlem0n-update-system"; }
 msg_reboot() { echo "greatlem0n-os: an update is downloaded and waiting. Reboot when convenient (the running image is $1 days old)."; }
+msg_fw() { echo "greatlem0n-os: firmware updates are available for $1. List them: fwupdmgr get-updates. Install: fwupdmgr update"; }
+
+# fwupd's own wording (libfwupdengine, fwupd 2.1): what its daemon writes to
+# /run/motd.d/85-fwupd when metadata or devices change. The real file starts
+# with a blank line (seen on the PC, 2026-12-17), so these do too.
+fwupd_many="
+3 devices have a firmware upgrade available.
+Run \`fwupdmgr get-upgrades\` for more information."
+fwupd_one="
+1 device has a firmware upgrade available.
+Run \`fwupdmgr get-upgrades\` for more information."
 
 # status FILE DEPLOYMENT... : writes a status file; each DEPLOYMENT is
 # KIND:AGE_IN_DAYS, KIND being booted, staged or rollback; a negative age is
@@ -120,7 +135,7 @@ expect no_rpm_ostree "" "$out" $?
 # --notify: a stub notification command records what it was given
 cat > "$TMP/notify" <<EOF
 #!/usr/bin/bash
-printf '%s\n' "\$@" > "$TMP/notified"
+printf '%s\n' "\$@" >> "$TMP/notified"
 EOF
 chmod +x "$TMP/notify"
 GREATLEM0N_STATUS_JSON="$TMP/stale.json" GREATLEM0N_NOW=$NOW GREATLEM0N_NOTIFY_CMD="$TMP/notify" \
@@ -134,6 +149,60 @@ GREATLEM0N_STATUS_JSON="$TMP/fresh.json" GREATLEM0N_NOW=$NOW GREATLEM0N_NOTIFY_C
     "$SCRIPT" --notify >/dev/null 2>&1
 rc=$?
 expect notify_quiet "no call" "$([ -e "$TMP/notified" ] && echo called || echo "no call")" $rc
+
+# --- The firmware line --------------------------------------------------------
+# fwcheck NAME EXPECTED MOTD_TEXT DEPLOYMENT... : like check, with fwupd's
+# message file holding MOTD_TEXT
+fwcheck() {
+    local name=$1 want=$2 out rc
+    printf '%s\n' "$3" > "$TMP/$name.motd"
+    shift 3
+    status "$TMP/$name.json" "$@"
+    out=$(GREATLEM0N_STATUS_JSON="$TMP/$name.json" GREATLEM0N_NOW=$NOW \
+        GREATLEM0N_UPDATES_OFF_MARKER="$TMP/no-marker" \
+        GREATLEM0N_FWUPD_MOTD="$TMP/$name.motd" "$SCRIPT" 2>&1)
+    rc=$?
+    expect "$name" "$want" "$out" "$rc"
+}
+fwcheck fw_many "$(msg_fw "3 devices")" "$fwupd_many" booted:1
+fwcheck fw_one "$(msg_fw "1 device")" "$fwupd_one" booted:1
+# both lines: the system image first
+fwcheck fw_and_stale "$(msg_stopped 8)
+$(msg_fw "3 devices")" "$fwupd_many" booted:8
+# fwupd's other notes (old metadata, say) and an empty file: no line
+fwcheck fw_other_text "" "Firmware metadata has not been updated for 30 days and may not be up to date." booted:1
+fwcheck fw_empty_file "" "" booted:1
+fwcheck fw_zero "" "0 devices have a firmware upgrade available." booted:1
+# the firmware line doesn't depend on the system image check
+STUB_UPDATE=running fwcheck fw_while_updating "$(msg_fw "3 devices")" "$fwupd_many" booted:8
+printf '%s\n' "$fwupd_many" > "$TMP/fw.motd"
+out=$(GREATLEM0N_STATUS_JSON="$TMP/bad.json" GREATLEM0N_NOW=$NOW \
+    GREATLEM0N_FWUPD_MOTD="$TMP/fw.motd" "$SCRIPT" 2>&1)
+expect fw_bad_status "$(msg_fw "3 devices")" "$out" $?
+out=$(PATH="$TMP/bin" GREATLEM0N_NOW=$NOW GREATLEM0N_FWUPD_MOTD="$TMP/fw.motd" "$SCRIPT" 2>&1)
+expect fw_no_rpm_ostree "$(msg_fw "3 devices")" "$out" $?
+# a file the user can't read: no line, no error
+cp "$TMP/fw.motd" "$TMP/locked.motd"; chmod 000 "$TMP/locked.motd"
+if [ -r "$TMP/locked.motd" ]; then
+    echo "SKIP: fw_unreadable (running as root, the file stays readable)"
+else
+    out=$(GREATLEM0N_STATUS_JSON="$TMP/fresh.json" GREATLEM0N_NOW=$NOW \
+        GREATLEM0N_FWUPD_MOTD="$TMP/locked.motd" "$SCRIPT" 2>&1)
+    expect fw_unreadable "" "$out" $?
+fi
+
+# --notify with both lines: one notification each, with its own title
+rm -f "$TMP/notified"
+GREATLEM0N_STATUS_JSON="$TMP/stale.json" GREATLEM0N_NOW=$NOW GREATLEM0N_NOTIFY_CMD="$TMP/notify" \
+    GREATLEM0N_UPDATES_OFF_MARKER="$TMP/no-marker" GREATLEM0N_FWUPD_MOTD="$TMP/fw.motd" \
+    "$SCRIPT" --notify >/dev/null 2>&1
+rc=$?
+expect notify_both "--app-name=greatlem0n-os
+System updates
+$(msg_stopped 8)
+--app-name=greatlem0n-os
+Firmware updates
+$(msg_fw "3 devices")" "$(cat "$TMP/notified" 2>/dev/null)" $rc
 
 # --- The terminal hook -------------------------------------------------------
 if [ -n "$HOOK" ]; then
