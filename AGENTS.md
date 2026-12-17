@@ -166,7 +166,9 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   51.1) lets `gnome-remote-desktop.service` through; an RDP login worked in
   the VM with it alone (2026-12-16), so our own stopgap rule was removed.
   `99-checks.sh` asks Fedora's rule (it must grant the service and nothing
-  else) and stops the build if any other rule grants the action. Remote
+  else) and stops the build if any other rule grants the action. Test it
+  with a real RDP login only: `pkcheck --process <PID>` can't see
+  `system_unit`, so it always says `auth_admin` (2026-12-17). Remote
   Login credentials live in a file GNOME Remote Desktop reads at start (not
   the TPM, on purpose): after setting them, restart `gnome-remote-desktop`.
 

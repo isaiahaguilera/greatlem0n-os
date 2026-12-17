@@ -786,6 +786,17 @@ small change, on the maintainer's go. **Done 2026-12-16** (maintainer's go):
 the rule is deleted, and 99-checks.sh now loads Fedora's rule and checks it
 grants the service and nothing else.
 
+**Correction and second test (2026-12-17, VM on `stable.20261217`,
+`sha256:dc38f61e…`, our rule gone from the image):** `pkcheck --process
+<gnome-remote-desktop PID>` answers `auth_admin`. A temporary probe rule in
+the VM showed why: for a subject given by PID, polkit leaves
+`subject.system_unit` empty, so Fedora's rule can't match in a pkcheck test.
+GDM's real check comes over D-Bus, where polkit fills it in. The "pkcheck
+answered yes" above can't have come from Fedora's rule, and the 2026-12-14
+pkcheck on the PC was the same false negative. The maintainer's real RDP
+login worked, with no "Not authorized" in the journal: an RDP login is the
+only valid test of this rule. The probe was removed.
+
 - [ ] **Step 6: Before the PC reboots**
 
 Compare the PC's staged digest (`sudo bootc status --format=json`,
