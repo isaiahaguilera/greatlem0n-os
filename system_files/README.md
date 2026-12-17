@@ -71,7 +71,7 @@ that what's promised here is in the image.
 - `usr/share/backgrounds/greatlem0n-os/`, `usr/share/gnome-background-properties/greatlem0n-os.xml`: the lemon wallpaper
 - `usr/libexec/greatlem0n-gtk3-theme-sync` and its user service: GTK 3 apps follow light or dark
 - `etc/profile.d/zz-greatlem0n-fish.sh`: interactive bash on a terminal becomes fish (`zest toggle-fish`)
-- `etc/profile.d/greatlem0n-starship.sh`, `usr/share/fish/vendor_conf.d/greatlem0n-*.fish`: starship, Homebrew for fish, no greeting
+- `etc/profile.d/greatlem0n-starship.sh`, `usr/share/fish/vendor_conf.d/greatlem0n-*.fish`: starship, Homebrew for fish, personal commands in `~/.local/bin` and `~/bin`, no greeting
 - `etc/profile.d/greatlem0n-open.sh`: `open` opens a file or link in its default app, quietly (from Bluefin)
 - `etc/profile.d/default-editor.sh`, `usr/share/fish/vendor_conf.d/default-editor.fish`: vim as `EDITOR`, `VISUAL` and `SUDO_EDITOR`
 

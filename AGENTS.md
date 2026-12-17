@@ -145,7 +145,10 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   for personal extras.
 - **Shell:** login shells stay bash; `/etc/profile.d/zz-greatlem0n-fish.sh`
   swaps an interactive bash on a terminal for fish (not for root, `bash -c`,
-  `AUTO_FISH=0`, or after `zest toggle-fish`). starship's stock prompt is on.
+  `AUTO_FISH=0`, or after `zest toggle-fish`). The switch skips Fedora's
+  `~/.bashrc` PATH setup, so `greatlem0n-local-bin.fish` adds existing
+  `~/.local/bin` and `~/bin` directories to interactive non-root fish shells
+  without moving existing entries. starship's stock prompt is on.
 - **Desktop defaults** are in `zz0-greatlem0n-os.gschema.override` and, for
   the three command shortcuts, `/etc/dconf/db/distro.d/50-greatlem0n-shortcuts`.
   Defaults only: a user's change wins. `greatlem0n-dconf-update.service`

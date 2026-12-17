@@ -10,8 +10,9 @@
 # /etc/profile.d/zz-greatlem0n-fish.sh: bash reads it through /etc/bashrc
 # (from ~/.bashrc) or /etc/profile (login shells), and the zz- prefix makes it
 # run after the other profile.d files, so their settings (Homebrew, Flatpak)
-# are already in place. ~/.bashrc and ~/.bash_profile are skipped; fish reads
-# its own config.
+# are already in place. The switch skips the PATH setup in Fedora's ~/.bashrc.
+# /usr/share/fish/vendor_conf.d/greatlem0n-local-bin.fish adds ~/.local/bin
+# and ~/bin before fish reads the user's config.fish.
 #
 # Stays in bash:
 #   - root (sudo -i and rescue logins stay plain)

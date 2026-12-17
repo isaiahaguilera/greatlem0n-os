@@ -537,6 +537,34 @@ EOF
 fish_home="$(mktemp -d)"
 cp /etc/skel/.bashrc "$fish_home/"
 chown -R 1000:1000 "$fish_home"
+
+# /usr/share/fish/vendor_conf.d/greatlem0n-local-bin.fish restores the PATH
+# setup skipped by zz-greatlem0n-fish.sh. Start clean so the build user's
+# PATH can't hide a missing directory. Compare only the three paths under
+# test so Homebrew and other vendor additions don't affect the result.
+# Keep USER=root even for uid 1000 to catch checks that trust the build
+# user's inherited name instead of the effective uid.
+require_file /usr/share/fish/vendor_conf.d/greatlem0n-local-bin.fish
+check_fish_path() {
+    local uid="$1" mode="$2" initial="$3" expected="$4" actual
+    # shellcheck disable=SC2016 # fish expands PATH
+    actual="$(setpriv --reuid "$uid" --regid "$uid" --clear-groups \
+        env -i HOME="$fish_home" USER=root PATH="$initial" TERM=xterm-256color \
+        fish "$mode" 'printf "%s\n" $PATH' </dev/null |
+        grep -Fx -e /usr/bin -e "$fish_home/.local/bin" -e "$fish_home/bin" |
+        paste -sd :)" ||
+        fail "fish PATH check could not run as uid $uid ($mode)"
+    [[ "$actual" == "$expected" ]] ||
+        fail "fish PATH as uid $uid ($mode) from $initial gave $actual, expected $expected"
+}
+check_fish_path 1000 -ic /usr/bin /usr/bin
+mkdir -p "$fish_home/.local/bin" "$fish_home/bin"
+check_fish_path 1000 -ic /usr/bin "$fish_home/.local/bin:$fish_home/bin:/usr/bin"
+existing_path="/usr/bin:$fish_home/bin:$fish_home/.local/bin"
+check_fish_path 1000 -ic "$existing_path" "$existing_path"
+check_fish_path 1000 -c /usr/bin /usr/bin
+check_fish_path 0 -ic /usr/bin /usr/bin
+
 # shell_in_terminal USER(root|user) COMMAND...: which shell a person would end up typing in
 shell_in_terminal() {
     local who="$1"
@@ -560,6 +588,7 @@ user bash exec fish -c 'bash -i'
 root bash exec bash -i
 EOF
 # `bash -c` on a terminal runs its command in bash, never fish
+# shellcheck disable=SC2016 # the shell in the terminal expands FISH_VERSION
 got="$(shell_in_terminal user bash -ic 'echo RESULT-"$FISH_VERSION"-END' || true)"
 [[ "$got" == bash ]] || fail "terminal shell: 'bash -ic' gives $got, expected bash"
 # `zest toggle-fish` turns the hand-off off for that user, and on again
@@ -969,6 +998,7 @@ done
 # vim is the default, but an editor the user chose (environment, ~/.bashrc
 # before profile.d, environment.d, a fish universal variable) wins
 editor_home="$(mktemp -d)"
+# shellcheck disable=SC2016 # the login shell expands EDITOR after reading its profile
 [[ "$(env -u EDITOR HOME="$editor_home" bash -lc 'echo "$EDITOR"' 2>/dev/null || true)" == *vim ]] ||
     fail "bash's default EDITOR isn't vim"
 [[ "$(EDITOR=nano HOME="$editor_home" bash -lc 'echo "$EDITOR"' 2>/dev/null || true)" == nano ]] ||

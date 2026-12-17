@@ -14,7 +14,7 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 - **Codecs** from negativo17 (full ffmpeg, hardware video decoding), and Flathub ready to use.
 - **Flatpaks, opt-in:** Bazaar (replacing GNOME Software), Extension Manager, Mission Center and Brave are always installed. The rest of the list (`custom/flatpaks/`) installs on request with `zest install-flatpaks` and then stays in sync with the image at every boot. FlatPark apps show in Bazaar too (Bazaar's "Flathub Results Only" hides them).
 - **GNOME extensions** as Fedora packages: Dash to Dock, Blur my Shell, Logo Menu, AppIndicator. Our GNOME defaults and shortcuts, a green accent, and the lemon wallpaper.
-- **Terminal:** Ghostty (default terminal, `scottames/ghostty` COPR), fish for interactive terminals (`zest toggle-fish` to stay in bash), starship's prompt, fastfetch with Fedora's logo and our styling.
+- **Terminal:** Ghostty (default terminal, `scottames/ghostty` COPR), fish for interactive terminals (`zest toggle-fish` to stay in bash), starship's prompt, fastfetch with Fedora's logo and our styling. Interactive fish shells pick up personal commands in `~/.local/bin` and `~/bin` for non-root users.
 - **Development:** Visual Studio Code (Microsoft's repo), Claude Desktop (`claude-desktop-debian`), distrobox, gcc, vim, gh, ShellCheck, eza, fzf, zoxide.
 - **Virtual machines:** libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM), the default NAT network, and tmpfiles.d entries for libvirt's `/var/lib` folders.
 - **Homebrew** as an optional place for personal extras (none installed by the image).
@@ -34,7 +34,7 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 
 The full Keep / Replace / Drop list compared with Bluefin is in [docs/bluefin-inventory.md](docs/bluefin-inventory.md).
 
-*Last updated: 2026-12-16*
+*Last updated: 2026-12-17*
 
 ## Quick Start
 
