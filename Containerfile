@@ -23,7 +23,7 @@ FROM ghcr.io/ublue-os/brew:latest@sha256:76e03a8e391b7a333fa9a857ba930e9b8d95c67
 ###############################################################################
 # Base Image
 ###############################################################################
-FROM quay.io/fedora/fedora-silverblue:45@sha256:35d4f8ad582b5a815b5fa0249d142e5fa3f0b1308f4d22c839b1e7e0e2d996d0
+FROM quay.io/fedora/fedora-silverblue:45@sha256:058830367c72421aaec60b14be0ce1c5b3893b14191b5d92b1756d14815832f6
 
 # The build runs in three steps (build/build.sh explains each), so a
 # change to config files reuses the cached package step.
