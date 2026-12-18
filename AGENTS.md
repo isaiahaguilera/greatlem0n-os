@@ -310,15 +310,16 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   from `RELEASE_TAGS` and unpinning Bluefin (Task 8, step 3).
 - **Follow-ups:** unpin Bluefin when confident
   (`sudo ostree admin pin --unpin <index>`, check `rpm-ostree status`);
-  `bootloader-update.service` fails for lack of the firmware's "Microsoft UEFI
-  CA 2023" certificate (as on Bluefin; don't force it). Found 2026-12-17:
-  the PC's firmware has only Microsoft's 2011 certificates (expired
-  June/October 2026; it still boots, firmware doesn't check the dates), a
-  2020-07-01 blocklist (dbx), and the leaked "DO NOT TRUST - AMI Test PK"
-  platform key. fwupd offers KEK 2023, UEFI CA 2023 and dbx 20260402. Order:
-  KEK + UEFI CA, reboot, check `bootloader-update.service` installs the new
-  shim, then dbx (dbx first could block the old shim). Waiting on the
-  maintainer's go, with a monitor and keyboard at hand;
+  Secure Boot certificates updated 2026-12-17 with fwupd: the PC's
+  firmware had only Microsoft's 2011 certificates (expired June/October
+  2026), a 2020-07-01 blocklist (dbx) and the leaked "DO NOT TRUST - AMI
+  Test PK" platform key (no maker BIOS updates; can't be fixed here). Added
+  KEK 2K CA 2023 and UEFI CA 2023 (the 2011 ones stay), rebooted, and
+  `bootloader-update.service` passed for the first time (shim 16.1-5 →
+  16.1-7, dual-signed 2011 + 2023); rebooted again onto the new shim, then
+  dbx 20260707. Copies of the old key lists: `~/secureboot-backup-2026-12-17/`
+  on the PC. Order for any repeat: KEK + db, reboot, check the shim, then
+  dbx (dbx first could block an old shim);
   `systemd-remount-fs` also fails, as on Bluefin.
 - **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
   purpose: it's started only when family wants to play, so it being down after
