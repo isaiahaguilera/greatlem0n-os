@@ -348,7 +348,7 @@ changed, mirror it here.
 
 - **TL;DR at the end (2026-12-03):** every recommendation or finding ends
   with a short plain summary: what was found, what's recommended, what the
-  maintainer needs to decide.
+  maintainer needs to decide. Short status answers count too (2026-12-19).
 - **Plain, conventional words (2026-12-03):** no coined process terms (say
   "parts", not "sittings").
 - **Answer first:** a question such as "can this be done?" is not a go. Answer
