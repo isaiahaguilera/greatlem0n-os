@@ -317,7 +317,8 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   KEK 2K CA 2023 and UEFI CA 2023 (the 2011 ones stay), rebooted, and
   `bootloader-update.service` passed for the first time (shim 16.1-5 →
   16.1-7, dual-signed 2011 + 2023); rebooted again onto the new shim, then
-  dbx 20260707. Copies of the old key lists: `~/secureboot-backup-2026-12-17/`
+  dbx 20260707; a third reboot confirmed it (`bootloader-update.service`:
+  nothing left to update), so this is finished. Copies of the old key lists: `~/secureboot-backup-2026-12-17/`
   on the PC. Order for any repeat: KEK + db, reboot, check the shim, then
   dbx (dbx first could block an old shim);
   `systemd-remount-fs` also fails, as on Bluefin.
