@@ -18,7 +18,7 @@ COPY system_files /system_files
 # Homebrew, from Universal Blue's brew image, the way finpilot does it
 # (decided 2026-12-05, inventory section 6). Pinned by digest; Renovate
 # updates it. Only the setup pieces are copied, in step 1b below.
-FROM ghcr.io/ublue-os/brew:latest@sha256:76e03a8e391b7a333fa9a857ba930e9b8d95c674418db3d09888ce972382db88 AS brew
+FROM ghcr.io/ublue-os/brew:latest@sha256:f125ff47eccf26582d808605a6ec432e9c26fd1a98f1f45658fcd29e683abd4b AS brew
 
 ###############################################################################
 # Base Image
