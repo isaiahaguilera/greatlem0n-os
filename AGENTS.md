@@ -206,10 +206,9 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   unsigned image, and all have one digest. A failed run leaves the release
   tags alone; rerunning finishes a partial promotion. PR builds publish
   nothing. Main runs queue (never cancelled mid-publish).
-- **Tags:** `stable`, `stable.YYYYMMDD`, `YYYYMMDD`, plus `zest` and
-  `zest.YYYYMMDD` until both machines follow `:stable` (Task 8 of the
-  make-official plan). The run summary shows commit, date, digest and the
-  download size since the previous `:stable`.
+- **Tags:** `stable`, `stable.YYYYMMDD`, `YYYYMMDD` (the `zest` tags were
+  dropped 2026-12-23, so `:zest` gets no more updates). The run summary shows
+  commit, date, digest and the download size since the previous `:stable`.
 - **Others:** `validate-shellcheck.yml` (all of `build/` and
   `.github/scripts/`), `validate-flatpaks.yml` (every preinstall ID exists on
   Flathub, by full ref), `validate-justfiles.yml`, `validate-renovate.yml`;
@@ -297,8 +296,8 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 
 ## Status and Plans
 
-- **Now (2026-12-16):** the PC moved from Bluefin to this image on
-  2026-12-14 (Bluefin pinned as a fallback). "Make it official"
+- **Now (2026-12-23):** the PC moved from Bluefin to this image on
+  2026-12-14. "Make it official" is finished
   ([design](docs/superpowers/specs/2026-12-16-make-zest-official-design.md),
   [plan](docs/superpowers/plans/2026-12-16-make-zest-official.md), adjusted
   after [Codex's review](docs/2026-12-16-make-zest-official-review.md) and a
@@ -309,12 +308,11 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   dropped** (maintainer, 2026-12-16: "keep it"): the full libvirt/QEMU and
   `git` packages stay. Only the PC uses them, so the VM can't test a change
   to them, and the gain was small (about 53 MiB, 83 packages); the attempt is
-  commit 475ca42 (never pushed) if it's ever wanted. Left, on the
-  maintainer's go about a week after the switch: dropping the `zest` tags
-  from `RELEASE_TAGS` and unpinning Bluefin (Task 8, step 3).
-- **Follow-ups:** unpin Bluefin when confident
-  (`sudo ostree admin pin --unpin <index>`, check `rpm-ostree status`);
-  Secure Boot certificates updated 2026-12-17 with fwupd: the PC's
+  commit 475ca42 (never pushed) if it's ever wanted. Task 8,
+  step 3 was done 2026-12-23 on the maintainer's go: the `zest` tags are gone
+  from `RELEASE_TAGS`, and Bluefin (`stable.20261205`) is unpinned, so the
+  fallback is now the previous `:stable`.
+- **Follow-ups:** Secure Boot certificates updated 2026-12-17 with fwupd: the PC's
   firmware had only Microsoft's 2011 certificates (expired June/October
   2026), a 2020-07-01 blocklist (dbx) and the leaked "DO NOT TRUST - AMI
   Test PK" platform key (no maker BIOS updates; can't be fixed here). Added
