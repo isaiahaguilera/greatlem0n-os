@@ -1,4 +1,4 @@
-# greatlem0n-os: the default terminal (zest image)
+# greatlem0n-os: the default terminal
 #
 # Installed as /etc/xdg/xdg-terminals.list. xdg-terminal-exec opens the first
 # terminal listed here, so Ghostty opens for Ctrl+Alt+T and Ctrl+Alt+Enter

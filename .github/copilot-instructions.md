@@ -13,4 +13,4 @@ This file contains:
 - Troubleshooting guides
 - Attribution requirements for AI agents
 
-All coding agents should consult AGENTS.md for detailed instructions on working with this bootc image template.
+All coding agents should consult AGENTS.md for detailed instructions on working with this image.

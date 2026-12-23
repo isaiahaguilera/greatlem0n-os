@@ -1,4 +1,4 @@
-# greatlem0n-os command shortcuts (zest image)
+# greatlem0n-os command shortcuts
 #
 # Installed as /etc/dconf/db/distro.d/50-greatlem0n-shortcuts and compiled into
 # /etc/dconf/db/distro by `dconf update` in build/build.sh. Fedora's dconf

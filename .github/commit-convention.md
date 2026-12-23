@@ -1,4 +1,4 @@
-# Conventional Commits for bootc Image Template
+# Conventional Commits for greatlem0n-os
 
 This repository follows [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) specification.
 
@@ -14,7 +14,7 @@ This repository follows [Conventional Commits v1.0.0](https://www.conventionalco
 
 ## Types
 
-Use these commit types for changes to this bootc image template:
+Use these commit types for changes to this image:
 
 - **build**: Changes to the image build process (Containerfile, build.sh)
 - **ci**: Changes to GitHub Actions workflows

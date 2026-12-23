@@ -1,4 +1,4 @@
-# greatlem0n-os: Ghostty's starting settings for new users (zest image)
+# greatlem0n-os: Ghostty's starting settings for new users
 #
 # Installed as /etc/skel/.config/ghostty/config, so every user created on a
 # zest machine gets it in ~/.config/ghostty/config (Ghostty reads only the

@@ -1,4 +1,4 @@
-# greatlem0n-os GNOME defaults (zest image)
+# greatlem0n-os GNOME defaults
 #
 # Installed as /usr/share/glib-2.0/schemas/zz0-greatlem0n-os.gschema.override
 # and compiled (with --strict, so a mistyped key fails the build) by

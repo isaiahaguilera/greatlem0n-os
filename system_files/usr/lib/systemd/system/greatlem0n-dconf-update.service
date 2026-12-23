@@ -1,4 +1,4 @@
-# greatlem0n-os: rebuild the dconf system databases at every boot (zest image)
+# greatlem0n-os: rebuild the dconf system databases at every boot
 #
 # Installed as /usr/lib/systemd/system/greatlem0n-dconf-update.service, enabled
 # in build/60-services.sh, checked in build/99-checks.sh.

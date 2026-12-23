@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 ###############################################################################
-# Keep the Flatpak list links in /etc in step with the image (zest image)
+# Keep the Flatpak list links in /etc in step with the image
 ###############################################################################
 # Runs as root before every `flatpak preinstall` at boot (ExecStartPre in
 # system_files/usr/lib/systemd/system/flatpak-preinstall.service), and

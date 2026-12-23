@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-# greatlem0n-os :zest: copied unchanged (below this comment) from
+# greatlem0n-os: copied unchanged (below this comment) from
 # coreos/fedora-coreos-config, overlay.d/05core/usr/lib/systemd/system-generators/
 # coreos-sulogin-force-generator at commit 971127c59bd7fba75b4b3ed93b7752548a7f5436
 # (MIT license, Copyright 2018 Fedora CoreOS Authors). Bluefin downloads it from a

@@ -296,41 +296,28 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 
 ## Status and Plans
 
-- **Now (2026-12-23):** the PC moved from Bluefin to this image on
-  2026-12-14. "Make it official" is finished
+- **Now (2026-12-23):** the move from Bluefin is finished
   ([design](docs/superpowers/specs/2026-12-16-make-zest-official-design.md),
-  [plan](docs/superpowers/plans/2026-12-16-make-zest-official.md), adjusted
-  after [Codex's review](docs/2026-12-16-make-zest-official-review.md) and a
-  discussion with Codex): step 1, the repo cleanup, was published 2026-12-16
-  (`stable.20261216`, `sha256:c2e04c53…`); the VM and the PC were switched to
-  `:stable` the same day (Task 8, steps 1–2). Our RDP login rule was removed
-  2026-12-16 (Fedora's works alone). **VM package slimming (Task 7) was
-  dropped** (maintainer, 2026-12-16: "keep it"): the full libvirt/QEMU and
-  `git` packages stay. Only the PC uses them, so the VM can't test a change
-  to them, and the gain was small (about 53 MiB, 83 packages); the attempt is
-  commit 475ca42 (never pushed) if it's ever wanted. Task 8,
-  step 3 was done 2026-12-23 on the maintainer's go: the `zest` tags are gone
-  from `RELEASE_TAGS`, and Bluefin (`stable.20261205`) is unpinned, so the
-  fallback is now the previous `:stable`.
-- **Follow-ups:** Secure Boot certificates updated 2026-12-17 with fwupd: the PC's
-  firmware had only Microsoft's 2011 certificates (expired June/October
-  2026), a 2020-07-01 blocklist (dbx) and the leaked "DO NOT TRUST - AMI
-  Test PK" platform key (no maker BIOS updates; can't be fixed here). Added
-  KEK 2K CA 2023 and UEFI CA 2023 (the 2011 ones stay), rebooted, and
-  `bootloader-update.service` passed for the first time (shim 16.1-5 →
-  16.1-7, dual-signed 2011 + 2023); rebooted again onto the new shim, then
-  dbx 20260707; a third reboot confirmed it (`bootloader-update.service`:
-  nothing left to update), so this is finished. Copies of the old key lists: `~/secureboot-backup-2026-12-17/`
-  on the PC. Order for any repeat: KEK + db, reboot, check the shim, then
-  dbx (dbx first could block an old shim);
-  `systemd-remount-fs` also fails, as on Bluefin.
+  [plan](docs/superpowers/plans/2026-12-16-make-zest-official.md)). The PC and
+  the VM follow `:stable`, the `zest` tags are gone, and Bluefin is unpinned:
+  the fallback is the previous `:stable`.
+- **Keep the full libvirt/QEMU and `git` packages** (maintainer, 2026-12-16):
+  slimming them saves only about 53 MiB and the VM can't test it. Don't
+  propose it again.
+- **Secure Boot (done 2026-12-17):** the PC's firmware has Microsoft's 2023
+  certificates next to the 2011 ones, and blocklist (dbx) 20260707. Its leaked
+  "DO NOT TRUST - AMI Test PK" platform key can't be fixed (no BIOS updates).
+  Old key lists: `~/secureboot-backup-2026-12-17/` on the PC. Order for any
+  repeat: KEK + db, reboot, check the shim, then dbx (dbx first could block an
+  old shim).
+- **Known failed unit:** `systemd-remount-fs` (it failed on Bluefin too).
 - **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
   purpose: it's started only when family wants to play, so it being down after
   a reboot is expected.
 - **Parked (don't start unprompted):** Proton Mail Bridge and Lumo
   ([plan](docs/proton-apps-plan.md), the maintainer picks the day); the AI
-  ideas ([research](docs/ai-integration-research.md), until the cleanup is
-  done); SSH post-quantum hardening (OpenSSH 10.6 already prefers ML-KEM; an
+  ideas ([research](docs/ai-integration-research.md); the cleanup they waited
+  for is done); SSH post-quantum hardening (OpenSSH 10.6 already prefers ML-KEM; an
   `sshd_config.d/05-` drop-in tested against the Windows PC, ShellFish and
   Apple Shortcuts first); Flatseal-style overrides in the dotfiles.
 - **Base choice:** our own Silverblue image because it depends on Fedora, not
@@ -374,7 +361,8 @@ changed, mirror it here.
 - **Clean up this project's old images** (`podman system df`,
   `sudo podman images` for bootc-image-builder): old base or brew images when
   a pin changes, images pulled for a test. `just build` removes the previous
-  build itself. Never touch the maintainer's own containers or their images.
+  build itself. Never touch the maintainer's own containers or their images,
+  or the Bluefin image: it's eaglesnest-os's base.
 - **Standing rules (collected 2026-12-15):**
   - The dotfiles repo (`~/Documents/dotfiles`) is the maintainer's: edit only
     when asked, never commit to it.

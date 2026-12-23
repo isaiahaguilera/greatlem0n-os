@@ -1,4 +1,4 @@
-# greatlem0n-os (:zest): default apps for every user
+# greatlem0n-os: default apps for every user
 #
 # WHAT: PDFs open in Papers, .flatpakref files in Bazaar (both Flatpaks)
 # WHY: kept from Bluefin, without its AppImage line (docs/bluefin-inventory.md,

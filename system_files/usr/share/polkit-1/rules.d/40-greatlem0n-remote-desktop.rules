@@ -1,4 +1,4 @@
-// greatlem0n-os (:zest) polkit rules for remote sessions (RDP, Guacamole, SSH)
+// greatlem0n-os polkit rules for remote sessions (RDP, Guacamole, SSH)
 //
 // WHAT: Fedora asks for a password for most system actions in a remote session,
 // because it can't tell the person is at the machine. These rules decide, for

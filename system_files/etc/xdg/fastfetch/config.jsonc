@@ -1,4 +1,4 @@
-// greatlem0n-os fastfetch config (zest image)
+// greatlem0n-os fastfetch config
 //
 // Installed as /etc/xdg/fastfetch/config.jsonc: plain `fastfetch` reads it
 // when the user has no ~/.config/fastfetch/config.jsonc (a user's own config

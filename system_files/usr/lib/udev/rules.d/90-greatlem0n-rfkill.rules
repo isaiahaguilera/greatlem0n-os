@@ -1,4 +1,4 @@
-# greatlem0n-os (:zest): the Wi-Fi and Bluetooth radio switch for wheel
+# greatlem0n-os: the Wi-Fi and Bluetooth radio switch for wheel
 #
 # WHAT: lets wheel users turn Wi-Fi and Bluetooth on and off through /dev/rfkill
 # WHY: GNOME's quick-settings toggles write /dev/rfkill, which only a session

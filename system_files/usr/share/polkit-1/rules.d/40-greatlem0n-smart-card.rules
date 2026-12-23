@@ -1,4 +1,4 @@
-// greatlem0n-os (:zest): smart cards (YubiKey: GPG, PIV) for wheel in any session
+// greatlem0n-os: smart cards (YubiKey: GPG, PIV) for wheel in any session
 //
 // WHAT: lets wheel users reach smart cards through pcscd over SSH and RDP too;
 // Fedora's default only allows sessions at the machine. Adds to Fedora's own

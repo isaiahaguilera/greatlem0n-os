@@ -1,4 +1,4 @@
-# greatlem0n-os: the login screen never suspends on mains power (zest image)
+# greatlem0n-os: the login screen never suspends on mains power
 #
 # Installed as /etc/dconf/db/gdm.d/50-greatlem0n-power and compiled into
 # /etc/dconf/db/gdm by `dconf update` in build/build.sh (and again at boot
