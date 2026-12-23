@@ -182,6 +182,10 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   `system_unit`, so it always says `auth_admin` (2026-12-17). Remote
   Login credentials live in a file GNOME Remote Desktop reads at start (not
   the TPM, on purpose): after setting them, restart `gnome-remote-desktop`.
+  **Black screen from the Mac's Windows App (2026-12-23):** its `.rdp` file
+  needs `use redirection server name:i:1` (export, edit, import); without it
+  the login after GNOME's redirect fails with `MIC verification failed` in
+  `journalctl _COMM=gnome-remote-de`. Nothing to change on the PC.
 
 ## CI and Publishing
 
