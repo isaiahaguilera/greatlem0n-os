@@ -47,7 +47,7 @@ packages)
     /ctx/build/12-cloudflared.sh
     # Claude Desktop from the claude-desktop-debian repo
     /ctx/build/13-claude-desktop.sh
-    # Proton Mail Bridge and Lumo, pinned RPMs with Proton's signatures checked
+    # Proton Mail Bridge, Lumo and the Drive CLI, pinned and checked
     /ctx/build/14-proton.sh
 
     # Remove repo files and package-build leftovers

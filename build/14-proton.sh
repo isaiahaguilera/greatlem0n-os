@@ -3,23 +3,26 @@
 set -eoux pipefail
 
 ###############################################################################
-# Install Proton Mail Bridge and Lumo from Proton's RPMs
+# Install Proton Mail Bridge, Lumo and the Proton Drive CLI from Proton
 ###############################################################################
 # Bridge gives mail programs access to Proton Mail on this machine only. Lumo
 # is Proton's AI assistant; its Proton Mail connector reads mail through
-# Bridge. Proton has no package repo, only RPM downloads, so this script
-# downloads one pinned version of each, checks Proton's signature and installs
-# both into /usr. Design: docs/proton-apps-plan.md
+# Bridge. The Drive CLI copies files to and from Proton Drive (the
+# maintainer's own sync scripts run it). Proton has no package repo, only
+# downloads, so this script downloads one pinned version of each, checks it
+# (Proton's signature for the two RPMs, a pinned checksum for the Drive CLI)
+# and installs them into /usr. Design: docs/proton-apps-plan.md
 #
-# Installs /usr/bin/protonmail-bridge (the program is in /usr/lib/protonmail/)
-# and /usr/bin/lumo-desktop. Neither starts by itself (maintainer's choice).
+# Installs /usr/bin/protonmail-bridge (the program is in /usr/lib/protonmail/),
+# /usr/bin/lumo-desktop and /usr/bin/proton-drive. The image starts none of
+# them by itself (maintainer's choice).
 #
-# Run by build/build.sh (packages phase). Renovate updates the two versions
+# Run by build/build.sh (packages phase). Renovate updates the versions
 # (.github/renovate.json5: customDatasources and the regex manager for
 # Proton). Checked in build/99-checks.sh.
 #
 # The build never reads Proton's "latest version" files, only Renovate does:
-# if Proton changes them, these two apps stop getting updates, but Fedora's
+# if Proton changes them, these apps stop getting updates, but Fedora's
 # updates keep building.
 ###############################################################################
 
@@ -27,6 +30,9 @@ set -eoux pipefail
 BRIDGE_VERSION=3.27.2
 # renovate: datasource=custom.proton-lumo depName=lumo
 LUMO_VERSION=0.5.12
+# renovate: datasource=custom.proton-drive-cli depName=proton-drive-cli
+DRIVE_CLI_VERSION=0.9.0
+DRIVE_CLI_SHA512=3533025ba69ae112b64e3e01fbcc1ad0688136a4043f6cf6a72886967d85fdcd9ec235479c2e113171614be5225bfba93427509a05ca5aa6071d924fa7e91ca8
 
 # Bridge's RPMs are signed with this OpenPGP key (build/keys/proton-bridge.asc,
 # from https://proton.me/download/bridge/bridge_pubkey.gpg)
@@ -101,7 +107,7 @@ check_contents "$work/$lumo_rpm" lumo "$LUMO_VERSION"
 dnf5 remove -y minisign
 
 ###############################################################################
-# Install both
+# Install Bridge and Lumo
 ###############################################################################
 # No weak dependencies: Bridge recommends gnome-keyring, a second keyring that
 # would take over saved passwords from oo7, the one Fedora 45 uses (seen in
@@ -111,6 +117,19 @@ dnf5 install -y --setopt=install_weak_deps=False "$work/$bridge_rpm" "$work/$lum
 # Lumo's RPM ships its icons writable by everyone
 chmod 0644 /usr/share/icons/hicolor/*/apps/lumo-desktop.png
 
+###############################################################################
+# Drive CLI: download, check the pinned checksum, install
+###############################################################################
+# One program file, not an RPM. Proton doesn't sign it, only lists a SHA-512
+# in its version file, which Renovate copies here with the version. So a file
+# that changes after Renovate read it is refused, but nothing proves it's
+# Proton's beyond coming from their server
+curl -fsSL --retry 3 -o "$work/proton-drive" \
+    "https://proton.me/download/drive/cli/${DRIVE_CLI_VERSION}/linux-x64/proton-drive"
+echo "${DRIVE_CLI_SHA512}  $work/proton-drive" | sha512sum -c - ||
+    die "proton-drive ${DRIVE_CLI_VERSION} doesn't match its pinned checksum"
+install -Dm0755 "$work/proton-drive" /usr/bin/proton-drive
+
 rm -rf "$work"
 
-echo "Proton Mail Bridge and Lumo installed successfully"
+echo "Proton Mail Bridge, Lumo and the Drive CLI installed successfully"

@@ -37,7 +37,7 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 │   ├── 02-system-config.sh  # Builds /usr/bin/zest from custom/zest/*.just; enables sshd, podman.socket
 │   ├── 04, 10-35-*.sh     # Package scripts (04 base list; 10 foundation/codecs/repos; 20 tools; 22 fonts; 24 starship; 30 extensions; 35 Tailscale)
 │   ├── 11/12/13-*.sh      # VS Code, cloudflared, Claude Desktop (vendor repos)
-│   ├── 14-proton.sh       # Proton Mail Bridge and Lumo (pinned RPMs, signatures checked)
+│   ├── 14-proton.sh       # Proton Mail Bridge, Lumo, Drive CLI (pinned downloads, checked)
 │   ├── keys/              # Public signing keys the build scripts check against
 │   ├── 40/50/60-*.sh      # Config: Flatpak lists and services, hidden menu entries, services and timers
 │   ├── 90-cleanup.sh      # Removes repo files and build leftovers (lint must pass)
@@ -255,8 +255,8 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   so `automerge: true` merges every update once "Build and push image"
   passes: base-image digests (no wait), workflow updates (majors included),
   the bootc-image-builder digest, GitHub release downloads in `build/`, the
-  chunkah image, pre-commit hooks, and Bridge and Lumo. Everything but base
-  digests, Bridge and Lumo waits 3 days (GitHub's own `actions/*` exempt;
+  chunkah image, pre-commit hooks, and the Proton apps. Everything but base
+  digests and the Proton apps waits 3 days (GitHub's own `actions/*` exempt;
   chunkah updates without waiting if the registry gives no date). Manual only:
   a new Fedora major (dashboard approval; **stay on 45 until Fedora 46 is
   released**) and cosign v3.
@@ -318,7 +318,8 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 - **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
   purpose: it's started only when family wants to play, so it being down after
   a reboot is expected.
-- **Proton Mail Bridge and Lumo (2026-12-23):** `build/14-proton.sh`; the
+- **Proton Mail Bridge and Lumo (2026-12-23), Drive CLI (2026-12-24):**
+  `build/14-proton.sh`; the
   design, its limits and what's left to check on the PC are in
   [docs/proton-apps-plan.md](docs/proton-apps-plan.md). A build never reads
   Proton's version files, so they can't block Fedora's updates.

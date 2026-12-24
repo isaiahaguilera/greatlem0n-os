@@ -14,9 +14,9 @@
   // manual.
   automerge: true,
 
-  // Proton publishes Bridge and Lumo only as downloads, with a JSON file that
-  // names the current version. Used by the Proton regex manager below, for
-  // build/14-proton.sh (2026-12-23)
+  // Proton publishes Bridge, Lumo and the Drive CLI only as downloads, with a
+  // JSON file each that names the current version. Used by the Proton regex
+  // manager below, for build/14-proton.sh (2026-12-23)
   customDatasources: {
     'proton-bridge': {
       defaultRegistryUrlTemplate: 'https://proton.me/download/current_version_linux.json',
@@ -28,6 +28,13 @@
       defaultRegistryUrlTemplate: 'https://proton.me/download/lumo/desktop/linux/v1/version.json',
       transformTemplates: [
         '{"releases": [Releases[CategoryName = "Stable"].{"version": Version}]}',
+      ],
+    },
+    // The Drive CLI isn't signed, so its SHA-512 is pinned too
+    'proton-drive-cli': {
+      defaultRegistryUrlTemplate: 'https://proton.me/download/drive/cli/version.json',
+      transformTemplates: [
+        '{"releases": [Releases[CategoryName = "Stable"].{"version": Version, "digest": Files[Platform = "linux/x64"].Sha512CheckSum}]}',
       ],
     },
   },
@@ -57,12 +64,12 @@
     },
     {
       customType: 'regex',
-      description: 'Proton Mail Bridge and Lumo versions in build/14-proton.sh. No checksum: the build checks Proton\'s signatures. No 3-day wait: Renovate gets no release dates from customDatasources (2026-12-23)',
+      description: 'Proton Mail Bridge, Lumo and Drive CLI versions in build/14-proton.sh. A SHA-512 only for the Drive CLI: the build checks Proton\'s signatures on the other two. No 3-day wait: Renovate gets no release dates from customDatasources (2026-12-23)',
       managerFilePatterns: [
         '/^build/14-proton\\.sh$/',
       ],
       matchStrings: [
-        '# renovate: datasource=(?<datasource>custom\\.proton-[a-z]+) depName=(?<depName>\\S+)\\n[A-Z]+_VERSION=(?<currentValue>\\S+)',
+        '# renovate: datasource=(?<datasource>custom\\.proton-[a-z-]+) depName=(?<depName>\\S+)\\n[A-Z_]+_VERSION=(?<currentValue>\\S+)(?:\\n[A-Z_]+_SHA512=(?<currentDigest>[a-f0-9]{128}))?',
       ],
       // Strict: only plain version numbers get into the script
       versioningTemplate: 'semver',

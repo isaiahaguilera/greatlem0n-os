@@ -28,7 +28,7 @@ it would also catch `11`-`14` and change the order.
 - **`35-tailscale.sh`** - Tailscale from its repo
 - **`04-packages.sh`** - Shells, tools, fail2ban, GParted, libvirt/QEMU, Ghostty (COPR)
 - **`11-vscode.sh`**, **`12-cloudflared.sh`**, **`13-claude-desktop.sh`** - from the vendors' repos
-- **`14-proton.sh`** - Proton Mail Bridge and Lumo: RPM downloads pinned by version (Renovate updates them), checked against Proton's signatures (`keys/proton-bridge.asc`, Lumo's minisign key in the script)
+- **`14-proton.sh`** - Proton Mail Bridge, Lumo and the Proton Drive CLI: downloads pinned by version (Renovate updates them). The two RPMs are checked against Proton's signatures (`keys/proton-bridge.asc`, Lumo's minisign key in the script), the Drive CLI against a pinned SHA-512
 - **`90-cleanup.sh`** - Removes repo files and build leftovers, so the lint passes
 
 **config:**

@@ -155,9 +155,9 @@ for transport in docker docker-daemon atomic containers-storage dir oci oci-arch
 done
 
 ###############################################################################
-# --- Proton Mail Bridge and Lumo (build/14-proton.sh) ---
+# --- Proton Mail Bridge, Lumo and the Drive CLI (build/14-proton.sh) ---
 ###############################################################################
-# The signatures and versions are checked at install. Here: both are in the
+# Signatures, checksum and versions are checked at install. Here: all are in the
 # image, every library they link to exists (each RPM lists its needs by hand,
 # so one could be forgotten), and the build-only minisign is gone
 require_pkg protonmail-bridge lumo
@@ -166,7 +166,8 @@ forbid_pkg minisign
 # would answer for saved passwords in its place
 require_pkg oo7-daemon
 forbid_pkg gnome-keyring
-for program in /usr/lib/protonmail/bridge/{proton-bridge,bridge,bridge-gui} /usr/bin/lumo-desktop; do
+for program in /usr/lib/protonmail/bridge/{proton-bridge,bridge,bridge-gui} \
+    /usr/bin/lumo-desktop /usr/bin/proton-drive; do
     if [[ ! -x "$program" ]]; then
         fail "not executable: $program"
     elif missing_libs="$(ldd "$program" 2>&1 | grep 'not found')"; then

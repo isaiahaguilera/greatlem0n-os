@@ -40,6 +40,20 @@ signature, and installs both with `dnf5`.
   That's easy to miss: at most, Renovate's log and dashboard mention it. **If Proton's download server is down,** the build
   fails and the release tags stay on the last good image.
 
+## Proton Drive CLI (added 2026-12-24)
+
+`/usr/bin/proton-drive`, one program file from
+`https://proton.me/download/drive/cli/`. It replaces a copy installed by hand
+and never updated. It isn't in Homebrew.
+
+- **No signature:** Proton only lists a SHA-512, in
+  `https://proton.me/download/drive/cli/version.json`. Renovate pins it with
+  the version, so a file changed later is refused, but it can't show that
+  Proton's own server wasn't compromised.
+- **Its output changes between versions,** and scripts outside this repo read
+  it. Updates still merge by themselves (maintainer, 2026-12-24).
+- A copy in `~/.local/bin` can run instead of the image's: remove it.
+
 ## The Apps' Own Updaters
 
 - **Bridge** updates itself into the home folder, so it can run ahead of the
