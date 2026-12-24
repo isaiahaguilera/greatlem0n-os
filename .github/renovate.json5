@@ -14,6 +14,24 @@
   // manual.
   automerge: true,
 
+  // Proton publishes Bridge and Lumo only as downloads, with a JSON file that
+  // names the current version. Used by the Proton regex manager below, for
+  // build/14-proton.sh (2026-12-23)
+  customDatasources: {
+    'proton-bridge': {
+      defaultRegistryUrlTemplate: 'https://proton.me/download/current_version_linux.json',
+      transformTemplates: [
+        '{"releases": [{"version": Version}]}',
+      ],
+    },
+    'proton-lumo': {
+      defaultRegistryUrlTemplate: 'https://proton.me/download/lumo/desktop/linux/v1/version.json',
+      transformTemplates: [
+        '{"releases": [Releases[CategoryName = "Stable"].{"version": Version}]}',
+      ],
+    },
+  },
+
   customManagers: [
     {
       customType: 'regex',
@@ -36,6 +54,18 @@
         '# renovate: datasource=github-release-attachments depName=(?<depName>\\S+)\\n[A-Z0-9_]+_VERSION=(?<currentValue>\\S+)\\n[A-Z0-9_]+_SHA256=(?<currentDigest>[a-f0-9]{64})',
       ],
       datasourceTemplate: 'github-release-attachments',
+    },
+    {
+      customType: 'regex',
+      description: 'Proton Mail Bridge and Lumo versions in build/14-proton.sh. No checksum: the build checks Proton\'s signatures. No 3-day wait: Renovate gets no release dates from customDatasources (2026-12-23)',
+      managerFilePatterns: [
+        '/^build/14-proton\\.sh$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>custom\\.proton-[a-z]+) depName=(?<depName>\\S+)\\n[A-Z]+_VERSION=(?<currentValue>\\S+)',
+      ],
+      // Strict: only plain version numbers get into the script
+      versioningTemplate: 'semver',
     },
     {
       customType: 'regex',

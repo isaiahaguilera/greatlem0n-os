@@ -16,6 +16,7 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 - **GNOME extensions** as Fedora packages: Dash to Dock, Blur my Shell, Logo Menu, AppIndicator. Our GNOME defaults and shortcuts, a green accent, and the lemon wallpaper.
 - **Terminal:** Ghostty (default terminal, `scottames/ghostty` COPR), fish for interactive terminals (`zest toggle-fish` to stay in bash), starship's prompt, fastfetch with Fedora's logo and our styling. Interactive fish shells pick up personal commands in `~/.local/bin` and `~/bin` for non-root users.
 - **Development:** Visual Studio Code (Microsoft's repo), Claude Desktop (`claude-desktop-debian`), distrobox, gcc, vim, gh, ShellCheck, eza, fzf, zoxide.
+- **Proton Mail Bridge and Lumo** from Proton's RPMs, with Proton's signatures checked in the build. Neither starts by itself.
 - **Virtual machines:** libvirt with QEMU/KVM and `virt-install` (UEFI, Secure Boot and TPM), the default NAT network, and tmpfiles.d entries for libvirt's `/var/lib` folders.
 - **Homebrew** as an optional place for personal extras (none installed by the image).
 
@@ -34,7 +35,7 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 
 The full Keep / Replace / Drop list compared with Bluefin is in [docs/bluefin-inventory.md](docs/bluefin-inventory.md).
 
-*Last updated: 2026-12-17*
+*Last updated: 2026-12-23*
 
 ## Quick Start
 

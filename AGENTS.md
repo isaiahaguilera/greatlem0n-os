@@ -37,6 +37,8 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 │   ├── 02-system-config.sh  # Builds /usr/bin/zest from custom/zest/*.just; enables sshd, podman.socket
 │   ├── 04, 10-35-*.sh     # Package scripts (04 base list; 10 foundation/codecs/repos; 20 tools; 22 fonts; 24 starship; 30 extensions; 35 Tailscale)
 │   ├── 11/12/13-*.sh      # VS Code, cloudflared, Claude Desktop (vendor repos)
+│   ├── 14-proton.sh       # Proton Mail Bridge and Lumo (pinned RPMs, signatures checked)
+│   ├── keys/              # Public signing keys the build scripts check against
 │   ├── 40/50/60-*.sh      # Config: Flatpak lists and services, hidden menu entries, services and timers
 │   ├── 90-cleanup.sh      # Removes repo files and build leftovers (lint must pass)
 │   ├── 99-checks.sh       # Fails the build if anything promised is missing
@@ -64,7 +66,7 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
   stage, `build.sh config`, `build.sh check`, and
   `bootc container lint --fatal-warnings`.
 - **`build/build.sh`** lists every script **by name**, in run order. Never use
-  a glob: `[1-3]*.sh` would also catch `11`–`13` and change the order.
+  a glob: `[1-3]*.sh` would also catch `11`–`14` and change the order.
   Numbering: `0x` and `1x`–`3x` install packages, `4x`–`8x` place config and
   enable services (their unit files exist by then), `90` cleans up, `99`
   checks.
@@ -86,6 +88,7 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 | A vendor repo package | its own numbered script like `11-vscode.sh`; the repo file is removed in `90-cleanup.sh` (repos don't work at runtime in bootc images) |
 | A COPR package | `copr_install_isolated` from `build/copr-helpers.sh` (enable, install, disable) |
 | A GitHub release download | pin version and sha256 under `# renovate: datasource=github-release-attachments depName=owner/repo`, then `NAME_VERSION=` and `…_SHA256=` (see `24-starship.sh`: when the release's checksum file holds only a hash, pin that file's sha256) |
+| A vendor RPM with no repo | pin the version, check the vendor's signature before installing, and give Renovate a `customDatasources` entry (see `14-proton.sh`) |
 | A config file | `system_files/etc/…` or `system_files/usr/…` at its installed path |
 | A service or timer | unit in `system_files/usr/lib/systemd/…`, enabled in `build/60-services.sh` |
 | A `zest` recipe | `custom/zest/<topic>.just` |
@@ -252,10 +255,11 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   so `automerge: true` merges every update once "Build and push image"
   passes: base-image digests (no wait), workflow updates (majors included),
   the bootc-image-builder digest, GitHub release downloads in `build/`, the
-  chunkah image and pre-commit hooks. Everything but base digests waits 3
-  days (GitHub's own `actions/*` exempt; chunkah updates without waiting if
-  the registry gives no date). Manual only: a new Fedora major (dashboard
-  approval; **stay on 45 until Fedora 46 is released**) and cosign v3.
+  chunkah image, pre-commit hooks, and Bridge and Lumo. Everything but base
+  digests, Bridge and Lumo waits 3 days (GitHub's own `actions/*` exempt;
+  chunkah updates without waiting if the registry gives no date). Manual only:
+  a new Fedora major (dashboard approval; **stay on 45 until Fedora 46 is
+  released**) and cosign v3.
 - **Known gap:** PR builds skip the publish half, so an update to the
   publishing tools can merge and then fail every main build. The staleness
   warning covers it.
@@ -314,10 +318,13 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 - **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
   purpose: it's started only when family wants to play, so it being down after
   a reboot is expected.
-- **Parked (don't start unprompted):** Proton Mail Bridge and Lumo
-  ([plan](docs/proton-apps-plan.md), the maintainer picks the day); the AI
-  ideas ([research](docs/ai-integration-research.md); the cleanup they waited
-  for is done); SSH post-quantum hardening (OpenSSH 10.6 already prefers ML-KEM; an
+- **Proton Mail Bridge and Lumo (2026-12-23):** `build/14-proton.sh`; the
+  design, its limits and what's left to check on the PC are in
+  [docs/proton-apps-plan.md](docs/proton-apps-plan.md). A build never reads
+  Proton's version files, so they can't block Fedora's updates.
+- **Parked (don't start unprompted):** the AI ideas
+  ([research](docs/ai-integration-research.md); the cleanup they waited for is
+  done); SSH post-quantum hardening (OpenSSH 10.6 already prefers ML-KEM; an
   `sshd_config.d/05-` drop-in tested against the Windows PC, ShellFish and
   Apple Shortcuts first); Flatseal-style overrides in the dotfiles.
 - **Base choice:** our own Silverblue image because it depends on Fedora, not

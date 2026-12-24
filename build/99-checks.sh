@@ -155,6 +155,30 @@ for transport in docker docker-daemon atomic containers-storage dir oci oci-arch
 done
 
 ###############################################################################
+# --- Proton Mail Bridge and Lumo (build/14-proton.sh) ---
+###############################################################################
+# The signatures and versions are checked at install. Here: both are in the
+# image, every library they link to exists (each RPM lists its needs by hand,
+# so one could be forgotten), and the build-only minisign is gone
+require_pkg protonmail-bridge lumo
+forbid_pkg minisign
+# oo7 is Fedora 45's keyring. Bridge's RPM recommends gnome-keyring, which
+# would answer for saved passwords in its place
+require_pkg oo7-daemon
+forbid_pkg gnome-keyring
+for program in /usr/lib/protonmail/bridge/{proton-bridge,bridge,bridge-gui} /usr/bin/lumo-desktop; do
+    if [[ ! -x "$program" ]]; then
+        fail "not executable: $program"
+    elif missing_libs="$(ldd "$program" 2>&1 | grep 'not found')"; then
+        fail "$program needs missing libraries: $missing_libs"
+    fi
+done
+[[ -x /usr/bin/protonmail-bridge ]] || fail "not executable: /usr/bin/protonmail-bridge"
+if compgen -G '/etc/xdg/autostart/*[Pp]roton*' >/dev/null || compgen -G '/etc/xdg/autostart/*[Ll]umo*' >/dev/null; then
+    fail "Bridge or Lumo starts at login (the maintainer wants neither to)"
+fi
+
+###############################################################################
 # --- Task 3: foundation (negativo17 codecs, Flathub; copied from ublue-os/main) ---
 ###############################################################################
 require_vendor negativo17.org mesa-dri-drivers mesa-vulkan-drivers libva \

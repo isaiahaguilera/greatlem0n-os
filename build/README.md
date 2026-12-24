@@ -18,7 +18,7 @@ The packages phase mounts only `build/`, so an edit under `system_files/` or
 ## The Scripts, in Run Order
 
 `build.sh` lists every script by name. Never use a glob such as `[1-3]*.sh`:
-it would also catch `11`-`13` and change the order.
+it would also catch `11`-`14` and change the order.
 
 **packages:**
 - **`10-foundation.sh`** - negativo17 codecs, Flathub, FlatPark, Bazaar instead of GNOME Software
@@ -28,6 +28,7 @@ it would also catch `11`-`13` and change the order.
 - **`35-tailscale.sh`** - Tailscale from its repo
 - **`04-packages.sh`** - Shells, tools, fail2ban, GParted, libvirt/QEMU, Ghostty (COPR)
 - **`11-vscode.sh`**, **`12-cloudflared.sh`**, **`13-claude-desktop.sh`** - from the vendors' repos
+- **`14-proton.sh`** - Proton Mail Bridge and Lumo: RPM downloads pinned by version (Renovate updates them), checked against Proton's signatures (`keys/proton-bridge.asc`, Lumo's minisign key in the script)
 - **`90-cleanup.sh`** - Removes repo files and build leftovers, so the lint passes
 
 **config:**
@@ -63,4 +64,5 @@ disable; sourced, not run).
 
 - Scripts run as root during the build; the build context is at `/ctx`.
 - Working examples: `11-vscode.sh` and `12-cloudflared.sh` (vendor repos),
-  `04-packages.sh` (COPR), `24-starship.sh` (a pinned GitHub download).
+  `04-packages.sh` (COPR), `24-starship.sh` (a pinned GitHub download), `14-proton.sh` (a pinned vendor
+  RPM with its own signature).

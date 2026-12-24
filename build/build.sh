@@ -9,7 +9,7 @@ set -eoux pipefail
 # phase, each in its own RUN step, so a change to config files reuses the
 # cached package step instead of downloading every package again.
 #
-#   packages: the package scripts (10-35), then 04 11 12 13, then
+#   packages: the package scripts (10-35), then 04 11 12 13 14, then
 #             90-cleanup.sh (removes repo files and build leftovers)
 #   config:   copy system_files/etc and system_files/usr onto /, then
 #             02-system-config.sh (/usr/bin/zest, base services), then the
@@ -17,7 +17,7 @@ set -eoux pipefail
 #   check:    99-checks.sh, which fails the build if a check fails
 #
 # Every script is listed by name below, in the order it runs. A glob such as
-# [1-3]*.sh would also pick up 11-13 and change the order.
+# [1-3]*.sh would also pick up 11-14 and change the order.
 #
 # Numbering rule: 0x and 1x-3x install packages (0x and 11-13 came from the
 # old shared build), 4x-8x place config and enable services, 90 cleans up
@@ -47,6 +47,8 @@ packages)
     /ctx/build/12-cloudflared.sh
     # Claude Desktop from the claude-desktop-debian repo
     /ctx/build/13-claude-desktop.sh
+    # Proton Mail Bridge and Lumo, pinned RPMs with Proton's signatures checked
+    /ctx/build/14-proton.sh
 
     # Remove repo files and package-build leftovers
     /ctx/build/90-cleanup.sh

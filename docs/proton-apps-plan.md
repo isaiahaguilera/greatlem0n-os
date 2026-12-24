@@ -1,79 +1,79 @@
 # Proton Mail Bridge and Lumo in the Image
 
-**Researched:** 2026-11-24. **Status:** Parked. The design is agreed, but nothing
-is built. The maintainer will pick a day to do it. Don't start without the go-ahead.
+**First researched:** 2026-11-24. **Revised and built:** 2026-12-23 (new
+research, and two review rounds with Codex, which reached the same design on
+its own). The first version downloaded the latest release on every build; see
+"What changed" below.
 
 ## Goal
 
-Install Proton Mail Bridge and the Lumo desktop app in the image, and have them
-update with no manual work. Proton doesn't publish either app in a repo or on
-Flathub (as of 2026-11-24). It only publishes RPM downloads.
+Proton Mail Bridge and the Lumo desktop app in the image, updated with no
+manual work. Lumo's Proton Mail connector reads mail through Bridge
+([Proton](https://proton.me/support/lumo-connectors)), so they're used
+together. Proton publishes both only as downloads, with no package repo.
 
 ## Design
 
-One script, `build/14-proton.sh`, in the shared `build/` folder, written the
-same way as `13-claude-desktop.sh`. On every build it:
-
-1. Reads Proton's version file for each app.
-2. Downloads the current RPMs.
-3. Checks each download.
-4. Installs both with `dnf5`.
-
-There's no Renovate rule and no version pinned in git. The daily scheduled build
-picks up new releases. **Accepted trade-off:** the same commit can build
-different versions on different days.
+`build/14-proton.sh` downloads one pinned version of each RPM, checks Proton's
+signature, and installs both with `dnf5`.
 
 | | Bridge | Lumo |
 |---|---|---|
-| Version file | `https://proton.me/download/current_version_linux.json` (documented, used by Bridge itself) | `https://proton.me/download/lumo/desktop/linux/v1/version.json` (undocumented, found in the JavaScript behind the download page) |
-| Version on 2026-11-24 | 3.27.2 | 0.5.9 |
-| RPM link | Given in the version file | Given in the version file (served from `lumo.protondownload.com`), with a SHA-512 |
-| Check | **Signed RPM.** Import Proton's key, but only after its fingerprint matches the value written into the script. Then `dnf5` verifies the signature | **Not signed.** Compare against the SHA-512 in the version file |
-| Installs to | `/usr/lib/protonmail`, `/usr/bin` | `/usr/bin/lumo-desktop` (a single binary, about 7 MB, webkit2gtk, not Electron) |
-| `/opt` or install scripts | None | None |
-| Extra dependencies | `dejavu-sans-fonts` (dnf pulls it in) | None beyond what the image has |
-| Autostart | **None** (maintainer's choice) | None |
+| Signature | Inside the RPM (OpenPGP) | minisign, in a `.sig` file next to each RPM (made for Lumo's own updater) |
+| Key | `build/keys/proton-bridge.asc`, fingerprint `D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07` | In the script; it's the key built into the app, the same in 0.5.9 and 0.5.12 |
+| Newest version, read by Renovate only | `https://proton.me/download/current_version_linux.json` | `https://proton.me/download/lumo/desktop/linux/v1/version.json` |
+| Starts by itself | No (maintainer's choice) | No |
 
-Bridge signing key (from `https://proton.me/download/bridge/bridge_pubkey.gpg`):
+- **Updates:** Renovate reads the version files (`customDatasources` in
+  `.github/renovate.json5`), bumps the version in the script and merges once
+  the image builds. The machines get it with the next image and a reboot.
+- **No 3-day wait,** unlike other downloads: Renovate gets no release dates
+  from a custom datasource. A signature proves the RPM is Proton's, not that
+  the release is a good one.
+- **The build also refuses** an RPM with another name or version, one that
+  runs scripts at install, or one with files outside `/usr`. Bridge's key
+  doesn't enter the image's own list of trusted keys.
+- **Without weak dependencies:** Bridge's RPM recommends `gnome-keyring`, which
+  would compete with oo7 for every app's saved passwords. `99-checks.sh` fails
+  if it's there.
+- **If Proton changes a version file,** only updates to that app stop.
+  That's easy to miss: at most, Renovate's log and dashboard mention it. **If Proton's download server is down,** the build
+  fails and the release tags stay on the last good image.
 
-```
-pub   rsa4096 2017-12-22 [SC]
-      D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07
-uid   Proton Technologies AG (ProtonMail Bridge developers) <bridge@protonmail.ch>
-```
+## The Apps' Own Updaters
 
-## Safeguards and Limits
+- **Bridge** updates itself into the home folder, so it can run ahead of the
+  image, and `bootc rollback` doesn't undo that. Turn off automatic updates in
+  Bridge's settings once per machine.
+- **Lumo** installs an RPM into the system, which can't work on the image's
+  read-only `/usr`. When a newer version is out it still asks "Update" or
+  "Later" (tested with 0.5.9 on a read-only system): choose Later. "Update"
+  asks for a password and has nowhere to install. Proton can also set a minimum version (0.5.2 on
+  2026-12-23) that stops older ones from working until the image is updated.
 
-- **A failure stops the build.** If a version file disappears or changes format,
-  or a check fails, the script exits with an error. The build fails, GitHub
-  sends an email, and the machine stays on the last good image. The Lumo file is
-  the most likely to break someday, because it's undocumented.
-- **The Lumo check has a limit.** The SHA-512 catches a broken download. It can't
-  catch a compromised Proton server, because the checksum comes from the same
-  server. Without a signature, that's the best available.
-- **Bridge updates itself as well.** By default, Bridge silently downloads
-  updates into the home folder, so it can run ahead of the image version. That's
-  harmless. Turning auto-update off in Bridge's settings leaves updates to the
-  image.
+## Lumo's Permissions
 
-## Where It Fits
+Every connector action is approved automatically by default. Before connecting
+mail, set sending to "Ask human" and deleting to "Deny" (Customize >
+Connectors > Proton Mail > Functions).
 
-- **`:stable` (Bluefin):** add the script to `build/`. `build/build.sh` runs it
-  with the other numbered scripts.
-- **`:zest`:** `build/zest/build.sh` lists the shared scripts it runs, so add
-  `14` to that list. This belongs in the fill-in phase of
-  [silverblue-migration-plan.md](silverblue-migration-plan.md).
-- Either order works. Building it on `:stable` first doesn't make extra work for
-  zest.
+## Why Not
 
-## Before Building
+- **Latest version on every build (the first design):** a changed version file
+  would have failed every build, Fedora's security updates included, and the
+  same commit could build different versions.
+- **Flathub:** both are there now, but as unverified community packages, and
+  Lumo's has no permission for the keyring it saves logins in. Worth another
+  look if Proton takes them over.
 
-Facts from 2026-11-24 may be out of date, so check these again first:
+## What Changed Since 2026-11-24
 
-- [ ] Both version-file URLs still respond and have the same format.
-- [ ] The Bridge key fingerprint still matches the one above.
-- [ ] Proton still doesn't publish an official repo or Flatpak. If it does, use
-      that instead.
-- [ ] The RPMs still install only under `/usr`, with no install scripts
-      (`rpm -qlp`, `rpm -qp --scripts`).
-- [ ] Update `README.md` and `AGENTS.md` in the same commit, per the repo rules.
+There's no daily build any more, Lumo's signature was found, both apps reached
+Flathub, and Bridge 3.27.2 added support for oo7, this image's keyring.
+
+## Still to Check on the PC
+
+- [ ] Bridge and Lumo keep their sign-ins after a logout and a reboot.
+- [ ] Lumo reads mail through Bridge.
+- [ ] Whether Lumo's schedules run with its window closed, or logged out
+      (Proton doesn't say).
