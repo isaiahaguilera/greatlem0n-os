@@ -22,7 +22,7 @@ signature, and installs both with `dnf5`.
 | Signature | Inside the RPM (OpenPGP) | minisign, in a `.sig` file next to each RPM (made for Lumo's own updater) |
 | Key | `build/keys/proton-bridge.asc`, fingerprint `D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07` | In the script; it's the key built into the app, the same in 0.5.9 and 0.5.12 |
 | Newest version, read by Renovate only | `https://proton.me/download/current_version_linux.json` | `https://proton.me/download/lumo/desktop/linux/v1/version.json` |
-| Starts by itself | No (maintainer's choice) | No |
+| Starts by itself | Not from the image, but Bridge turns on its own start at login the first time it's opened | No |
 
 - **Updates:** Renovate reads the version files (`customDatasources` in
   `.github/renovate.json5`), bumps the version in the script and merges once
@@ -50,6 +50,13 @@ signature, and installs both with `dnf5`.
   "Later" (tested with 0.5.9 on a read-only system): choose Later. "Update"
   asks for a password and has nowhere to install. Proton can also set a minimum version (0.5.2 on
   2026-12-23) that stops older ones from working until the image is updated.
+
+## Start at Login
+
+The image starts neither app (maintainer's choice, 2026-11-24). Bridge adds
+itself to `~/.config/autostart` the first time it's opened (seen in the VM,
+2026-12-23); its settings turn that off. Lumo can read mail only while Bridge
+is running and signed in.
 
 ## Lumo's Permissions
 
