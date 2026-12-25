@@ -54,9 +54,10 @@ and never updated. It isn't in Homebrew.
   it. Updates still merge by themselves (maintainer, 2026-12-24).
 - A copy in `~/.local/bin` can run instead of the image's: remove it.
 - **After a reboot, log in to the desktop once before using it.** Its sign-in is
-  in the keyring (oo7), which starts at the first desktop login. Before that it
-  fails with "Failed to load session from secrets". Ways to unlock it unattended
-  were declined (maintainer, 2026-12-25).
+  in the keyring (oo7), which starts at a desktop login and stops when you log
+  out, so disconnect RDP instead of logging out. Without it the CLI fails with
+  "Failed to load session from secrets". Ways to unlock it unattended were
+  declined (maintainer, 2026-12-25).
 
 ## The Apps' Own Updaters
 
