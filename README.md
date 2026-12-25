@@ -35,9 +35,14 @@ move is described in [docs/silverblue-migration-plan.md](docs/silverblue-migrati
 
 The full Keep / Replace / Drop list compared with Bluefin is in [docs/bluefin-inventory.md](docs/bluefin-inventory.md).
 
-*Last updated: 2026-12-24*
+*Last updated: 2026-12-25*
 
 ## Quick Start
+
+**No monitor on the machine? Check your way back in first.** This image turns
+off SSH password and root logins, and has no remote desktop login until you set
+one. Before rebooting, confirm that you can log in over SSH with a key, as a user
+who can use `sudo`. `sudo bootc rollback` and a reboot return to the old image.
 
 Switch an existing bootc machine to this image, then reboot:
 
@@ -58,7 +63,10 @@ checked against it.
 - **Build locally:** `just build` (builds `greatlem0n-os:stable`; the build
   checks itself with `build/99-checks.sh`).
 - **Test VM:** `just zest-vm-disk`, then `just zest-vm-create` runs it as the
-  libvirt VM `greatlem0n-zest`.
+  libvirt VM `greatlem0n-zest`. It starts on the local image; the recipe prints
+  the command that makes it follow `:stable`.
+- **Check your changes:** `just lint` (shell scripts) and `just check`
+  (justfiles).
 - **Where things go:** packages in `build/` ([build/README.md](build/README.md)),
   config files in `system_files/` ([system_files/README.md](system_files/README.md)),
   Flatpaks in `custom/flatpaks/` ([custom/flatpaks/README.md](custom/flatpaks/README.md)),
@@ -67,12 +75,12 @@ checked against it.
 
 ## Build System
 
-- **GitHub Actions** (`build.yml`) builds every change to `main` and every
-  Fedora base update Renovate brings in. Each build is rechunked with chunkah
-  (updates download only what changed), pushed once, signed with cosign, and
-  checked with the same policy machines use. Only then is that exact image
-  tagged `stable`, `stable.YYYYMMDD` and `YYYYMMDD` (plus `zest` during the
-  move).
+- **GitHub Actions** (`build.yml`) builds every change to `main` except
+  docs-only ones, and every Fedora base update Renovate brings in. Each build is
+  rechunked with chunkah so updates download only what changed (if that fails,
+  the plain image is used), pushed once, signed with cosign, and checked with the
+  same policy machines use. Only then is that exact image tagged
+  `stable.YYYYMMDD`, `YYYYMMDD` and, last, `stable`.
 - **Renovate** keeps the base image, Actions and downloads current, merging
   automatically once the build passes.
 - **Checks** on pull requests: shellcheck, Flatpak IDs, justfile formatting,

@@ -4,6 +4,21 @@ Reviewed 2026-12-25 at `4e8519d`. All line numbers refer to that commit.
 These are recommendations for review. No changes to the image, release
 process or machines have been approved by this document.
 
+## Outcome (2026-12-25)
+
+Checked against the code and decided with the maintainer. Every failure we tried
+to reproduce was real.
+
+- **Done:** 2 (policy), 5 (local checks and ShellCheck coverage), 7 (both
+  Flatpak cases), the VM and README parts of 1, and the documentation fixes.
+- **Done, but smaller:** 3 (`stable` is promoted last, plus recovery notes; no
+  guard against old runs and no test registry in pull requests), 4 and 6 (the
+  clean-up recipes and the disk image workflow were unused, so they were
+  deleted), 8 (`toggle-sudo` stops on errors; nothing for several administrators).
+- **Not done, on purpose:** more SSH settings checks (the PC offers no password
+  login), keeping an existing masquerade rule in the exit-node recipe, and
+  splitting up `99-checks.sh`. Don't propose these again without a new reason.
+
 ## Verdict
 
 **Keep the design. Claude has stayed on track.** The [original goals](silverblue-migration-plan.md#requirements-from-the-maintainer-2026-12-01)

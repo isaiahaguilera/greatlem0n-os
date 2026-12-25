@@ -11,7 +11,7 @@ the reasons behind decisions live in `docs/` (linked below).
 The maintainer's PC is described by two repos, and each must know about the
 other. This one is the OS. The **private** dotfiles repo
 (`~/Documents/dotfiles`) holds personal config and everything specific to that
-PC, including what runs on it.
+PC, including what runs on it, its hardware and firmware, and its known quirks.
 
 - **Before advising on the PC or changing what the image ships, read the
   dotfiles' `AGENTS.md`** and the docs it points to: a change here can break or
@@ -31,12 +31,11 @@ PC, including what runs on it.
    `<type>[scope]: <description>` (`feat`, `fix`, `docs`, `chore`, `build`,
    `ci`, `refactor`, `test`; `!` for breaking). Examples:
    `.github/commit-convention.md`.
-2. `shellcheck` every changed shell script, and run `bash -n` on each file
-   separately (`bash -n a b` only checks `a`).
+2. `just lint` (ShellCheck on every shell script, as in CI), and `bash -n` on
+   each changed file separately (`bash -n a b` only checks `a`).
 3. YAML: `python3 -c "import yaml; yaml.safe_load(open('file.yml'))"`.
-4. `just --list` and `just --fmt --check --unstable` when the Justfile changes;
-   `just --unstable --fmt --check --justfile custom/zest/<file>.just` per
-   recipe file.
+4. `just --list` and `just check` when the Justfile or a recipe file changes
+   (`just fix` repairs the formatting).
 5. Commit without asking once the change is done and verified; **confirm
    every push** (see "Working With the Maintainer").
 6. README.md's "What Makes this Image Different?" section and its "Last
@@ -70,8 +69,8 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 ├── iso/                   # bootc-image-builder configs (disk.toml, iso.toml, zest-vm.toml.example; *.local.toml is secret)
 ├── docs/                  # Plans, research and decisions (not in the image)
 └── .github/
-    ├── workflows/         # build.yml, validate-*.yml, renovate.yml, clean.yml, build-disk.yml
-    ├── scripts/           # rechunk.sh, promote.sh (+ tests/promote.sh)
+    ├── workflows/         # build.yml, validate-*.yml, renovate.yml, clean.yml
+    ├── scripts/           # rechunk.sh, promote.sh (+ tests/promote.sh), lint-shell.sh
     └── renovate.json5
 ```
 
@@ -115,7 +114,9 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 
 Rules: `dnf5 -y` only (never `dnf`, `yum`, `rpm-ostree` at build time); our
 own units and helpers are named `greatlem0n-*`; remote-access rules (polkit,
-udev) go in `/usr` so `/etc` stays free for fixes on the machine.
+udev) go in `/usr` so `/etc` stays free for fixes on the machine. Kernel
+arguments (`kargs.d`) apply only through `bootc`, not `rpm-ostree upgrade`, and
+only when a new image is installed: check `/proc/cmdline` after the reboot.
 
 **Comment every logical piece (maintainer, 2026-12-02):** every script
 section, config file and override starts with a comment saying what it does,
@@ -135,8 +136,9 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   `TimeoutStartSec` (2h); `99-checks.sh` fails without either. Fedora's
   `bootc-fetch-apply-updates.timer` (it reboots) stays off.
 - **Staleness warning:** `/usr/libexec/greatlem0n-update-check` prints one
-  line when the newest image is over 7 days old, or an update has waited over
-  14 days for a reboot; as a GNOME notification per login and in interactive
+  line when the newest image is over 7 days old, or when an update is staged
+  and the running image is over 14 days old (its age, not how long the update
+  has waited); as a GNOME notification per login and in interactive
   shells. Test: `GREATLEM0N_NOW=$(( $(date +%s) + 8*86400 )) /usr/libexec/greatlem0n-update-check`.
   It's the safety net for any silent CI stop.
 - **Firmware updates (2026-12-17):** image updates never touch firmware, and
@@ -164,7 +166,8 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   `/usr/libexec/greatlem0n-flatpak-links` keeps those links in step before
   every boot's sync, so removing an app from a list removes it from machines.
   Never make `/etc/flatpak/preinstall.d` itself a link: ostree then refuses
-  every update. Bazaar replaces GNOME Software. **FlatPark** is in Bazaar by
+  every update. The service gives up after 2 hours so a stuck download gets
+  retried. Bazaar replaces GNOME Software. **FlatPark** is in Bazaar by
   default with Bluefin's filter (Flathub wins for apps on both); its off
   switch is Bazaar's "Flathub Results Only".
 - **Homebrew:** only ublue's tarball, `brew-setup.service` (unpacks it at
@@ -225,18 +228,23 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
   policy machines use → `.github/scripts/promote.sh` copies that exact
   manifest (`skopeo copy --preserve-digests`) to every tag in `RELEASE_TAGS`
   → check every tag has the digest. So no release tag ever points at an
-  unsigned image, and all have one digest. A failed run leaves the release
-  tags alone; rerunning finishes a partial promotion. PR builds publish
-  nothing. Main runs queue (never cancelled mid-publish).
+  unsigned image, and all have one digest. PR builds publish nothing. Main
+  runs queue (never cancelled mid-publish).
+- **After a red main run:** before "Promote", no release tag moved. During it,
+  the dated tags may have, but `:stable` goes last, so machines stay on the
+  last good build. After it, the release may be complete: compare the tags'
+  digests with the one in the "Push candidate" log. Try again with a new run
+  from `main` (`gh workflow run build.yml`), not by re-running an old one: that
+  rebuilds its old commit and could replace a newer release.
 - **Tags:** `stable`, `stable.YYYYMMDD`, `YYYYMMDD` (the `zest` tags were
   dropped 2026-12-23, so `:zest` gets no more updates). The run summary shows
   commit, date, digest and the download size since the previous `:stable`.
-- **Others:** `validate-shellcheck.yml` (all of `build/` and
-  `.github/scripts/`), `validate-flatpaks.yml` (every preinstall ID exists on
+- **Others:** `validate-shellcheck.yml` (every shell script in the repo, through
+  `.github/scripts/lint-shell.sh`), `validate-flatpaks.yml` (every preinstall ID exists on
   Flathub, by full ref), `validate-justfiles.yml`, `validate-renovate.yml`;
   each fails if it finds no files. `renovate.yml` every 6 hours; `clean.yml`
-  weekly (deletes versions over 90 days, keeps 7 tagged and 7 untagged);
-  `build-disk.yml` by hand.
+  weekly (deletes versions over 90 days, keeps 7 tagged and 7 untagged). Disk
+  images are only built locally (`just`).
 - **Workflow edits** need `gh auth refresh -s workflow` for PR merges; direct
   pushes to `main` work for the maintainer (admin bypass of the required
   check).
@@ -256,7 +264,8 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   `/etc/pki/containers/greatlem0n-os.pub` and `signedIdentity:
   matchRepository`). `bootc switch --enforce-container-sigpolicy` refuses a
   policy whose default is `insecureAcceptAnything`; `99-checks.sh` checks the
-  shape. `cosign.pub` in the repo equals the installed key.
+  shape and our whole rule, and CI's signature test uses the rule from the
+  shipped file. `cosign.pub` must equal the installed key (CI compares them).
 - **Stay on cosign v2** (`cosign-release: 'v2.6.6'`; Renovate holds
   `sigstore/cosign` at `<3`). v3 writes `sigstore.bundle.v0.3` referrers that
   containers-image can't read, so every update would be rejected; confirmed
@@ -295,8 +304,9 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   shut it down. Update it with
   `ssh -i ~/.ssh/greatlem0n-zest_ed25519 isaiahaguilera@192.168.122.45 'sudo -n bootc upgrade'`
   and a reboot (the maintainer runs `ssh-add` first: the key has a
-  passphrase; a PC reboot clears it). Don't run `just zest-vm-update` (it
-  pushes a local build). Remote Login is on in the VM (the maintainer's
+  passphrase; a PC reboot clears it). A VM made with `just zest-vm-create`
+  starts on a local image: switch it to `:stable` with the command the recipe
+  prints. Remote Login is on in the VM (the maintainer's
   credentials): test RDP with an RDP client on the PC.
 - **Which changes need the VM first** (the PC has no monitor, so an image
   that won't boot or blocks RDP and SSH can only be fixed at the machine):
@@ -310,7 +320,7 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   libvirt/QEMU host packages (the VM hosts no VMs) or the PC's drives. Say so
   up front when proposing such a change; its first real test is the PC.
 - Check after an update: `bootc status` (image, `containerPolicy`, digest),
-  `systemctl --failed`, `zest`, `sshd` and `gnome-remote-desktop` active, the
+  `systemctl --failed` (the PC's known failures are in the dotfiles), `zest`, `sshd` and `gnome-remote-desktop` active, the
   three update timers listed, an RDP login.
 - **After a VM test, before the PC reboots onto that image**, its staged
   digest must equal the one the VM booted and passed (Renovate can build in
@@ -327,16 +337,6 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 - **Keep the full libvirt/QEMU and `git` packages** (maintainer, 2026-12-16):
   slimming them saves only about 53 MiB and the VM can't test it. Don't
   propose it again.
-- **Secure Boot (done 2026-12-17):** the PC's firmware has Microsoft's 2023
-  certificates next to the 2011 ones, and blocklist (dbx) 20260707. Its leaked
-  "DO NOT TRUST - AMI Test PK" platform key can't be fixed (no BIOS updates).
-  Old key lists: `~/secureboot-backup-2026-12-17/` on the PC. Order for any
-  repeat: KEK + db, reboot, check the shim, then dbx (dbx first could block an
-  old shim).
-- **Known failed unit:** `systemd-remount-fs` (it failed on Bluefin too).
-- **On the PC:** `minecraft-server` (dotfiles quadlet) has no `[Install]` on
-  purpose: it's started only when family wants to play, so it being down after
-  a reboot is expected.
 - **Proton Mail Bridge and Lumo (2026-12-23), Drive CLI (2026-12-24):**
   `build/14-proton.sh`; the
   design, its limits and what's left to check on the PC are in
@@ -357,8 +357,10 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
 
 ## Maintainer Notes
 
-Keep this section in sync with the agents' memory: when a memory is added or
-changed, mirror it here.
+When an agent saves or changes a memory about the image or how to work on this
+repo, mirror it here. Nothing else (maintainer, 2026-12-25): this repo is
+public, so facts about the PC go in the dotfiles, and personal ones stay in
+the agents' memory.
 
 ### Working With the Maintainer
 
@@ -406,16 +408,6 @@ changed, mirror it here.
 - Sibling repo: [eaglesnest-os](https://github.com/isaiahaguilera/eaglesnest-os)
   (a family image bootstrapped from this one; same signing setup, built
   separately).
-
-### Data drives
-
-The data drive is a Samsung 870 EVO on SATA. A Fanxiang S101Q on USB is a
-one-way rsync mirror: non-critical, redundant storage, so the image has no
-settings for that drive. Its old NCQ udev rule was removed 2026-12-17: over
-USB (`uas`) it never took effect (`queue_depth` stayed 30). The old SATA
-power-saving kernel argument was removed 2026-12-16. Note: `kargs.d` applies
-only through `bootc` (not `rpm-ostree upgrade`), and only when a new image is
-installed; check `/proc/cmdline` after the reboot.
 
 ## Attribution
 
