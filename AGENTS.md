@@ -6,6 +6,24 @@ the maintainer's mini PC (no monitor: RDP, Guacamole and SSH) and in the test
 VM `greatlem0n-zest`. This file says how things work **now**; history and
 the reasons behind decisions live in `docs/` (linked below).
 
+## Companion Repo: dotfiles
+
+The maintainer's PC is described by two repos, and each must know about the
+other. This one is the OS. The **private** dotfiles repo
+(`~/Documents/dotfiles`) holds personal config and everything specific to that
+PC, including what runs on it.
+
+- **Before advising on the PC or changing what the image ships, read the
+  dotfiles' `AGENTS.md`** and the docs it points to: a change here can break or
+  duplicate something there.
+- **Where a change goes:** useful on any machine running this image and safe
+  to publish: here. Personal, private or tied to the PC: the dotfiles.
+- **Keep both sides true:** when something moves between the repos, or a
+  change here makes the dotfiles' docs wrong, say so and offer the matching
+  dotfiles edit in the same session.
+- **This repo is public:** never copy the dotfiles' contents here. The limits
+  on editing them are in "Standing rules" below.
+
 ## Before Every Commit
 
 1. **Conventional Commits**, for every commit and PR title:
