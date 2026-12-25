@@ -19,13 +19,15 @@
 # Usage: promote.sh REPO DIGEST TAG...
 #   REPO    registry/repository, e.g. ghcr.io/isaiahaguilera/greatlem0n-os
 #   DIGEST  sha256:<64 hex>, the digest that was signed and verified
-#   TAG     one or more tags to point at DIGEST
+#   TAG     one or more tags to point at DIGEST, moved in this order: put the
+#           tag machines follow (stable) last, so a failed copy leaves it alone
 # Prints: `promoted DIGEST to TAG...`
 # Exit status: 0 when every TAG has DIGEST; 1 on a bad argument, a DIGEST the
 #   registry doesn't have (no tag moves), a failed copy, or a tag whose digest
 #   doesn't match afterwards; 2 for wrong usage.
 #   If a copy fails partway, the tags already moved point at the signed
-#   DIGEST, so running the workflow again finishes the job.
+#   DIGEST and the later ones haven't moved. What to do next: the top of
+#   .github/workflows/build.yml.
 # =============================================================================
 set -euo pipefail
 

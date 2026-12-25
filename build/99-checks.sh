@@ -142,9 +142,15 @@ fi
 # Same shape as :stable's policy: the default is reject, and each transport
 # has an open "" entry. `bootc switch --enforce-container-sigpolicy` refuses
 # a default of insecureAcceptAnything (found 2026-12-08, switching the VM).
-jq -e '.transports.docker["ghcr.io/isaiahaguilera/greatlem0n-os"][0].type == "sigstoreSigned"' \
+# Our rule is compared whole: with a wrong key path or identity, machines would
+# refuse every later update. The key file is checked just above.
+jq -e '.transports.docker["ghcr.io/isaiahaguilera/greatlem0n-os"] == [{
+        type: "sigstoreSigned",
+        keyPath: "/etc/pki/containers/greatlem0n-os.pub",
+        signedIdentity: {type: "matchRepository"}
+    }]' \
     /etc/containers/policy.json >/dev/null 2>&1 \
-    || fail "policy.json: ghcr.io/isaiahaguilera/greatlem0n-os is not sigstoreSigned"
+    || fail "policy.json: the rule for ghcr.io/isaiahaguilera/greatlem0n-os isn't the expected one (type, key path, identity)"
 jq -e '.default[0].type == "reject"' \
     /etc/containers/policy.json >/dev/null 2>&1 \
     || fail "policy.json: default is not reject (bootc can't enforce signatures otherwise)"
@@ -277,6 +283,8 @@ fi
 grep -qx 'ExecStartPre=/usr/libexec/greatlem0n-flatpak-links' \
     /usr/lib/systemd/system/flatpak-preinstall.service ||
     fail "flatpak-preinstall.service doesn't run greatlem0n-flatpak-links first"
+grep -q '^TimeoutStartSec=' /usr/lib/systemd/system/flatpak-preinstall.service ||
+    fail "flatpak-preinstall.service has no TimeoutStartSec (a stuck download would never be retried)"
 [[ -d /etc/flatpak/preinstall.d && ! -L /etc/flatpak/preinstall.d ]] ||
     fail "/etc/flatpak/preinstall.d must be a real folder, or ostree can't merge /etc on updates"
 # The folder for Flatpak apps' D-Bus service files must exist before the
