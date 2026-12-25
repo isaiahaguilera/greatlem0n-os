@@ -21,8 +21,9 @@ PC, including what runs on it.
 - **Keep both sides true:** when something moves between the repos, or a
   change here makes the dotfiles' docs wrong, say so and offer the matching
   dotfiles edit in the same session.
-- **This repo is public:** never copy the dotfiles' contents here. The limits
-  on editing them are in "Standing rules" below.
+- **This repo is public:** never copy the dotfiles' contents here. Private
+  details stay in the agents' memory, not in this file. The limits on editing
+  the dotfiles are in "Standing rules" below.
 
 ## Before Every Commit
 
@@ -392,10 +393,6 @@ changed, mirror it here.
 - **Standing rules (collected 2026-12-15):**
   - The dotfiles repo (`~/Documents/dotfiles`) is the maintainer's: edit only
     when asked, never commit to it.
-  - **This repo is public; the dotfiles repo is private.** Read the dotfiles'
-    docs before advising on anything the PC runs outside the image, but never
-    copy their contents here. Private details stay in the agents' memory, not
-    in this file.
   - Secrets never go in git. Never read `iso/zest-vm.local.toml` (not even
     with grep); Remote Login credentials are set by the maintainer only; don't
     read root-only secret files (shadow, SSH host keys, credstore,
