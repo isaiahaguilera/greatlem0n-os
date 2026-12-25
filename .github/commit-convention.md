@@ -71,9 +71,9 @@ Update bootc switch URL to point to ghcr.io/username/repo
 
 ### Workflow Changes
 ```
-ci(workflow): enable automatic ISO builds
+ci(workflow): delete old images weekly
 
-Configure build-disk.yml to trigger on main branch pushes
+Run clean.yml on a schedule and keep the last 7 tagged versions
 ```
 
 ### Metadata Updates

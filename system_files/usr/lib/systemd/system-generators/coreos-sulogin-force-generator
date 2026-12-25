@@ -10,6 +10,8 @@
 # section 2). Installed as /usr/lib/systemd/system-generators/coreos-sulogin-force-generator;
 # systemd runs every generator there at boot. build/99-checks.sh fails if
 # Fedora starts shipping it, so this copy gets dropped.
+# ShellCheck's quoting note is off so the copy can stay unchanged:
+# shellcheck disable=SC2086
 
 # This systemd.generator(7) detects if rescue or emergency targets were
 # requested from the kernel cmdline; if so, it overrides the respective

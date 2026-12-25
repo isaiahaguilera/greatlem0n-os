@@ -10,45 +10,31 @@ alias run-vm := run-vm-qcow2
 default:
     @just --list
 
-# Check Just Syntax
+# Check the formatting of the Justfile and every .just file; fails if any is wrong
 [group('Just')]
 check:
-    #!/usr/bin/bash
-    find . -type f -name "*.just" | while read -r file; do
-    	echo "Checking syntax: $file"
-    	just --unstable --fmt --check -f $file
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mapfile -d '' files < <(git ls-files -z --cached --others --exclude-standard '*.just')
+    failed=0
+    for file in Justfile "${files[@]}"; do
+        echo "Checking syntax: $file"
+        just --unstable --fmt --check -f "$file" || failed=1
     done
-    echo "Checking syntax: Justfile"
-    just --unstable --fmt --check -f Justfile
+    exit "$failed"
 
-# Fix Just Syntax
+# Fix the formatting of the Justfile and every .just file
 [group('Just')]
 fix:
-    #!/usr/bin/bash
-    find . -type f -name "*.just" | while read -r file; do
-    	echo "Checking syntax: $file"
-    	just --unstable --fmt -f $file
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mapfile -d '' files < <(git ls-files -z --cached --others --exclude-standard '*.just')
+    failed=0
+    for file in Justfile "${files[@]}"; do
+        echo "Fixing syntax: $file"
+        just --unstable --fmt -f "$file" || failed=1
     done
-    echo "Checking syntax: Justfile"
-    just --unstable --fmt -f Justfile || { exit 1; }
-
-# Clean Repo
-[group('Utility')]
-clean:
-    #!/usr/bin/bash
-    set -eoux pipefail
-    touch _build
-    find *_build* -exec rm -rf {} \;
-    rm -f previous.manifest.json
-    rm -f changelog.md
-    rm -f output.env
-    rm -f output/
-
-# Sudo Clean Repo
-[group('Utility')]
-[private]
-sudo-clean:
-    just sudoif just clean
+    exit "$failed"
 
 # sudoif bash function
 [group('Utility')]
@@ -127,8 +113,9 @@ zest-vm-create:
     sudo mv output/qcow2/disk.qcow2 "$disk"
     sudo chown root:root "$disk"
     sudo restorecon "$disk"
-    # discard=unmap: space freed inside the VM (fstrim, run by zest-vm-update
-    # and weekly by fstrim.timer) shrinks the disk file instead of staying used
+    # discard=unmap: space freed inside the VM (weekly, by its fstrim.timer)
+    # shrinks the disk file instead of staying used. No --autostart: the VM runs
+    # only for a test (maintainer, 2026-12-16; AGENTS.md "Testing")
     sudo virt-install --connect qemu:///system \
         --name greatlem0n-zest \
         --memory 8192 --vcpus 4 --cpu host-passthrough \
@@ -138,7 +125,11 @@ zest-vm-create:
         --boot firmware=efi,firmware.feature0.name=secure-boot,firmware.feature0.enabled=yes,firmware.feature1.name=enrolled-keys,firmware.feature1.enabled=yes \
         --tpm backend.type=emulator,model=tpm-crb \
         --graphics spice --video virtio \
-        --autostart --noautoconsole
+        --noautoconsole
+    # The disk was made from a local image, which gets no updates. The image's
+    # own policy is already in place, so the switch can demand the signature
+    echo "To make it follow the published image, run this in the VM and reboot it:"
+    echo "  sudo bootc switch --enforce-container-sigpolicy ghcr.io/isaiahaguilera/greatlem0n-os:stable"
 
 # Stop and delete the greatlem0n-zest VM and its disk (to rebuild from a fresh disk)
 [group('Zest')]
@@ -147,58 +138,6 @@ zest-vm-destroy:
     set -euo pipefail
     sudo virsh --connect qemu:///system destroy greatlem0n-zest 2>/dev/null || true
     sudo virsh --connect qemu:///system undefine greatlem0n-zest --nvram --remove-all-storage
-
-# One test round for milestone 3: build with `just build`, then run this.
-# It streams the image over SSH into the VM's root Podman storage, then points
-# bootc at it (a one-time `bootc switch --transport containers-storage`, after
-# that `bootc upgrade`), reboots and shows `bootc status`. No sudo on the host;
-# the VM's user has passwordless sudo. The VM keeps one copy of the image
-# (older ones are pruned). Undo a bad round in the VM: `sudo bootc rollback`
-# and reboot. Override the target with ZEST_VM=user@host and ZEST_VM_KEY=path.
-#
-# Copy localhost/greatlem0n-os:stable into the zest VM and update it to that image (reboots the VM)
-[group('Zest')]
-zest-vm-update:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    image=localhost/greatlem0n-os:stable
-    vm="${ZEST_VM:-isaiahaguilera@192.168.122.45}"
-    key="${ZEST_VM_KEY:-$HOME/.ssh/greatlem0n-zest_ed25519}"
-    ssh_vm() { ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=5 "$vm" "$@"; }
-    if ! podman image exists "$image"; then
-        echo "No $image here: run 'just build' first." >&2
-        exit 1
-    fi
-    if ! ssh_vm true; then
-        echo "Can't reach the VM over SSH ($vm, key $key)." >&2
-        exit 1
-    fi
-    echo "Copying $image into the VM..."
-    podman save "$image" | ssh_vm 'sudo podman load'
-    booted="$(ssh_vm 'sudo bootc status --json' | jq -r '.status.booted.image.image | "\(.transport // "") \(.image // "")"')"
-    if [[ "$booted" == "containers-storage $image" ]]; then
-        ssh_vm 'sudo bootc upgrade'
-    else
-        echo "VM isn't booted from the local image: switching it to $image (one time)."
-        ssh_vm "sudo bootc switch --transport containers-storage $image"
-    fi
-    ssh_vm 'sudo podman image prune -f'
-    # Hand the space the old copy used back to the host: with discard=unmap on
-    # the VM's disk (zest-vm-create) the qcow2 file shrinks instead of growing
-    # every round. Without it (a VM made before 2026-12-05) this changes nothing.
-    ssh_vm 'sudo fstrim --listed-in /proc/self/mountinfo --quiet-unsupported' || true
-    echo "Rebooting the VM..."
-    ssh_vm 'sudo systemctl reboot' || true
-    sleep 10
-    for _ in $(seq 1 34); do
-        if ssh_vm true 2>/dev/null; then
-            ssh_vm 'sudo bootc status --format=humanreadable'
-            exit 0
-        fi
-        sleep 5
-    done
-    echo "The VM didn't come back over SSH within 3 minutes." >&2
-    exit 1
 
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
@@ -393,17 +332,9 @@ spawn-vm rebuild="0" type="qcow2" ram="6G":
       --vsock=false --pass-ssh-key=false \
       -i ./output/**/*.{{ type }}
 
-# Runs shell check on all Bash scripts
+# Run ShellCheck on every shell script, the same way CI does
 lint:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-    # Check if shellcheck is installed
-    if ! command -v shellcheck &> /dev/null; then
-        echo "shellcheck could not be found. Please install it."
-        exit 1
-    fi
-    # Run shellcheck on all Bash scripts
-    /usr/bin/find . -iname "*.sh" -type f -exec shellcheck "{}" ';'
+    bash .github/scripts/lint-shell.sh
 
 # Runs shfmt on all Bash scripts
 format:

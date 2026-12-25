@@ -1,3 +1,6 @@
+# Runs ShellCheck on every shell script in the repo, scripts without a .sh
+# ending included. The work is in .github/scripts/lint-shell.sh, which
+# `just lint` runs too. Fails if it finds no scripts.
 name: Validate Shell Scripts
 permissions:
   contents: read
@@ -5,8 +8,10 @@ permissions:
 on:
   pull_request:
     paths:
-      - "build/**/*.sh"
+      - "**/*.sh"
+      - "system_files/**"
       - ".github/scripts/**"
+      - ".github/workflows/validate-shellcheck.yml"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -22,17 +27,4 @@ jobs:
 
       - name: Validate Shell Scripts
         shell: bash
-        run: |
-          echo "Running shellcheck on build and CI scripts..."
-
-          set -xeuo pipefail
-
-          find "build" ".github/scripts" -iname '*.sh' -print0 | \
-            while IFS= read -r -d '' script ; do \
-              echo "::group:: ===$(basename "$script")==="
-              shellcheck -x "$script"
-              echo "✓ $script passed shellcheck"
-              echo "::endgroup::"
-            done
-
-          echo "All shell scripts passed validation"
+        run: bash .github/scripts/lint-shell.sh
