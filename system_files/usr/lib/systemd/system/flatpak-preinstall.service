@@ -11,7 +11,10 @@
 # keeps the full list's links in /etc in step with the image once
 # `zest install-flatpaks` has turned it on
 # (system_files/usr/libexec/greatlem0n-flatpak-links). If that step
-# fails, flatpak doesn't run that boot.
+# fails, flatpak doesn't run that boot. Also added: TimeoutStartSec. A oneshot
+# service has no time limit by default, so a stuck download would never fail
+# and never be retried; 2 hours, like the update services, leaves room for a
+# slow first install of the full list.
 [Unit]
 Description=Preinstall Flatpaks
 After=network-online.target flatpak-add-flathub-repos.service
@@ -25,6 +28,7 @@ Type=oneshot
 ExecStartPre=/usr/libexec/greatlem0n-flatpak-links
 ExecStart=/usr/bin/flatpak preinstall -y
 RemainAfterExit=true
+TimeoutStartSec=2h
 Restart=on-failure
 RestartSec=30
 

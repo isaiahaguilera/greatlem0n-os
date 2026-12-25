@@ -37,10 +37,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          # One full ref per [Flatpak Preinstall <id>] group; Branch defaults
-          # to stable, as it does for flatpak itself
+          # One full ref per [Flatpak Preinstall <id>] group; without a Branch
+          # line flatpak uses "master" (man flatpak-preinstall), so this does too
           mapfile -t refs < <(awk '
-            function emit() { if (id != "") printf "%s/%s/x86_64/%s\n", (rt == "true" ? "runtime" : "app"), id, (br == "" ? "stable" : br) }
+            function emit() { if (id != "") printf "%s/%s/x86_64/%s\n", (rt == "true" ? "runtime" : "app"), id, (br == "" ? "master" : br) }
             /^\[Flatpak Preinstall .+\]$/ { emit(); id = substr($0, 21, length($0) - 21); br = ""; rt = "false"; next }
             /^Branch=/ { br = substr($0, 8) }
             /^IsRuntime=/ { rt = substr($0, 11) }
