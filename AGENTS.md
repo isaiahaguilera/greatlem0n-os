@@ -394,7 +394,10 @@ the agents' memory.
   or the Bluefin image: it's eaglesnest-os's base.
 - **Standing rules (collected 2026-12-15):**
   - The dotfiles repo (`~/Documents/dotfiles`) is the maintainer's: edit only
-    when asked, never commit to it.
+    when asked, never commit to it. One standing exception (2026-12-26): when
+    work here sets up a new secret on the PC, add its name and location, never
+    its value, to the dotfiles' secrets list in the same session. The dotfiles'
+    `AGENTS.md` says how. Don't name the secret or its location in this repo.
   - Secrets never go in git. Never read `iso/zest-vm.local.toml` (not even
     with grep); Remote Login credentials are set by the maintainer only; don't
     read root-only secret files (shadow, SSH host keys, credstore,
