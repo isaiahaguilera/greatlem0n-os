@@ -342,6 +342,10 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   design, its limits and what's left to check on the PC are in
   [docs/proton-apps-plan.md](docs/proton-apps-plan.md). A build never reads
   Proton's version files, so they can't block Fedora's updates.
+- **Planned, one step at a time when the maintainer asks:** replace the P-256
+  image signing key with RSA-4096 by the end of 2027
+  ([plan](docs/signing-key-plan.md)). Machines must trust both keys before CI
+  signs with the new one, and P-384 fails the containers policy check.
 - **Parked (don't start unprompted):** the AI ideas
   ([research](docs/ai-integration-research.md); the cleanup they waited for is
   done); SSH post-quantum hardening (OpenSSH 10.6 already prefers ML-KEM; an
