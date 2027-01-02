@@ -288,6 +288,12 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   chunkah updates without waiting if the registry gives no date). Manual only:
   a new Fedora major (dashboard approval; **stay on 45 until Fedora 46 is
   released**) and cosign v3.
+- **No "wait is over" status (2027-01-02):** `statusCheckWhen` turns off
+  Renovate's `renovate/stability-days` status, because the app may not write
+  commit statuses and the 403 aborted nearly every run from 2026-12-12 (the runs
+  still showed green). The 3-day waits still hold. Don't grant the permission:
+  the app could then fake the required check. A Dependency Dashboard that stops
+  updating is the sign of an aborted run: look for `"result":` in the log.
 - **Known gap:** PR builds skip the publish half, so an update to the
   publishing tools can merge and then fail every main build. The staleness
   warning covers it.

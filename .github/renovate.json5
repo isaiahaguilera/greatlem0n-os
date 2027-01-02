@@ -13,6 +13,16 @@
   // in packageRules; only Fedora majors (approval) and cosign v3 (held) stay
   // manual.
   automerge: true,
+  // Don't post the "renovate/stability-days" status once a minimumReleaseAge
+  // wait (packageRules below) is over. The Renovate app may not write commit
+  // statuses, and the refused request (403) aborted nearly every run from
+  // 2026-12-12: later updates and the Dependency Dashboard were never reached.
+  // The waits still hold: Renovate creates no branch until a release is old
+  // enough. Don't give the app that permission instead: it could then fake the
+  // required "Build and push image" check (2027-01-02)
+  statusCheckWhen: {
+    minimumReleaseAge: 'never',
+  },
 
   // Proton publishes Bridge, Lumo and the Drive CLI only as downloads, with a
   // JSON file each that names the current version. Used by the Proton regex
