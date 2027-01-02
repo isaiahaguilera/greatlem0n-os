@@ -1,0 +1,43 @@
+---
+# Alarm for updates that are stuck: fails when a Renovate pull request has been
+# open for more than 7 days, so GitHub can email the maintainer (a failed
+# scheduled run notifies them if their GitHub notification settings allow it).
+#
+# Why: Renovate merges updates by itself once they build, so an old pull
+# request means its build keeps failing. Nothing else says so: other builds
+# still pass, and the PC's staleness warning only sees the image's age. On
+# eaglesnest-os a stuck Bluefin update went unnoticed for six weeks (2027-01-02).
+#
+# Its partner is RENOVATE_EXIT_CODE_FOR_ERRORS in renovate.yml, which fails a
+# Renovate run that aborts. The same file works in any repo using Renovate.
+name: Stuck Updates
+on:
+  schedule:
+    - cron: '47 15 * * *'  # once a day, so one email a day at most
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  stuck_updates:
+    name: Look for stuck updates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a Renovate pull request is over 7 days old
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          stuck="$(gh pr list --state open --limit 100 \
+            --json number,title,createdAt,headRefName,url --jq '
+              .[] | select(.headRefName | startswith("renovate/"))
+                  | select((now - (.createdAt | fromdate)) > 7 * 86400)
+                  | "#\(.number), open since \(.createdAt[:10]): \(.title) \(.url)"')"
+          if [[ -n "$stuck" ]]; then
+            while IFS= read -r line; do
+              echo "::error title=Stuck update::${line}"
+            done <<< "$stuck"
+            exit 1
+          fi
+          echo "No Renovate pull request is over 7 days old"

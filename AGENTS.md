@@ -69,7 +69,7 @@ Never commit `cosign.key` or anything from `iso/*.local.toml`.
 ├── iso/                   # bootc-image-builder configs (disk.toml, iso.toml, zest-vm.toml.example; *.local.toml is secret)
 ├── docs/                  # Plans, research and decisions (not in the image)
 └── .github/
-    ├── workflows/         # build.yml, validate-*.yml, renovate.yml, clean.yml
+    ├── workflows/         # build.yml, validate-*.yml, renovate.yml, stuck-updates.yml, clean.yml
     ├── scripts/           # rechunk.sh, promote.sh (+ tests/promote.sh), lint-shell.sh
     └── renovate.json5
 ```
@@ -242,7 +242,7 @@ deleted file of ours is cited as a working `git show <commit>:<path>`.
 - **Others:** `validate-shellcheck.yml` (every shell script in the repo, through
   `.github/scripts/lint-shell.sh`), `validate-flatpaks.yml` (every preinstall ID exists on
   Flathub, by full ref), `validate-justfiles.yml`, `validate-renovate.yml`;
-  each fails if it finds no files. `renovate.yml` every 6 hours; `clean.yml`
+  each fails if it finds no files. `renovate.yml` every 6 hours; `stuck-updates.yml` daily (see "Renovate and Merging"); `clean.yml`
   weekly (deletes versions over 90 days, keeps 7 tagged and 7 untagged). Disk
   images are only built locally (`just`).
 - **Workflow edits** need `gh auth refresh -s workflow` for PR merges; direct
@@ -292,8 +292,12 @@ Silverblue digests within about a day, and Renovate can be quiet for hours):
   Renovate's `renovate/stability-days` status, because the app may not write
   commit statuses and the 403 aborted nearly every run from 2026-12-12 (the runs
   still showed green). The 3-day waits still hold. Don't grant the permission:
-  the app could then fake the required check. A Dependency Dashboard that stops
-  updating is the sign of an aborted run: look for `"result":` in the log.
+  the app could then fake the required check.
+- **Two alarms (2027-01-02):** both fail a run so GitHub can email the
+  maintainer. `RENOVATE_EXIT_CODE_FOR_ERRORS` in `renovate.yml` turns an aborted
+  Renovate run red (one can be harmless, several in a row aren't: read
+  `"result":` in the log). `stuck-updates.yml` fails once a day while a Renovate
+  PR has been open over 7 days: its build keeps failing, so read that build's log.
 - **Known gap:** PR builds skip the publish half, so an update to the
   publishing tools can merge and then fail every main build. The staleness
   warning covers it.

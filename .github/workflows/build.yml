@@ -45,6 +45,7 @@ on:
       - '.github/renovate.*'
       - '.github/workflows/renovate.yml'
       - '.github/workflows/validate-*.yml'
+      - '.github/workflows/stuck-updates.yml'
       - '.github/workflows/clean.yml'
       - 'LICENSE'
       - '.gitignore'

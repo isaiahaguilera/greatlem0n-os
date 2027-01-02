@@ -39,3 +39,9 @@ jobs:
         env:
           LOG_LEVEL: 'debug'
           RENOVATE_REPOSITORIES: '${{ github.repository }}'
+          # Alarm: fail this run when Renovate aborts. Without it the run shows
+          # green, which hid three weeks of aborted runs (2026-12-12 to
+          # 2027-01-02). One red run can be harmless (main changed while it
+          # ran); several in a row mean updates are stuck. Renovate calls the
+          # option experimental (exitCodeForErrors). See also stuck-updates.yml.
+          RENOVATE_EXIT_CODE_FOR_ERRORS: 'true'
